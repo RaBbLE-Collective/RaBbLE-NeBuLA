@@ -2,7 +2,7 @@
 // Source:   RaBbLE-Grimoire/registry/entity/rabble.entity.json
 // Registry: v0.1.0 (rabble-entity-registry/1)
 // Palette:  RaBbLE-Grimoire/RaBbLE-Agent/RaBbLE-Palette.md (colour names resolved to hex; "pole" stays symbolic)
-// Content hash (sha256, registry + resolved palette): cce6cc2b7ab3a96c
+// Content hash (sha256, registry + resolved palette): 470fa132a193028d
 // Regenerate: RaBbLE-Grimoire/registry/entity/.venv/bin/python RaBbLE-Grimoire/registry/entity/gen/js.py
 // Edit the registry (or the Palette), then regenerate. Never hand-edit this file.
 
@@ -2473,7 +2473,7 @@ export const REGISTRY = deepFreeze({
             "ms_worst": null,
             "prims_per_frame": null
           },
-          "note": "to be built: only live.js draws it today S353: part of the canonical body on every surface (Canon 1-2); to be built in the unified web backend, nebula_lite and nebula_glyph; pocket_hw full pending U11 measurement. SEED reduced (terminal): one stream, no under-glow, static.",
+          "note": "to be built: only live.js draws it today S353: part of the canonical body on every surface (Canon 1-2); to be built in the unified web backend, nebula_lite and nebula_glyph;  SEED reduced (terminal): one stream, no under-glow, static. S353 ruling 27 (Mark): none on Pocket (device and web) while Pocket renders head-on (elevation 0); the rig fades infinity in from 0.25 rad, so it is not needed head-on. Turns on with the tilt (elevation) port to NeBuLA lite.",
           "tier": "medium"
         },
         "group": "core",
@@ -2625,8 +2625,8 @@ export const REGISTRY = deepFreeze({
         ],
         "support": {
           "ball": "full",
-          "pocket_hw": "full",
-          "pocket_web": "full",
+          "pocket_hw": "none",
+          "pocket_web": "none",
           "studio": "full",
           "terminal": "reduced",
           "web": "full",
@@ -4925,10 +4925,10 @@ export const REGISTRY = deepFreeze({
             "k": 1.6
           },
           "reduced": {
-            "arc_fu": 0,
+            "arc_fu": 75,
             "duration": 0.5,
             "glyph_step_hz": 8,
-            "note": "SEED terminal reduced: frame-stepped glyph swap, no depth arc; numbers have no census source"
+            "note": "SEED terminal reduced: frame-stepped glyph swap; arc_fu 75 kept so portals never touch (Canon 2), as nebula_glyph bows them sideways (S353 W2-13)"
           },
           "sources": [
             "RaBbLE-Grimoire/log/plans/Unified-Entity/live/live.js:50 DUR_P 1.45, m=smoothstep, pq=sin(pi m)*1.6, pk=smootherstep",
@@ -5677,7 +5677,7 @@ export const REGISTRY = deepFreeze({
         "spacing": 1.95
       },
       "camera": {
-        "fixed_elevation_deg": 17
+        "fixed_elevation_deg": 0
       },
       "cut": {
         "mode": "opening_clip"
@@ -5900,6 +5900,9 @@ export const REGISTRY = deepFreeze({
           "w": 2.0
         },
         "spacing": 1.95
+      },
+      "camera": {
+        "fixed_elevation_deg": 0
       },
       "cut": {
         "mode": "opening_clip"
