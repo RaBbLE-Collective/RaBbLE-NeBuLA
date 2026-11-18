@@ -22,6 +22,12 @@ import { installFatLines } from '../utils/three-fatlines.js';
 import { readPalette } from '../puppet/palette.js';
 import { createGLContext2D } from './alive-gl.js';
 import { version as VERSION } from '../version.js';
+import { REGISTRY, resolveProfile } from '../registry/entity.generated.js';
+import { bodyGeometry } from '../registry/entity-geometry.js';
+
+// Entity constants come from the registry (generated): proportions, poses, blink, idle, colours, boot table.
+const RP = resolveProfile('web');
+const RB = REGISTRY.base;
 
 const STYLE_ID = 'rbl-alive-style';
 // Colors are Aether tokens only; fallbacks are the canonical Palette.md values.
@@ -124,7 +130,7 @@ const MOOD_FX = {
   ponder:  { squint: .22, gx: 14, gy: -9, dart: 0, pulse: .6,  spin: -.06, tilt: 5 },
   process: { squint: .08, gx: 0,  gy: 2,  dart: 1, pulse: 2.6, spin: .2,   tilt: 0 },
   insight: { squint: 0,   gx: 0,  gy: -4, dart: 0, pulse: 3,   spin: .3,   tilt: 0 },
-  curious: { squint: 0,   gx: 0,  gy: 0,  dart: 0, pulse: 1.2, spin: .05,  tilt: 0 },
+  curious: { squint: RB.idle.temperament.curious.squint, gx: RB.idle.temperament.curious.gx, gy: RB.idle.temperament.curious.gy, dart: RB.idle.temperament.curious.dart, pulse: RB.idle.temperament.curious.pulse, spin: RB.idle.temperament.curious.yaw_speed, tilt: 0 },
 };
 const MOOD_DUR = { idle: [4, 8], ponder: [5, 9], process: [3, 5], insight: [2.8, 2.8] };
 const moodFx = Object.assign({ side: 1 }, MOOD_FX.idle);
@@ -153,8 +159,10 @@ const reduce=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)"
 // Canonical swaps for the source's off-palette hexes: RaBbLE-Grimoire/RaBbLE-Agent/RaBbLE-Palette-Candidates.md
 const C={a:PAL.cyan,b:PAL.magenta,violet:PAL.violet,pink:PAL.pink,void:PAL.bg,deep:PAL.bg,glow:PAL.surface,eye:PAL.text,
   nebula:[PAL.cyan,PAL.cyan,PAL.violet,PAL.violet,PAL.cyan,PAL.cyan,PAL.text,PAL.text]};
+const EYE_FILL=RB.colour.eye_fill; // registry: pure white fill, pole outline (ruling 17)
 let poleL=C.a,poleR=C.b; // pole A left by default; setPortals() recolors
 function rgba(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`;}
+const VOID_FILL=rgba(RB.colour.void,RB.colour.void_alpha); // registry: black void at 0.9 (was Palette bg, opaque)
 
 // ============================================================ canvas + camera
 const cv=$("cv"),cv3=$("cv3"),cvg=$("cvg"),ctx2d=cv.getContext("2d");let ctx=ctx2d;
@@ -193,35 +201,34 @@ function bootPlace(){return portrait()?{x:800,y:450-cam.vh*.17,s:.82,w:.62}:{x:8
 // ============================================================ timing / state
 let time=0,ltime=0,travel=0,last=null,energy=0,pointer={x:0,y:0,wx:null,wy:null,active:false,t:-99,down:false,downT:0};
 const boot={t:0,on:false,done:false,dormant:true,skipped:false,slideT:-1,holding:false,readyFired:false,startedAt:0};
-const BOOT={grid:[0,1.6],motes:[0,2.8],sphere:[.9,2.3],portalArc:[.4,3.4],eyeRise:[1.8,4.2],blinks:4.25,mesh:[2.2,4.2],lens:[2.9,3.9],orbit:[3.0,4.1],bokeh:[1.4,3.2],
-  logStart:.7,logEnd:7.0,ready:7.4,slide:[7.6,9.8],shock:9.6,idle:10.2};
+const BT=RP.timelines.boot,BTP=BT.params,BM=BTP.markers;
+const bootRange=t=>{const k=BT.tracks.find(x=>x.target===t).keys;return [k[0][0],k[k.length-1][0]];};
+const BOOT={grid:bootRange('layer:backdrop_grid.opacity'),motes:bootRange('layer:aura_motes.opacity'),sphere:bootRange('layer:aura_sphere.opacity'),
+  portalArc:bootRange('layer:portal_back.opacity'),eyeRise:bootRange('layer:eyes.opacity'),blinks:BTP.blink_burst.at,mesh:bootRange('layer:mesh_edges.opacity'),
+  lens:bootRange('layer:aura_lens.opacity'),orbit:bootRange('layer:aura_sphere.orbit_alpha'),bokeh:bootRange('layer:backdrop_bokeh.opacity'),
+  logStart:BM.log_start,logEnd:BM.log_end,ready:BM.ready,slide:BM.slide,shock:BM.shock,idle:BM.idle};
 const rv=k=>boot.done?1:(Array.isArray(BOOT[k])?ease(seg(boot.t,BOOT[k][0],BOOT[k][1])):1);
 
 // ============================================================ face rig: 4 ellipses with independent params
 // face units: eyes 87 x 272 at (+-92, 0); portals 234 x 70 centered +-126 from their eye (NeBuLA idle baseline, symmetric)
-const EYE_RX=43.5,EYE_RY=136,POR_RX=117,POR_RY=35,EYE_X=92,POR_OFF=126;
+const GEO=bodyGeometry('web',RP.body.unit_fu);
+const EYE_RX=GEO.eyeRx,EYE_RY=GEO.eyeRy,POR_RX=GEO.porRx,POR_RY=GEO.porRy,EYE_X=GEO.eyeX,POR_OFF=GEO.porOff;
 const ELS=["eL","eR","pL","pR"],KEYS=["dx","dy","rot","sx","sy"];
 const LIM={e:{dx:[-34,34],dy:[-60,60],rot:[-20,20],sx:[.78,1.22],sy:[.3,1.22]},p:{dx:[-40,40],dy:[-270,270],rot:[-22,22],sx:[.78,1.25],sy:[.6,1.4]}};
 function Z(){return{dx:0,dy:0,rot:0,sx:1,sy:1};}
 const X=(o)=>Object.assign(Z(),o);
-const EXPR={
-  // Calm: the idle baseline. Joy: portals lift and tilt, the lower portal rises into its orb to carve a crescent.
-  // Sad: orbs droop and tilt inward, one sinks into its portal. Angry: portals clamp onto the orbs like furrowed brows.
-  calm: {eL:X({}),eR:X({}),pL:X({}),pR:X({}),tilt:0,gaze:1},
-  joy:  {eL:X({dy:-6,sy:.86,sx:1.05,rot:-6}),eR:X({dy:-6,sy:.86,sx:1.05,rot:6}),pL:X({dy:-20,rot:-8,sx:1.06}),pR:X({dy:-56,rot:8,sx:1.08}),tilt:2,gaze:.95},
-  sad:  {eL:X({dy:14,sy:.9,rot:7,sx:.96}),eR:X({dy:18,sy:.9,rot:-7,sx:.96}),pL:X({dy:12,rot:10,sx:.96}),pR:X({dy:-12,rot:-6,sx:.97}),tilt:-4,gaze:.7},
-  angry:{eL:X({dy:4,sy:.86,rot:-6,sx:1.03}),eR:X({dy:-4,sy:.86,rot:6,sx:1.03}),pL:X({dy:40,rot:-12,sx:1.08,dx:8}),pR:X({dy:-40,rot:12,sx:1.08,dx:-8}),tilt:0,gaze:1.1},
-  listening:{eL:X({sy:1.04}),eR:X({sy:1.04}),pL:X({dy:252}),pR:X({dy:-252}),tilt:0,gaze:1.2},
-  speaking: {eL:X({}),eR:X({}),pL:X({dy:-44,sx:1.05}),pR:X({dy:44,sx:1.05}),tilt:0,gaze:.8}
-};
+// poses from the registry (role frame): upper = left element, lower = right; dx mirrors inward, rot mirrors by side
+const roleEl=(role,part,sd)=>{const q=role[part];return X({dx:sd*q.dx_in,dy:q.dy,rot:-sd*q.rot_m,sx:q.sx,sy:q.sy});};
+const exprFrom=(pose,tilt,gaze)=>({eL:roleEl(pose.upper,'eye',1),eR:roleEl(pose.lower,'eye',-1),pL:roleEl(pose.upper,'portal',1),pR:roleEl(pose.lower,'portal',-1),tilt,gaze});
+const EXPR={};
+for(const n of ["calm","joy","sad","angry"]){const x=RB.expressions[n];EXPR[n]=exprFrom(x,x.head_tilt_deg,x.gaze_scale);}
+EXPR.listening=exprFrom(RB.states.listening.pose,0,1.2); // gaze scale 1.2 / 0.8: not in the registry yet (hand-ported)
+EXPR.speaking=exprFrom(RB.states.speaking.pose,0,.8);
 const EMOTIONS=["calm","joy","sad","angry"];
 // each emotion also drives the body and the aura
-const STYLE={
-  calm: {energy:.05,glow:.5,tempo:.8,bounce:0,hop:0,trem:0,gazeY:0,orbit:.7,sphere:0,lens:1,jit:1,pulse:.8,strike:.6,surf:.7,grav:0,bpm:46,sparkle:0,sigh:0,dim:1,stiff:50},
-  joy:  {energy:.3,glow:.8,tempo:1.2,bounce:6,hop:.8,trem:0,gazeY:-3,orbit:1.5,sphere:.06,lens:1.04,jit:1.1,pulse:1.6,strike:.9,surf:1.2,grav:-4,bpm:70,sparkle:.6,sigh:0,dim:1.08,stiff:70},
-  sad:  {energy:.02,glow:.4,tempo:.6,bounce:0,hop:0,trem:0,gazeY:6,orbit:.45,sphere:-.04,lens:.92,jit:.7,pulse:.5,strike:.3,surf:.45,grav:18,bpm:42,sparkle:0,sigh:1,dim:.82,stiff:35},
-  angry:{energy:.45,glow:.85,tempo:1.2,bounce:0,hop:0,trem:.5,gazeY:0,orbit:1.6,sphere:.14,lens:1.05,jit:1.8,pulse:1.8,strike:2,surf:1.8,grav:0,bpm:84,sparkle:0,sigh:0,dim:1.04,stiff:90}
-};
+// per-emotion body/aura style from the registry; keys a pose omits are 0 (calm carries the full key set)
+const STYLE={};
+for(const n of ["calm","joy","sad","angry"]){const x=RB.expressions[n],z={};for(const k in RB.expressions.calm.style)z[k]=0;STYLE[n]=Object.assign(z,x.style,{stiff:x.spring_k});}
 const sty=Object.assign({},STYLE.calm);let styT=STYLE.calm,emotion="calm";
 function stepStyle(dt){const k=1-Math.pow(.08,dt);for(const key in styT)sty[key]+=(styT[key]-sty[key])*k;}
 let sighT=-1,nextSigh=6;
@@ -247,13 +254,14 @@ function stepSprings(dt){
 // ============================================================ eyes: gaze, blinks, reactions
 const eye={gx:0,gy:0,vx:0,vy:0,micro:[0,0],nextMicro:1,nextBlink:4,blinkT:-1,dbl:false,attn:null,flinch:0,widen:0,burst:null};
 function startBlink(d){if(eye.blinkT<0){eye.blinkT=0;eye.dbl=!!d;}}
-function bumpAt(x){if(x<0)return 0;if(x<.16)return Math.sin(Math.PI*x/.16);if(eye.dbl&&x>=.24&&x<.4)return Math.sin(Math.PI*(x-.24)/.16);return 0;}
+const BL=RB.idle.blink;
+function bumpAt(x){if(x<0)return 0;if(x<BL.dip)return Math.sin(Math.PI*x/BL.dip);if(eye.dbl&&x>=BL.second_dip[0]&&x<BL.second_dip[1])return Math.sin(Math.PI*(x-BL.second_dip[0])/(BL.second_dip[1]-BL.second_dip[0]));return 0;}
 function blinkAmt(side){
   let b=0;
   if(eye.blinkT>=0)b=bumpAt(eye.blinkT-(side?0.04:0));
   if(eye.burst){ // boot blink burst: 5 blinks, each gap 55% longer
-    const bt=boot.t-eye.burst.t0;let at=0,gap=.06;
-    for(let i=0;i<5;i++){const x=bt-at-(side?.025:0);if(x>=0&&x<.1)b=Math.max(b,Math.sin(Math.PI*x/.1));at+=.1+gap;gap*=1.55;}
+    const BB=BTP.blink_burst,bt=boot.t-eye.burst.t0;let at=0,gap=BB.gap_start;
+    for(let i=0;i<BB.n;i++){const x=bt-at-(side?BB.right_lag:0);if(x>=0&&x<BB.dur)b=Math.max(b,Math.sin(Math.PI*x/BB.dur));at+=BB.dur+gap;gap*=BB.gap_ratio;}
     if(bt>at+.3)eye.burst=null;
   }
   return b;
@@ -327,20 +335,21 @@ function faceGeom(){
   // boot choreography
   const slit=1,open=1; // portals are drawn at full size; the boot reveals them as sweeping arcs (see renderFaceCore)
   const rise=boot.done?1:easeIO(seg(boot.t,BOOT.eyeRise[0],BOOT.eyeRise[1]));
-  const breathe=.02*Math.sin(ltime*1.25);
+  const breathe=RB.idle.breathe.amp*Math.sin(ltime*RB.idle.breathe.w);
   const sides=[["eL","pL",-1,bL],["eR","pR",1,bR]];
   for(const [ek,pk,sd,bl] of sides){
     const e=F[ek],p=F[pk],s=sd<0?"L":"R";
     const n=ltime*.5+(sd<0?0:37);
     // independent living motion
-    const ejx=2.5*fbm(n),ejy=3*fbm(n+11),ejr=1.2*fbm(n+23);
-    const pjx=3*fbm(n+51),pjy=4*fbm(n+63),pjr=1.6*fbm(n+77);
-    const bob=(sd<0?-1:1)*8*Math.sin(ltime*1.4+(sd<0?0:1.1))*(1+energy*.6);
+    const WE=RB.idle.wander.eye,WP=RB.idle.wander.portal;
+    const ejx=WE.dx_fu*fbm(n),ejy=WE.dy_fu*fbm(n+11),ejr=WE.rot_deg*fbm(n+23);
+    const pjx=WP.dx_fu*fbm(n+51),pjy=WP.dy_fu*fbm(n+63),pjr=WP.rot_deg*fbm(n+77);
+    const PBOB=RB.idle.portal_bob,bob=(sd<0?-1:1)*PBOB.amp_fu*Math.sin(ltime*PBOB.w+(sd<0?0:PBOB.phase))*(1+energy*.6);
     const tr=sty.trem>.05?sty.trem:0,tx=tr?rnd(-tr,tr):0,ty=tr?rnd(-tr,tr):0;
     const porBaseY=sd<0?-POR_OFF:POR_OFF;
     let ex=sd*EYE_X+e.dx.v+eye.gx*head.gaze+ejx+(eye.flinch===sd?-sd*6:0)+tx;
     let ey=e.dy.v+eye.gy*head.gaze+ejy+sty.gazeY+ty+sighAmt()*4;
-    let ery=EYE_RY*e.sy.v*(1-.95*bl)*(1+breathe+eye.widen*.12-talk*.4*(sd<0?1:.7))*(1-moodFx.squint*(moodFx.side===sd?1:.35));
+    let ery=EYE_RY*e.sy.v*(1-BL.squash*bl)*(1+breathe+eye.widen*.12-talk*.4*(sd<0?1:.7))*(1-moodFx.squint*(moodFx.side===sd?1:.35));
     let erx=EYE_RX*e.sx.v*(1+.22*bl)*(1+eye.widen*.05);
     // eyes emerge from their portals during boot: start at the portal center, rise to rest
     const py0=porBaseY+p.dy.v;
@@ -568,13 +577,13 @@ function renderFaceCore(g){
     halo(p.x,p.y,p.rx*1.5,p.ry*2.6,p.rot,s.col,Math.min(1,glowK+.1)*arc);
     if(arc<1){
       const a0=s.side<0?Math.PI:0,a1=a0+TAU*arc*(s.side<0?1:-1);
-      ctx.globalAlpha=seg(arc,.55,1);ctx.fillStyle=C.deep;ell(p.x,p.y,p.rx,p.ry,p.rot);ctx.fill();ctx.globalAlpha=1;
+      ctx.globalAlpha=seg(arc,.55,1);ctx.fillStyle=VOID_FILL;ell(p.x,p.y,p.rx,p.ry,p.rot);ctx.fill();ctx.globalAlpha=1;
       strokeTriple(6,s.col,()=>{ctx.beginPath();ctx.ellipse(p.x,p.y,p.rx,p.ry,p.rot,a0,a1,s.side>0);});
       const hx=p.x+p.rx*Math.cos(a1)*Math.cos(p.rot)-p.ry*Math.sin(a1)*Math.sin(p.rot),hy=p.y+p.rx*Math.cos(a1)*Math.sin(p.rot)+p.ry*Math.sin(a1)*Math.cos(p.rot);
       halo(hx,hy,26,26,0,C.eye,.9);halo(hx,hy,48,48,0,s.col,.8);
       continue;
     }
-    ctx.fillStyle=C.deep;ell(p.x,p.y,p.rx,p.ry,p.rot);ctx.fill();
+    ctx.fillStyle=VOID_FILL;ell(p.x,p.y,p.rx,p.ry,p.rot);ctx.fill();
     strokeTriple(6,s.col,()=>ell(p.x,p.y,p.rx,p.ry,p.rot));
     ctx.save();ctx.setLineDash([30,30]);ctx.lineDashOffset=-time*(80+energy*320);ctx.strokeStyle=s.col;ctx.globalAlpha=.7;ctx.lineWidth=2;ell(p.x,p.y,Math.max(1,p.rx-13),Math.max(1,p.ry-7),p.rot);ctx.stroke();ctx.restore();ctx.globalAlpha=1;
   }
@@ -587,7 +596,7 @@ function renderFaceCore(g){
     else{ctx.moveTo(-6000,-6000);ctx.lineTo(6000,-6000);ctx.lineTo(6000,0);ctx.lineTo(p.rx,0);ctx.ellipse(0,0,p.rx,p.ry,0,0,Math.PI,false);ctx.lineTo(-6000,0);}
     ctx.closePath();ctx.rotate(-p.rot);ctx.translate(-p.x,-p.y);ctx.clip();
     halo(e.x,e.y,e.rx*2.6,e.ry*1.55,e.rot,s.col,Math.min(1,glowK+(eye.widen*.3)));
-    ctx.fillStyle=C.eye;ell(e.x,e.y,e.rx,e.ry,e.rot);ctx.fill();
+    ctx.fillStyle=EYE_FILL;ell(e.x,e.y,e.rx,e.ry,e.rot);ctx.fill();
     strokeTriple(6,s.col,()=>ell(e.x,e.y,e.rx,e.ry,e.rot));
     ctx.restore();
   }
@@ -724,7 +733,7 @@ function bootStep(dt){
   const sl=easeIO(seg(boot.t,BOOT.slide[0],BOOT.slide[1]));
   E.x=lerp(home.x,800,sl);E.y=lerp(home.y,450,sl);E.s=lerp(home.s,finalS(),sl);E.w=lerp(home.w,1,sl);
   if(boot.t>=BOOT.blinks&&!eye.burstDone){eye.burst={t0:boot.t};eye.burstDone=true;}
-  if(boot.t>=BOOT.eyeRise[0]&&!boot.pf){boot.pf=1;flash(E.x-92*E.s*.7,E.y-126*E.s*.7,.6);flash(E.x+92*E.s*.7,E.y+126*E.s*.7,.6);}
+  if(boot.t>=BOOT.eyeRise[0]&&!boot.pf){boot.pf=1;flash(E.x-EYE_X*E.s*.7,E.y-POR_OFF*E.s*.7,.6);flash(E.x+EYE_X*E.s*.7,E.y+POR_OFF*E.s*.7,.6);}
   if(boot.t>=BOOT.lens[0]&&!boot.lf){boot.lf=1;bolt("in");bolt("in");}
   if(boot.t>=BOOT.shock&&!boot.sf){boot.sf=1;ring(E.x,E.y,poleL,2.4);ring(E.x,E.y,poleR,1.7);flash(E.x,E.y,3.2);energy=1;eye.widen=1;setExpr("joy",2.4);}
   if(boot.t>=BOOT.idle)finishBoot();
@@ -798,17 +807,18 @@ if(opts.interactive!==false){
 }
 
 // ============================================================ per-frame eye / mind updates
+const GZ=RB.idle.gaze;
 function updateEyes(dt){
   // blinks
   if(eye.blinkT<0){if(time>eye.nextBlink&&!eye.burst&&boot.done)startBlink(Math.random()<.3);}
-  else{eye.blinkT+=dt;if(eye.blinkT>(eye.dbl?.46:.22)){eye.blinkT=-1;eye.nextBlink=time+rnd(2,7)/(1+energy)/(emotion==="sad"?.7:1);}}
+  else{eye.blinkT+=dt;if(eye.blinkT>(eye.dbl?BL.second_dip[1]+.06:BL.dip+.06)){eye.blinkT=-1;eye.nextBlink=time+rnd(2,7)/(1+energy)/(emotion==="sad"?.7:1);}}
   // gaze target
   let tx,ty,stiff;
   const face=Math.max(.3,E.s*.7);
-  if(eye.attn&&time<eye.attn.until){const dx=eye.attn.x-E.x,dy=eye.attn.y-E.y,L=Math.hypot(dx,dy)||1;tx=dx/L*26;ty=dy/L*12;stiff=260;}
+  if(eye.attn&&time<eye.attn.until){const dx=eye.attn.x-E.x,dy=eye.attn.y-E.y,L=Math.hypot(dx,dy)||1;tx=dx/L*GZ.range_fu[0];ty=dy/L*GZ.range_fu[1];stiff=260;}
   else{eye.attn=null;
-    if(pointer.active&&time-pointer.t<2.5&&pointer.wx!==null){const dx=(pointer.wx-E.x)/face,dy=(pointer.wy-E.y)/face;tx=clamp(dx*.06,-26,26);ty=clamp(dy*.05,-12,12);stiff=110;}
-    else{tx=18*fbm(time*.2+11)+moodFx.gx;ty=7*fbm(time*.25+33)+moodFx.gy;stiff=40+moodFx.dart*120;}
+    if(pointer.active&&time-pointer.t<2.5&&pointer.wx!==null){const dx=(pointer.wx-E.x)/face,dy=(pointer.wy-E.y)/face;tx=clamp(dx*.06,-GZ.range_fu[0],GZ.range_fu[0]);ty=clamp(dy*.05,-GZ.range_fu[1],GZ.range_fu[1]);stiff=GZ.pointer_stiffness;}
+    else{tx=18*fbm(time*.2+11)+moodFx.gx;ty=7*fbm(time*.25+33)+moodFx.gy;stiff=GZ.stiffness+moodFx.dart*120;}
     eye.nextMicro-=dt;if(eye.nextMicro<=0){const a=1+moodFx.dart*3;eye.micro=[rnd(-4,4)*a,rnd(-2,2)*a];eye.nextMicro=moodFx.dart>0?rnd(.12,.4):rnd(.6,2.2);}tx+=eye.micro[0];ty+=eye.micro[1];}
   const damp=2*Math.sqrt(stiff)*.72;eye.vx+=((tx-eye.gx)*stiff-eye.vx*damp)*dt;eye.vy+=((ty-eye.gy)*stiff-eye.vy*damp)*dt;eye.gx+=eye.vx*dt;eye.gy+=eye.vy*dt;
   eye.widen*=Math.pow(.15,dt);if(eye.flinch&&Math.random()<dt*3)eye.flinch=0;
@@ -824,7 +834,7 @@ function events(dt){
   nextStrike-=dt;if(nextStrike<=0){if(Math.random()<Math.min(1,sty.strike))bolt("in");nextStrike=rnd(2.5,7)/(1+energy)/Math.max(1,sty.strike);}
   nextSurface-=dt;if(nextSurface<=0){bolt("surf");nextSurface=rnd(.3,1.4)/Math.max(.2,sty.surf);}
   // joy: sparkles off the portal rims. sad: slow sighs.
-  if(sty.sparkle>.3&&Math.random()<dt*6*sty.sparkle){const sd=Math.random()<.5?-1:1,k=E.s*.7;spawnSpark(E.x+(sd*92+rnd(-110,110))*k,E.y+(sd<0?-170:80)*k,2,sd<0?poleL:poleR);}
+  if(sty.sparkle>.3&&Math.random()<dt*6*sty.sparkle){const sd=Math.random()<.5?-1:1,k=E.s*.7;spawnSpark(E.x+(sd*EYE_X+rnd(-110,110))*k,E.y+(sd<0?-170:80)*k,2,sd<0?poleL:poleR);}
   if(sty.sigh>.5){if(sighT<0&&time>nextSigh){sighT=0;}if(sighT>=0){sighT+=dt;if(sighT>1.8){sighT=-1;nextSigh=time+rnd(5,9);}}}else sighT=-1;
 }
 
@@ -1185,7 +1195,7 @@ const api = {
     else if (kind === 'ring') { ring(E.x, E.y, poleL, 1.4); ring(E.x, E.y, poleR, 1.1); }
     else if (kind === 'flash') flash(E.x, E.y, 1.6);
     else if (kind === 'shock') { ring(E.x, E.y, poleL, 2.4); ring(E.x, E.y, poleR, 1.7); flash(E.x, E.y, 3.2); energy = 1; eye.widen = 1; }
-    else { const k = E.s * .7; spawnSpark(E.x - 92 * k, E.y - 126 * k, 10, poleL); spawnSpark(E.x + 92 * k, E.y + 126 * k, 10, poleR); }
+    else { const k = E.s * .7; spawnSpark(E.x - EYE_X * k, E.y - POR_OFF * k, 10, poleL); spawnSpark(E.x + EYE_X * k, E.y + POR_OFF * k, 10, poleR); }
   },
   /** Glance at a viewport point (clientX/clientY), e.g. the chat input. */
   attend(x, y, dur = .9) { const r = view(), w = toWorld(x - r.left, y - r.top); eye.attn = { x: w.x, y: w.y, until: time + dur }; },

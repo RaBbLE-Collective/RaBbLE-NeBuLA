@@ -10,7 +10,12 @@
 import { Renderer } from './renderer.js';
 import { BootSequence } from '../core/boot-sequence.js';
 import { palette, hexToNormalizedRgb } from '../puppet/palette.js';
-import { EyeBehavior, EYE_W, EYE_H, PORTAL_W, PORTAL_H, PORTAL_OFFSET_RATIO, MAX_OFF } from './eye-behavior.js';
+import { EyeBehavior, MAX_OFF } from './eye-behavior.js';
+import { REGISTRY } from '../registry/entity.generated.js';
+import { bodyGeometry } from '../registry/entity-geometry.js';
+
+// Registry eye fill (ruling 17: pure white; the pole-coloured rim comes from the tint/corona layers).
+const EYE_FILL_HEX = parseInt(REGISTRY.base.colour.eye_fill.slice(1), 16);
 
 const MAX_INSTANCES = 4096;
 // S190: re-densified from the 650/220 low tuned for the old bloom-heavy pass —
@@ -415,21 +420,18 @@ export class ThreeJsBackend extends Renderer {
 
   _buildEyes() {
     const THREE = this._THREE;
-    // Proportions match the Canvas2D canonical constants (eye-behavior.js):
-    // PORTAL_W/EYE_W ≈ 2.37 (portal much WIDER than the eye), PORTAL_H/EYE_H
-    // ≈ 0.25 (portal much FLATTER than the eye) — a wide flat socket the tall
-    // eye rises out of, not an equal-size ring. Portal offset is
-    // PORTAL_OFFSET_RATIO (0.44) of the eye's FULL height: left/cyan portal
-    // sits ABOVE its eye, right/magenta portal sits BELOW — matching
-    // Canvas2D's asymmetry (never level; see RaBbLE-Entity-Visual-Spec.md).
+    // Proportions come from the entity registry (body: eye, portal, spacing, portal Y), via entity-geometry.js.
+    // The left/cyan portal sits above its eye, the right/magenta below (never level).
+    const XR = 0.18; // world units per half eye width (scene scale, not an entity proportion)
+    const G = bodyGeometry('web3d', XR * 2);
     const eyeConfig = {
-      xRadius: 0.18,
-      yRadius: 0.52,
-      leftPos: { x: -0.38, y: 0.55, z: 1.6 },
-      rightPos: { x: 0.38, y: 0.55, z: 1.6 },
-      portalScale: PORTAL_W / EYE_W,
-      portalHeightScale: PORTAL_H / EYE_H,
-      portalOffsetY: PORTAL_OFFSET_RATIO * (0.52 * 2),
+      xRadius: G.eyeRx,
+      yRadius: G.eyeRy,
+      leftPos: { x: -G.eyeX, y: 0.55, z: 1.6 },
+      rightPos: { x: G.eyeX, y: 0.55, z: 1.6 },
+      portalScale: G.porRx / G.eyeRx,
+      portalHeightScale: G.porRy / G.eyeRy,
+      portalOffsetY: G.porOff,
     };
     this._eyeConfig = eyeConfig;
 
@@ -525,7 +527,7 @@ export class ThreeJsBackend extends Renderer {
 
     // Eye whites — opaque, on top of corona
     const eyeMat = new THREE.MeshBasicMaterial({
-      color: 0xf8faff, transparent: true, opacity: 1.0,
+      color: EYE_FILL_HEX, transparent: true, opacity: 1.0,
       side: THREE.DoubleSide, depthTest: false, depthWrite: false,
     });
     eyeMat.userData.baseOpacity = 1.0;
