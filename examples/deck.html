@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NeBuLA · Pocket Deck</title>
+<!-- <nebula-deck> + <nebula-pocket> lab. Serve with: bash ../RaBbLE-Grimoire/spells/dev-serve.sh
+     then open http://localhost:8080/examples/deck.html  ·  keys: arrows, Enter=A, Esc=B, `=X, p=Y, d=shoulder -->
+<link rel="stylesheet" href="/aether/v0.0.0.0/aether.css">
+<style>
+  html, body { margin: 0; background: var(--rabble-bg); color: var(--rabble-text); font-family: var(--rabble-font-ui); }
+  body { padding: 16px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left)); }
+  h1 { font: 600 12px var(--rabble-font-mono); letter-spacing: .18em; text-transform: uppercase; color: var(--rabble-violet); margin: 0 0 12px; text-align: center; }
+  .strip { display: flex; gap: 8px; align-items: center; width: 100%; padding: 0 12px; font: 12px var(--rabble-font-mono); color: var(--rabble-muted); white-space: nowrap; overflow: hidden; }
+  .strip b { color: var(--rabble-cyan); font-weight: 400; }
+  .strip .led { width: 8px; height: 8px; border-radius: 50%; background: var(--rabble-green); box-shadow: var(--rabble-glow-sm); color: var(--rabble-green); flex: none; }
+  .panel { height: 100%; box-sizing: border-box; padding: 12px; overflow: auto; font-size: 13px; line-height: 1.5; }
+  .panel h2 { margin: 0 0 6px; font: 600 12px var(--rabble-font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--rabble-pink); }
+  .panel[hidden] { display: none; }
+  .log { font: 12px var(--rabble-font-mono); color: var(--rabble-muted); margin: 0; white-space: pre-wrap; }
+  .log span { color: var(--rabble-cyan); }
+  .tabs { position: sticky; top: 0; display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .tabs i { font: normal 11px var(--rabble-font-mono); padding: 3px 8px; border: 1px solid var(--rabble-border); border-radius: 999px; color: var(--rabble-muted); }
+  .tabs i.on { color: var(--rabble-text); border-color: var(--rabble-magenta); box-shadow: var(--rabble-glow-magenta-sm); }
+  .drawer { padding: 12px; font-size: 13px; }
+  .drawer h2 { margin: 0 0 8px; font: 600 12px var(--rabble-font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--rabble-violet); }
+  .mini { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--rabble-border); border-radius: 10px; background: var(--rabble-raised); }
+  .mini .puck { width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--rabble-violet); background: radial-gradient(circle at 35% 30%, var(--rabble-elevation-3), var(--rabble-surface)); flex: none; }
+  .mini small { color: var(--rabble-muted); display: block; font: 11px var(--rabble-font-mono); }
+  .ctl { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 16px 0 0; }
+  .ctl button { font: 600 11px/1 var(--rabble-font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--rabble-text);
+    background: var(--rabble-raised); border: 1px solid var(--rabble-border); border-radius: 6px; padding: 9px 12px; cursor: pointer; }
+  .ctl button:hover { border-color: var(--rabble-cyan); }
+  #out { text-align: center; margin: 10px 0 0; font: 12px var(--rabble-font-mono); color: var(--rabble-muted); min-height: 1.4em; }
+</style>
+</head>
+<body>
+<h1>NeBuLA · Pocket Deck</h1>
+
+<nebula-deck id="deck" docked cable="flow">
+  <div slot="status" class="strip"><i class="led"></i>Pocket-7F2A <b>Wi-Fi</b> linked <b>RaBbLE</b> online <b>fw</b> 0.1.3</div>
+  <div slot="screen" id="screen">
+    <div class="panel" id="p-flash"><div class="tabs"><i class="on">Flash</i><i>Wi-Fi</i><i>Setup</i><i>Captures</i><i>Entity</i></div>
+      <h2>Flash</h2><div id="flashtxt">Firmware 0.1.3 is current. Press A to run the flash demo.</div></div>
+    <div class="panel" id="p-log" hidden><h2>Button log</h2><pre class="log" id="log"></pre></div>
+  </div>
+  <nebula-pocket slot="cradle" id="pocket" board="1.75C"></nebula-pocket>
+  <div slot="drawer" class="drawer">
+    <h2>Paired Pockets</h2>
+    <div class="mini" id="mini"><div class="puck" id="puck"></div><div>Pocket-7F2A<small>paired, tap Dock</small></div></div>
+  </div>
+</nebula-deck>
+
+<div class="ctl">
+  <button id="b-drawer">Drawer</button>
+  <button id="b-dock">Dock</button>
+  <button id="b-undock">Undock</button>
+  <button id="b-flash">Flash progress</button>
+  <button id="b-log">Log / Flash panel</button>
+  <button id="b-state">Cycle state</button>
+  <button id="b-cable">Cycle cable</button>
+</div>
+<div id="out"></div>
+
+<script src="/nebula/v0.0.0.0/nebula.iife.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var deck = $('deck'), pocket = $('pocket'), logEl = $('log'), lines = [];
+  function log(s) { lines.push(s); if (lines.length > 40) lines.shift(); logEl.textContent = lines.join('\n'); }
+  deck.addEventListener('deck-button', function (e) {
+    log(e.detail.phase.padEnd(4) + ' ' + e.detail.button);
+    if (e.detail.phase !== 'down') return;
+    if (e.detail.button === 'x') $('b-log').click();
+    if (e.detail.button === 'a') $('b-flash').click();
+    if (e.detail.button === 'shoulder') $('b-drawer').click();
+  });
+  $('b-drawer').onclick = function () { deck.toggleAttribute('drawer-open'); };
+  $('b-log').onclick = function () { var l = $('p-log'), f = $('p-flash'); l.hidden = !l.hidden; f.hidden = !f.hidden; };
+  $('b-undock').onclick = function () { deck.undock().then(function () { $('out').textContent = 'undocked'; }); };
+  $('b-dock').onclick = function () {
+    var from = $('puck').getBoundingClientRect();
+    deck.setAttribute('drawer-open', '');
+    deck.dock(from).then(function () { deck.removeAttribute('drawer-open'); $('out').textContent = 'docked'; });
+  };
+  var flashTimer = 0;
+  $('b-flash').onclick = function () {
+    clearInterval(flashTimer); var p = 0;
+    $('flashtxt').textContent = 'Flashing firmware...';
+    flashTimer = setInterval(function () {
+      p = Math.min(1, p + 0.05); deck.flash(p);
+      if (p >= 1) { clearInterval(flashTimer); $('flashtxt').textContent = 'Flash complete.'; }
+    }, 120);
+  };
+  var states = ['idle', 'listening', 'speaking', 'ponder', 'joy'], si = 0;
+  $('b-state').onclick = function () { si = (si + 1) % states.length; pocket.setState({ pose: states[si] }); $('out').textContent = 'pose: ' + states[si]; };
+  var cables = ['flow', 'out', 'in', ''], ci = 0;
+  $('b-cable').onclick = function () { ci = (ci + 1) % cables.length; if (cables[ci]) deck.setAttribute('cable', cables[ci]); else deck.removeAttribute('cable'); };
+})();
+</script>
+</body>
+</html>

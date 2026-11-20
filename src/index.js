@@ -3,6 +3,8 @@ import './element.js';           // <rabble-entity>
 import './elements/floor.js';    // <rabble-floor>  (Three.js Grimoire floor)
 import './elements/graph.js';    // <rabble-graph>  (Three.js knowledge graph)
 import './elements/doors.js';    // <rabble-doors>  (orbit engine, fully implemented)
+import './elements/pocket.js';   // <nebula-pocket> (round Pocket, 466x466 screen)
+import './elements/deck.js';     // <nebula-deck>   (Pocket Deck handheld)
 
 export * from './core/index.js';
 export * from './patterns/index.js';
@@ -12,6 +14,9 @@ export * from './backends/index.js';
 // ui — DOM/SVG factories. Accessible as window.NeBuLA.ui.* in the IIFE build.
 //   createEntityMini, createGrimoireEye, createAmbientEye, createGrimoireRing
 export * as ui from './ui/index.js';
+
+// elements — device custom elements. window.NeBuLA.elements.Deck / .Pocket (class refs; tags nebula-deck, nebula-pocket).
+export * as elements from './elements/devices.js';
 
 // effects — parameterized rendering effects. Accessible as window.NeBuLA.effects.* .
 //   entropy (EntropyShader class), ambientField (AmbientField class),
