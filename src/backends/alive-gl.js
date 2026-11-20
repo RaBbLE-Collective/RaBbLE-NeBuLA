@@ -61,8 +61,8 @@ class RecPath {
   arc(x, y, r, a0, a1, ccw) { this.ellipse(x, y, r, r, 0, a0, a1, ccw); }
 }
 
-export function createGLContext2D(canvas) {
-  const opts = { alpha: false, antialias: false, premultipliedAlpha: false, depth: false, stencil: false, powerPreference: 'high-performance' };
+export function createGLContext2D(canvas, extra) {
+  const opts = { ...(extra || {}), alpha: false, antialias: false, premultipliedAlpha: false, depth: false, stencil: false, powerPreference: 'high-performance' };
   const gl = canvas.getContext('webgl', opts) || canvas.getContext('experimental-webgl', opts);
   if (!gl) return null;
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };

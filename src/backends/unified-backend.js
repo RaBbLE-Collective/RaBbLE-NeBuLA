@@ -1,0 +1,65 @@
+/**
+ * unified-backend.js: the one 2D web backend (ruling 15). Grows out of alive-backend.js: alive's aura,
+ * boot and expressions, plus the rig mechanics of rig-face.js, all constants from the registry.
+ * <rabble-entity backend="alive"> keeps working (it mounts createAlive with the `web` profile).
+ *
+ *   const u = mount(el, { profile: 'pocket_web', imu: 'dock' });
+ *   u.setState({ pose, mode, swap, turn, look: {x, y}, audio: [levels], t });
+ *   const img = u.snapshot();   // ImageData
+ *   u.setQuality(0..1); u.destroy();
+ *
+ * Profiles: 'base' (= registry `web`), 'web', 'pocket_web' (head-on 0 degrees, no infinity, dock IMU).
+ * opts.clock: 'external' stops the rAF loop; the host advances time with setState({t}) or step(dt).
+ */
+import { createAlive } from './alive-backend.js';
+import { profileName } from './rig-face.js';
+import { resolveProfile } from '../registry/entity.generated.js';
+
+const STATES = ['idle', 'listening', 'speaking', 'thinking'];
+const MOODS = ['ponder', 'process', 'insight', 'curious'];
+const EMOTIONS = ['calm', 'joy', 'sad', 'angry'];
+const leaf = (s) => String(s || '').split('.').pop();
+
+/** @returns {object} the alive API plus setEntityState(object), setState(object), snapshot, setQuality, destroy */
+export function createUnified(host, opts = {}) {
+  const pname = profileName(opts.profile);
+  const pocket = pname.startsWith('pocket');
+  const imu = opts.imu || (pocket ? 'dock' : 'live');
+  const base = createAlive(host, {
+    autoboot: pocket ? opts.boot !== true : opts.autoboot, autonomous: !pocket && opts.autonomous !== false, interactive: !pocket && opts.interactive !== false,
+    trackWindow: !pocket && opts.trackWindow !== false, holdToListen: false, skippable: true, renderer: 'webgl',
+    preserveDrawingBuffer: true, ...opts, profile: pname, imu,
+  });
+  if (pocket && opts.boot !== true) base.skip(); // a mirror shows the entity at once (opts.boot: true plays the registry boot)
+  const fixed = resolveProfile(pname).camera.fixed_elevation_deg;
+  let prev = { swap: false, turn: false }, clockT = null;
+  const rect = () => host.getBoundingClientRect();
+
+  function applyState(s) {
+    if (typeof s === 'string') { aliveSetState(s); return; }
+    if (!s) return;
+    const name = leaf(s.pose || s.mode);
+    if (STATES.includes(name)) aliveSetState(name);
+    else if (MOODS.includes(name)) base.setMood(name);
+    else if (EMOTIONS.includes(name)) base.setEmotion(name);
+    if (s.mode && s.pose && STATES.includes(leaf(s.mode))) aliveSetState(leaf(s.mode));
+    if (s.look) { const r = rect(); base.attend(r.left + r.width * (0.5 + (s.look.x || 0) * 0.5), r.top + r.height * (0.5 + (s.look.y || 0) * 0.5), 1.2); }
+    if (Array.isArray(s.audio) && s.audio.length) base.setEntropy(s.audio.reduce((a, b) => a + b, 0) / s.audio.length);
+    for (const k of ['swap', 'turn']) { // edge-triggered: a move starts when the flag rises
+      const on = !!s[k];
+      if (on && !prev[k]) base[k]();
+      if (s[k] !== undefined) prev[k] = on;
+    }
+    if (typeof s.t === 'number') { if (clockT !== null && s.t > clockT) base.step(s.t - clockT); clockT = s.t; }
+  }
+  const aliveSetState = base.setState, aliveSetEntityState = base.setEntityState;
+  const api = Object.assign(base, {
+    name: 'unified', profile: pname, fixedElevationDeg: fixed == null ? null : fixed,
+    setState(s) { if (typeof s === 'string' || s == null) return aliveSetState(s); applyState(s); },
+    setEntityState(s) { if (typeof s === 'string') return aliveSetEntityState(s); applyState(s); },
+    destroy() { base.dispose(); },
+  });
+  return api;
+}
+
+export const mount = (el, opts) => createUnified(el, opts);

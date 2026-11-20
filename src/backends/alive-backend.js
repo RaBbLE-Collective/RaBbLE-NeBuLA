@@ -24,9 +24,9 @@ import { createGLContext2D } from './alive-gl.js';
 import { version as VERSION } from '../version.js';
 import { REGISTRY, resolveProfile } from '../registry/entity.generated.js';
 import { bodyGeometry } from '../registry/entity-geometry.js';
+import { createRigFace, profileName } from './rig-face.js';
 
 // Entity constants come from the registry (generated): proportions, poses, blink, idle, colours, boot table.
-const RP = resolveProfile('web');
 const RB = REGISTRY.base;
 
 const STYLE_ID = 'rbl-alive-style';
@@ -93,6 +93,8 @@ export const ALIVE_EMOTIONS = ['calm', 'joy', 'sad', 'angry'];
  * @returns {Object} backend API (see bottom of this function)
  */
 export function createAlive(host, opts = {}) {
+const PROFILE = profileName(opts.profile);
+const RP = resolveProfile(PROFILE);
 injectStyle();
 const stage = document.createElement('div');
 stage.className = 'rbl-alive';
@@ -161,20 +163,29 @@ const C={a:PAL.cyan,b:PAL.magenta,violet:PAL.violet,pink:PAL.pink,void:PAL.bg,de
   nebula:[PAL.cyan,PAL.cyan,PAL.violet,PAL.violet,PAL.cyan,PAL.cyan,PAL.text,PAL.text]};
 const EYE_FILL=RB.colour.eye_fill; // registry: pure white fill, pole outline (ruling 17)
 let poleL=C.a,poleR=C.b; // pole A left by default; setPortals() recolors
+const rig=createRigFace(PROFILE,{poles:[poleL,poleR],imu:opts.imu});
+rig.onRoles=()=>{if(EXPR[expr])applyTargets(EXPR[expr],true);};
 function rgba(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`;}
 const VOID_FILL=rgba(RB.colour.void,RB.colour.void_alpha); // registry: black void at 0.9 (was Palette bg, opaque)
 
+// layer switches from the registry profile (only the layers alive draws today; the rest land with W2-6/W2-7)
+const lon=(...ids)=>ids.some(id=>{const l=RP.layers.find(x=>x.id===id);return l&&l.enabled!==false;});
+const LON={grid:lon('backdrop_grid'),stars:lon('backdrop_stars'),haze:lon('haze_left','haze_right','haze_violet','haze_core'),motes:lon('aura_motes'),mesh:lon('mesh_edges','mesh_nodes'),
+  bokeh:lon('backdrop_bokeh'),sphere:lon('aura_sphere'),lens:lon('aura_lens'),signals:lon('mesh_signals'),fx:lon('aura_sparks','aura_flashes','aura_rings','aura_bolts')};
 // ============================================================ canvas + camera
 const cv=$("cv"),cv3=$("cv3"),cvg=$("cvg"),ctx2d=cv.getContext("2d");let ctx=ctx2d;
 // 2D scene on WebGL by default (alive-gl.js): Canvas2D rasters on the CPU in some browsers (Firefox/Linux ~11 fps at 4K).
 // The face keeps its Canvas2D renderer on a small offscreen canvas, uploaded as a texture each frame (as the 3D decal does).
-const glc=opts.renderer==="2d"?null:createGLContext2D(cvg);
+const glc=opts.renderer==="2d"?null:createGLContext2D(cvg,opts.preserveDrawingBuffer?{preserveDrawingBuffer:true}:null);
 const fcv=document.createElement("canvas"),fctx2=fcv.getContext("2d");
 let P2D=Path2D; // swapped to the GL path recorder while the GL renderer draws
 (glc?cv:cvg).style.display="none";
 const view=()=>stage.getBoundingClientRect();
 let W=0,H=0,DPR=1,dprCap=glc?2:3,cam={s:1,ox:0,oy:0,vw:1600,vh:900};
+const FRAMED=!!(RP.screen&&RP.screen.w); // profiles with a fixed frame (pocket_*): a square stage, centred on the host, sized from its shorter side
 function resize(){
+  if(FRAMED){const hr=host.getBoundingClientRect(),S=Math.max(1,Math.round(Math.min(hr.width,hr.height)));
+    stage.style.cssText=`inset:0;margin:auto;width:${S}px;height:${S}px`;}
   const r=view();W=Math.max(1,r.width);H=Math.max(1,r.height);
   DPR=Math.min(window.devicePixelRatio||1,dprCap);const tc=glc?cvg:cv;tc.width=Math.round(W*DPR);tc.height=Math.round(H*DPR);
   const a=W/H;cam.vw=a>=1.3?1600:a>=1?1300:a>=.75?1150:1000;cam.vh=cam.vw/a;
@@ -195,14 +206,16 @@ const portrait=()=>W/H<1;
 const E={x:800,y:450,s:1,w:1};
 const spreadX=u=>{const a=Math.abs(u);return a<=265?u:Math.sign(u)*(265+(a-265)*E.w);};
 const ENTITY_H=760; // world units the settled entity needs vertically at scale 1 (orb, portal rings, mesh lobes)
-const finalS=()=>{const base=portrait()?1.35:1,room=(H-SAFE.t-SAFE.b-INS.t-INS.b)/cam.s;return base*Math.max(.55,Math.min(1,room/(ENTITY_H*base)));};
+const finalS=()=>{if(RP.scale&&RP.scale.fu_to_px&&RP.screen)return RP.scale.fu_to_px*(W/RP.screen.w)/(.7*cam.s); // device-fixed scale: the registry's fu_to_px on the profile's screen
+  const base=portrait()?1.35:1,room=(H-SAFE.t-SAFE.b-INS.t-INS.b)/cam.s;return base*Math.max(.55,Math.min(1,room/(ENTITY_H*base)));};
 function bootPlace(){return portrait()?{x:800,y:450-cam.vh*.17,s:.82,w:.62}:{x:800-cam.vw*.24,y:450,s:.8,w:.45};}
 
 // ============================================================ timing / state
 let time=0,ltime=0,travel=0,last=null,energy=0,pointer={x:0,y:0,wx:null,wy:null,active:false,t:-99,down:false,downT:0};
 const boot={t:0,on:false,done:false,dormant:true,skipped:false,slideT:-1,holding:false,readyFired:false,startedAt:0};
-const BT=RP.timelines.boot,BTP=BT.params,BM=BTP.markers;
-const bootRange=t=>{const k=BT.tracks.find(x=>x.target===t).keys;return [k[0][0],k[k.length-1][0]];};
+const BT=RP.timelines.boot,BTP=Object.assign({},RB.timelines.boot.params,Object.fromEntries(Object.entries(BT.params).filter(([,v])=>v!=null))),BM=BTP.markers; // null profile params (pocket_*) inherit the base web boot's text/markers
+const bootRange=t=>{const tr=BT.tracks.find(x=>x.target===t)||RB.timelines.boot.tracks.find(x=>x.target===t),k=tr.keys; // a profile's track list replaces the base one; missing layers fall back to base timing
+  return [k[0][0],k[k.length-1][0]];};
 const BOOT={grid:bootRange('layer:backdrop_grid.opacity'),motes:bootRange('layer:aura_motes.opacity'),sphere:bootRange('layer:aura_sphere.opacity'),
   portalArc:bootRange('layer:portal_back.opacity'),eyeRise:bootRange('layer:eyes.opacity'),blinks:BTP.blink_burst.at,mesh:bootRange('layer:mesh_edges.opacity'),
   lens:bootRange('layer:aura_lens.opacity'),orbit:bootRange('layer:aura_sphere.orbit_alpha'),bokeh:bootRange('layer:backdrop_bokeh.opacity'),
@@ -211,7 +224,7 @@ const rv=k=>boot.done?1:(Array.isArray(BOOT[k])?ease(seg(boot.t,BOOT[k][0],BOOT[
 
 // ============================================================ face rig: 4 ellipses with independent params
 // face units: eyes 87 x 272 at (+-92, 0); portals 234 x 70 centered +-126 from their eye (NeBuLA idle baseline, symmetric)
-const GEO=bodyGeometry('web',RP.body.unit_fu);
+const GEO=bodyGeometry(PROFILE,RP.body.unit_fu);
 const EYE_RX=GEO.eyeRx,EYE_RY=GEO.eyeRy,POR_RX=GEO.porRx,POR_RY=GEO.porRy,EYE_X=GEO.eyeX,POR_OFF=GEO.porOff;
 const ELS=["eL","eR","pL","pR"],KEYS=["dx","dy","rot","sx","sy"];
 const LIM={e:{dx:[-34,34],dy:[-60,60],rot:[-20,20],sx:[.78,1.22],sy:[.3,1.22]},p:{dx:[-40,40],dy:[-270,270],rot:[-22,22],sx:[.78,1.25],sy:[.6,1.4]}};
@@ -219,7 +232,10 @@ function Z(){return{dx:0,dy:0,rot:0,sx:1,sy:1};}
 const X=(o)=>Object.assign(Z(),o);
 // poses from the registry (role frame): upper = left element, lower = right; dx mirrors inward, rot mirrors by side
 const roleEl=(role,part,sd)=>{const q=role[part];return X({dx:sd*q.dx_in,dy:q.dy,rot:-sd*q.rot_m,sx:q.sx,sy:q.sy});};
-const exprFrom=(pose,tilt,gaze)=>({eL:roleEl(pose.upper,'eye',1),eR:roleEl(pose.lower,'eye',-1),pL:roleEl(pose.upper,'portal',1),pR:roleEl(pose.lower,'portal',-1),tilt,gaze});
+const exprFrom=(pose,tilt,gaze)=>({pose,tilt,gaze});
+// targets for the four elements from the role frames: side i (0 left, 1 right) takes the upper or lower frame by its current role; dx mirrors inward
+const roleUpNow=()=>rig.up;
+function targetsOf(p){const o={};[0,1].forEach(i=>{const r=roleUpNow()[i]?'upper':'lower',inw=i?-1:1;o[i?'eR':'eL']=roleEl(p.pose[r],'eye',inw);o[i?'pR':'pL']=roleEl(p.pose[r],'portal',inw);});return o;}
 const EXPR={};
 for(const n of ["calm","joy","sad","angry"]){const x=RB.expressions[n];EXPR[n]=exprFrom(x,x.head_tilt_deg,x.gaze_scale);}
 EXPR.listening=exprFrom(RB.states.listening.pose,0,1.2); // gaze scale 1.2 / 0.8: not in the registry yet (hand-ported)
@@ -237,9 +253,10 @@ function sighAmt(){return sighT<0?0:Math.sin(Math.PI*clamp(sighT/1.8,0,1));}
 const F={};ELS.forEach(e=>{F[e]={};KEYS.forEach(k=>{const v=(k==="sx"||k==="sy")?1:0;F[e][k]={v,vel:0,t:v};});});
 const head={tilt:{v:0,vel:0,t:0},gaze:1};
 let expr="calm",exprUntil=0,stiff=50;
+function applyTargets(p,snap){const T=targetsOf(p);ELS.forEach(e=>{const lim=LIM[e[0]];KEYS.forEach(k=>{F[e][k].t=clamp(T[e][k],lim[k][0],lim[k][1]);if(snap){F[e][k].v=F[e][k].t;F[e][k].vel=0;}});});}
 function setExpr(name,hold){
   const p=EXPR[name];if(!p)return;expr=name;exprUntil=hold?time+hold:0;
-  ELS.forEach(e=>{const lim=LIM[e[0]];KEYS.forEach(k=>{F[e][k].t=clamp(p[e][k],lim[k][0],lim[k][1]);});});
+  applyTargets(p);
   head.tilt.t=p.tilt;head.gaze=p.gaze;
   if(STYLE[name]){emotion=name;styT=STYLE[name];}
   stiff=name==="listening"?55:name==="speaking"?80:STYLE[name].stiff;
@@ -327,41 +344,44 @@ function autoTick(){
 function interact(){mind.lastInteract=time;if(mind.lonely){mind.lonely=false;setExpr("joy",3.5);mind.manualUntil=time+3.5;}}
 
 // ============================================================ per-frame geometry of the 4 ellipses (face units, relative to entity center)
-const portalSide={L:{below:null},R:{below:null}};
+const mirrorF=(o)=>({dx:{v:-o.dx.v},dy:{v:o.dy.v},rot:{v:-o.rot.v},sx:{v:o.sx.v},sy:{v:o.sy.v}});
 function faceGeom(){
-  const f=E.s*.7,g=[];
+  const f=E.s*.7;
   const bL=blinkAmt(0),bR=blinkAmt(1);
   const talk=mind.talkT>=0?(.5+.5*noise(time*9))*.35:0;
-  // boot choreography
-  const slit=1,open=1; // portals are drawn at full size; the boot reveals them as sweeping arcs (see renderFaceCore)
   const rise=boot.done?1:easeIO(seg(boot.t,BOOT.eyeRise[0],BOOT.eyeRise[1]));
   const breathe=RB.idle.breathe.amp*Math.sin(ltime*RB.idle.breathe.w);
-  const sides=[["eL","pL",-1,bL],["eR","pR",1,bR]];
-  for(const [ek,pk,sd,bl] of sides){
-    const e=F[ek],p=F[pk],s=sd<0?"L":"R";
+  const base=[],g=[];
+  // one side in one role. The springs hold the current role; the opposite role is the other side's springs mirrored.
+  const sideIn=(sd,e,p,roleUp,bl)=>{
     const n=ltime*.5+(sd<0?0:37);
-    // independent living motion
     const WE=RB.idle.wander.eye,WP=RB.idle.wander.portal;
     const ejx=WE.dx_fu*fbm(n),ejy=WE.dy_fu*fbm(n+11),ejr=WE.rot_deg*fbm(n+23);
     const pjx=WP.dx_fu*fbm(n+51),pjy=WP.dy_fu*fbm(n+63),pjr=WP.rot_deg*fbm(n+77);
     const PBOB=RB.idle.portal_bob,bob=(sd<0?-1:1)*PBOB.amp_fu*Math.sin(ltime*PBOB.w+(sd<0?0:PBOB.phase))*(1+energy*.6);
     const tr=sty.trem>.05?sty.trem:0,tx=tr?rnd(-tr,tr):0,ty=tr?rnd(-tr,tr):0;
-    const porBaseY=sd<0?-POR_OFF:POR_OFF;
+    const porBaseY=roleUp?-POR_OFF:POR_OFF;
     let ex=sd*EYE_X+e.dx.v+eye.gx*head.gaze+ejx+(eye.flinch===sd?-sd*6:0)+tx;
     let ey=e.dy.v+eye.gy*head.gaze+ejy+sty.gazeY+ty+sighAmt()*4;
-    let ery=EYE_RY*e.sy.v*(1-BL.squash*bl)*(1+breathe+eye.widen*.12-talk*.4*(sd<0?1:.7))*(1-moodFx.squint*(moodFx.side===sd?1:.35));
+    let ery0=EYE_RY*e.sy.v*(1+breathe+eye.widen*.12-talk*.4*(sd<0?1:.7))*(1-moodFx.squint*(moodFx.side===sd?1:.35));
     let erx=EYE_RX*e.sx.v*(1+.22*bl)*(1+eye.widen*.05);
     // eyes emerge from their portals during boot: start at the portal center, rise to rest
     const py0=porBaseY+p.dy.v;
-    const op=easeIO(rise);ey=lerp(py0,ey,op);ery*=lerp(.02,1,op*op*(1.6-.6*op));erx*=lerp(.85,1,op);
+    const op=easeIO(rise);ey=lerp(py0,ey,op);ery0*=lerp(.02,1,op*op*(1.6-.6*op));erx*=lerp(.85,1,op);
     const px=sd*EYE_X+p.dx.v+eye.gx*.25*head.gaze+pjx, py=porBaseY+p.dy.v+bob+pjy;
-    // which side of its orb is this portal on? decided from the rig (not jitter), with hysteresis so near-level poses never flicker
-    const rel=(porBaseY+p.dy.v)-e.dy.v,st=portalSide[s];if(st.below===null)st.below=rel>0;else if(st.below&&rel<-24)st.below=false;else if(!st.below&&rel>24)st.below=true;
-    g.push({side:sd,col:sd<0?poleL:poleR,below:st.below,
-      eye:{x:ex,y:ey,rx:erx,ry:Math.max(1,ery),rot:(e.rot.v+ejr)*Math.PI/180},
-      por:{x:px,y:py,rx:POR_RX*p.sx.v*lerp(.02,1,slit),ry:POR_RY*p.sy.v*lerp(.03,1,open),rot:(p.rot.v+pjr)*Math.PI/180}});
-  }
-  return {f,g};
+    return {eye:{x:ex,y:ey,rx:erx,ery0,rot:(e.rot.v+ejr)*Math.PI/180},por:{x:px,y:py,rx:POR_RX*p.sx.v,sy:p.sy.v,rot:(p.rot.v+pjr)*Math.PI/180}};
+  };
+  const sides=[["eL","pL",-1,bL],["eR","pR",1,bR]];
+  sides.forEach(([ek,pk,sd,bl],i)=>{
+    const oe=sides[1-i];
+    const cur=sideIn(sd,F[ek],F[pk],rig.up[i],bl);
+    const alt=sideIn(sd,mirrorF(F[oe[0]]),mirrorF(F[oe[1]]),!rig.up[i],bl);
+    base.push({cur,alt,bl});
+    // legacy shape for the boot sweep (before the portals are fully drawn)
+    g.push({side:sd,col:sd<0?poleL:poleR,eye:{x:cur.eye.x,y:cur.eye.y,rx:cur.eye.rx,ry:Math.max(1,cur.eye.ery0),rot:cur.eye.rot},
+      por:{x:cur.por.x,y:cur.por.y,rx:cur.por.rx,ry:POR_RY*cur.por.sy,rot:cur.por.rot}});
+  });
+  return {f,g,base};
 }
 
 // ============================================================ drawing helpers
@@ -568,11 +588,19 @@ function drawFx(dt,draw){
 // Rule: the back rim is always behind the orb. A portal ABOVE its orb lets the orb hang out in front of its rim
 // (orb hidden only past the inner edge of the back rim). A portal BELOW its orb draws its front rim over the orb,
 // and the orb is hidden past that front rim. Decided by position every frame, not by color.
-function renderFaceCore(g){
+function renderFaceCore(G){
+  const g=G.g;
   const eyeOn=boot.done?1:seg(boot.t,BOOT.eyeRise[0],BOOT.eyeRise[0]+.15);
   const glowK=(sty.glow*.8+.15*noise(time*.8)+energy*.2+heart*.2)*clamp(sty.dim,.5,1.2);
+  const arc0=boot.done?1:easeIO(seg(boot.t,BOOT.portalArc[0],BOOT.portalArc[1]));
+  if(arc0>=1){ // the unified rig: tilt, opening_clip, swap, turn, colour volume, infinity
+    if(eyeOn>0||!boot.done){
+      rig.draw(ctx,G.base,time,ltime,{time,energy,halo,portalGlow:Math.min(1,glowK+.1),eyeGlow:Math.min(1,glowK+(eye.widen*.3)),flowInset:13,portalFlow:true});
+    }
+    return;
+  }
   // portals (behind the orbs)
-  const arc=boot.done?1:easeIO(seg(boot.t,BOOT.portalArc[0],BOOT.portalArc[1]));
+  const arc=arc0;
   for(const s of g){const p=s.por;
     halo(p.x,p.y,p.rx*1.5,p.ry*2.6,p.rot,s.col,Math.min(1,glowK+.1)*arc);
     if(arc<1){
@@ -613,8 +641,8 @@ function faceBody(){
 }
 function drawFace(){
   const G=faceGeom();if(boot.t<BOOT.portalArc[0]&&!boot.done)return;const B=faceBody();
-  ctx.save();ctx.translate(E.x,E.y);ctx.rotate((head.tilt.v+moodFx.tilt)*Math.PI/180);ctx.translate(0,B.y*E.s);ctx.scale(G.f*B.sx,G.f*B.sy);
-  renderFaceCore(G.g);ctx.restore();ctx.globalAlpha=1;
+  ctx.save();ctx.translate(E.x,E.y);ctx.rotate((head.tilt.v+moodFx.tilt)*Math.PI/180+rig.roll);ctx.translate(rig.swayX*E.s,(B.y+rig.swayY)*E.s);ctx.scale(G.f*B.sx,G.f*B.sy);
+  renderFaceCore(G);ctx.restore();ctx.globalAlpha=1;
 }
 
 // face for the GL renderer: same rig + occlusion via renderFaceCore, on an offscreen canvas sized to the face box
@@ -623,8 +651,8 @@ function drawFaceGL(){
   const size=820*.7*E.s*cam.s*DPR,S=Math.min(2048,Math.max(64,Math.ceil(size/64)*64));
   if(fcv.width!==S){fcv.width=fcv.height=S;}
   const k=S/820;ctx=fctx2;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,S,S);
-  ctx.translate(S/2,S/2);ctx.rotate((head.tilt.v+moodFx.tilt)*Math.PI/180);ctx.translate(0,B.y/.7*k);ctx.scale(k*B.sx,k*B.sy);
-  renderFaceCore(G.g);ctx=glc;
+  ctx.translate(S/2,S/2);ctx.rotate((head.tilt.v+moodFx.tilt)*Math.PI/180+rig.roll);ctx.translate(rig.swayX*k,(B.y/.7+rig.swayY)*k);ctx.scale(k*B.sx,k*B.sy);
+  renderFaceCore(G);ctx=glc;
   const cx=DPR*(cam.ox+E.x*cam.s),cy=DPR*(cam.oy+E.y*cam.s);glc.drawTexture(fcv,cx-size/2,cy-size/2,size,size);
 }
 
@@ -810,7 +838,7 @@ if(opts.interactive!==false){
 const GZ=RB.idle.gaze;
 function updateEyes(dt){
   // blinks
-  if(eye.blinkT<0){if(time>eye.nextBlink&&!eye.burst&&boot.done)startBlink(Math.random()<.3);}
+  if(eye.blinkT<0){if(time>eye.nextBlink&&opts.autoblink!==false&&!eye.burst&&boot.done)startBlink(Math.random()<.3);}
   else{eye.blinkT+=dt;if(eye.blinkT>(eye.dbl?BL.second_dip[1]+.06:BL.dip+.06)){eye.blinkT=-1;eye.nextBlink=time+rnd(2,7)/(1+energy)/(emotion==="sad"?.7:1);}}
   // gaze target
   let tx,ty,stiff;
@@ -1054,7 +1082,7 @@ function init3D(){
     ringL.commit(rk);ringL.width(W3(3));
     // face decal: same rig, same occlusion rules, always facing the camera, mirrored from behind
     const G=faceGeom(),B=faceBody(),k=FS/820;ctx=fctx;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,FS,FS);
-    ctx.translate(FS/2,FS/2);ctx.rotate((head.tilt.v+moodFx.tilt)*Math.PI/180);ctx.translate(0,B.y/.7*k);ctx.scale(k*B.sx,k*B.sy);renderFaceCore(G.g);ctx=ctx2d;
+    ctx.translate(FS/2,FS/2);ctx.rotate((head.tilt.v+moodFx.tilt)*Math.PI/180+rig.roll);ctx.translate(rig.swayX*k,(B.y/.7+rig.swayY)*k);ctx.scale(k*B.sx,k*B.sy);renderFaceCore(G);ctx=ctx2d;
     ftex.needsUpdate=true;face.quaternion.copy(cam3.quaternion);
     const facing=Math.cos(az)>=0?1:-1;T3.flip+=(facing-T3.flip)*(1-Math.pow(.0004,dt));face.scale.set(T3.flip,1,1);
     renderer.render(scene,cam3);
@@ -1067,7 +1095,13 @@ let quality=1,emaDt=1/60,slowT=0;
 const PROF=!!opts.profile,prof={grid:0,field:0,face:0,submit:0};
 function frame(now){
   rafId=0;if(disposed||paused)return;
-  if(last===null)last=now;const raw=(now-last)/1000;let dt=Math.min(.05,raw);last=now;if(reduce)dt*=.4;time+=dt;
+  if(last===null)last=now;const raw=(now-last)/1000;let dt=Math.min(.05,raw);last=now;if(reduce)dt*=.4;
+  step(dt,raw);
+  rafId=requestAnimationFrame(frame);
+}
+// one frame of simulation + render; the external clock (opts.clock === 'external') calls this with its own dt
+function step(dt,raw){
+  time+=dt;rig.tick(time);
   // 30 fps caps (iOS Low Power Mode, ProMotion off) are steady and fine: only react below ~22 fps, after boot settles.
   // Thin particles first; lower resolution only as a last resort and never below 2x on high-density screens.
   if(raw>0&&raw<.5&&time>3){emaDt=emaDt*.95+raw*.05;if(emaDt>.045){slowT+=raw;if(slowT>2){slowT=0;
@@ -1082,26 +1116,25 @@ function frame(now){
     T3.frame(dt);
   }else if(glc){
     const t0=PROF?performance.now():0;
-    ctx=glc;P2D=glc.Path2D;glc.beginFrame();ctx.setTransform(DPR,0,0,DPR,0,0);drawBackground();drawGrid(dt);
+    ctx=glc;P2D=glc.Path2D;glc.beginFrame();ctx.setTransform(DPR,0,0,DPR,0,0);drawBackground();LON.grid&&drawGrid(dt);
     const t1=PROF?performance.now():0;
     ctx.setTransform(DPR*cam.s,0,0,DPR*cam.s,DPR*cam.ox,DPR*cam.oy);
     ctx.globalCompositeOperation="lighter";
-    drawStars(dt);drawHaze();drawMotes(dt);drawMesh(dt,true);drawBokeh();drawSphere(dt,true);drawLens(dt,true);drawPulses(dt,true);drawOrbits();drawFx(dt,true);
+    LON.stars&&drawStars(dt);LON.haze&&drawHaze();LON.motes&&drawMotes(dt);drawMesh(dt,LON.mesh);LON.bokeh&&drawBokeh();drawSphere(dt,LON.sphere);drawLens(dt,LON.lens);drawPulses(dt,LON.signals);LON.sphere&&drawOrbits();drawFx(dt,LON.fx);
     const t2=PROF?performance.now():0;
     ctx.globalCompositeOperation="source-over";drawFaceGL();const t3=PROF?performance.now():0;glc.endFrame();ctx=ctx2d;P2D=Path2D;
     if(PROF){const t4=performance.now(),k=.05;prof.grid+=(t1-t0-prof.grid)*k;prof.field+=(t2-t1-prof.field)*k;prof.face+=(t3-t2-prof.face)*k;prof.submit+=(t4-t3-prof.submit)*k;}
   }else{
-    ctx=ctx2d;ctx.setTransform(DPR,0,0,DPR,0,0);drawBackground();drawGrid(dt);
+    ctx=ctx2d;ctx.setTransform(DPR,0,0,DPR,0,0);drawBackground();LON.grid&&drawGrid(dt);
     ctx.setTransform(DPR*cam.s,0,0,DPR*cam.s,DPR*cam.ox,DPR*cam.oy);
     ctx.globalCompositeOperation="lighter";
-    drawStars(dt);drawHaze();drawMotes(dt);drawMesh(dt,true);drawBokeh();drawSphere(dt,true);drawLens(dt,true);drawPulses(dt,true);drawOrbits();drawFx(dt,true);
+    LON.stars&&drawStars(dt);LON.haze&&drawHaze();LON.motes&&drawMotes(dt);drawMesh(dt,LON.mesh);LON.bokeh&&drawBokeh();drawSphere(dt,LON.sphere);drawLens(dt,LON.lens);drawPulses(dt,LON.signals);LON.sphere&&drawOrbits();drawFx(dt,LON.fx);
     ctx.globalCompositeOperation="source-over";drawFace();
   }
-  rafId=requestAnimationFrame(frame);
 }
 on(window,"resize",resize);on(window,"orientationchange",()=>setTimeout(resize,250));
 if(typeof ResizeObserver!=="undefined"){ro=new ResizeObserver(()=>{resize();if(mode==="3d"&&T3.ready)T3.resize();});ro.observe(host);}
-resize();setExpr("calm");rafId=requestAnimationFrame(frame);
+resize();setExpr("calm");if(opts.clock!=='external')rafId=requestAnimationFrame(frame);
 // ============================================================ moods (the SVG rig's state machine, layered on the alive rig)
 // Idle -> Ponder -> Process (70%) -> Insight (60%) -> Idle ; Ponder -> Idle (30%) ; Process -> Ponder (40%)
 // Idle/Ponder -> Curious while the pointer is active; Curious can interrupt anything but Insight.
@@ -1172,7 +1205,7 @@ function toColor(v) {
 }
 
 // ============================================================ public API (the <rabble-entity backend="alive"> contract)
-if (opts.portalA || opts.portalB) { const a = toColor(opts.portalA) || poleL, b = toColor(opts.portalB) || poleR; if (a !== b) { poleL = a; poleR = b; } }
+if (opts.portalA || opts.portalB) { const a = toColor(opts.portalA) || poleL, b = toColor(opts.portalB) || poleR; if (a !== b) { poleL = a; poleR = b; rig.setPoles(a, b); } }
 if (opts.autoboot) startBoot([]);
 
 const api = {
@@ -1187,7 +1220,7 @@ const api = {
   setMood(name, o = {}) { const hold = o.hold != null ? o.hold : name === 'insight' ? null : Infinity; if (name === 'idle' && o.hold == null) { enterMood('idle'); return; } enterMood(name, hold); },
   setEmotion(name, o = {}) { setEmotion(name, o.hold != null ? o.hold : 8); },
   /** Recolor the two poles (palette names like 'cyan' or canonical hexes). The poles must differ. */
-  setPortals(a, b) { const A = toColor(a), B = toColor(b); if (!A || !B || A === B) return false; poleL = A; poleR = B; emit('entity-portals', { a: A, b: B }); return true; },
+  setPortals(a, b) { const A = toColor(a), B = toColor(b); if (!A || !B || A === B) return false; poleL = A; poleR = B; rig.setPoles(A, B); emit('entity-portals', { a: A, b: B }); return true; },
   getPortals() { return { a: poleL, b: poleR }; },
   pulse(kind = 'spark') {
     if (!boot.done) return;
@@ -1199,6 +1232,29 @@ const api = {
   },
   /** Glance at a viewport point (clientX/clientY), e.g. the chat input. */
   attend(x, y, dur = .9) { const r = view(), w = toWorld(x - r.left, y - r.top); eye.attn = { x: w.x, y: w.y, until: time + dur }; },
+  /** Rig moves. Both portals trade roles (1.45 s, depth arc); the turn is the eye-trading half-turn (1.4 s). false while a move runs. */
+  swap() { return rig.startSwap(time); },
+  turn() { return rig.startTurn(time); },
+  get busy() { return rig.busy(); },
+  /** Blink now (the squash toward the portal); dbl = double blink. */
+  blink(dbl) { startBlink(!!dbl); },
+  /** Camera elevation in degrees (ignored when the profile fixes it, e.g. pocket_web = 0). */
+  setElevation(deg) { rig.setElevationDeg(+deg || 0); },
+  /** IMU input {roll (rad), swayX, swayY (fu)}; ignored with imu: 'dock'. */
+  setImu(o) { rig.setImu(o || {}); },
+  /** External clock (opts.clock === 'external'): advance the simulation by dt seconds and render. */
+  step(dt) { if (disposed) return; step(Math.max(0, +dt || 0), 0); },
+  /** Quality 0..1: thins particles first, then drops the pixel ratio. */
+  setQuality(q) { q = clamp(+q, 0, 1); quality = lerp(.5, 1, q); const cap = q < .34 ? 1 : q < .67 ? 1.5 : (glc ? 2 : 3); if (cap !== dprCap) { dprCap = cap; resize(); } },
+  /** The stage as ImageData (renders the current frame again without advancing time). */
+  snapshot() {
+    if (disposed) return null;
+    if (mode === '2d') step(0, 0);
+    const src = mode === '3d' && T3.ready ? cv3 : (glc ? cvg : cv);
+    const oc2 = document.createElement('canvas'); oc2.width = src.width; oc2.height = src.height;
+    const c2 = oc2.getContext('2d', { willReadFrequently: true }); c2.drawImage(src, 0, 0);
+    return c2.getImageData(0, 0, oc2.width, oc2.height);
+  },
   setDimension(d) { if (d === '3d' || d === '2d') setMode(d); },
   get dimension() { return mode; },
   pause() { if (paused) return; paused = true; if (rafId) cancelAnimationFrame(rafId); rafId = 0; },
@@ -1220,7 +1276,7 @@ const api = {
     return { backend: 'alive', state: stateS, mood: moodS.name, emotion, dimension: mode, energy,
       boot: { started: !boot.dormant, t: boot.t, holding: boot.holding, ready: boot.readyFired, done: boot.done,
         steps: steps.map(s => ({ id: s.id, settled: s.settled, ok: s.ok })) },
-      portals: { a: poleL, b: poleR }, quality, renderer: glc ? 'webgl' : '2d', profile: PROF ? Object.fromEntries(Object.entries(prof).map(([k, v]) => [k, +v.toFixed(2)])) : null };
+      portals: { a: poleL, b: poleR }, quality, profileName: PROFILE, rig: rig.describe(time), time, renderer: glc ? 'webgl' : '2d', profile: PROF ? Object.fromEntries(Object.entries(prof).map(([k, v]) => [k, +v.toFixed(2)])) : null };
   },
   // ---- legacy <rabble-entity> surface (Canvas2dBackend / ThreeJsBackend callers)
   setEntityState(s) { setState(s === 'thinking' ? 'thinking' : s); if (s === 'idle' && moodS.name === 'process' && moodS.until === Infinity) enterMood('idle'); },

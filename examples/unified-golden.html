@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NeBuLA unified backend golden harness</title>
+<!-- Golden-frame harness for the unified 2D backend (W2-5). Serve with dev-serve.sh, then
+     RaBbLE-Grimoire/registry/entity/golden/capture_web.py --surface nebula --url http://localhost:8080/examples/unified-golden.html
+       --canvas '#stage canvas[data-r=cvg]'
+     Query: ?profile=pocket_web (default) | web | base, ?elev=<deg> (ignored when the profile fixes it).
+     The capture script stubs performance.now and requestAnimationFrame (window.__step(T) advances the clock). -->
+<link rel="stylesheet" href="/aether/v0.0.0.0/aether.css">
+<style>html,body{margin:0;background:var(--rabble-bg)}#stage{position:fixed;left:0;top:0;width:466px;height:466px}</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="/nebula/v0.0.0.0/nebula.iife.js"></script>
+<script>
+const q = new URLSearchParams(location.search);
+let u = null;
+function seed() { let s = 12345; Math.random = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+async function mountOnce() {
+  seed();
+  u = NeBuLA.createUnified(document.getElementById('stage'), { profile: q.get('profile') || 'pocket_web', autonomous: false, autoblink: false, interactive: false, trackWindow: false });
+  u.skip();
+  if (q.get('elev')) u.setElevation(+q.get('elev'));
+  window.__u = u;
+}
+// fixture: {state, level, move, progress, time, boot}; moves start at 6.0 (settled), time is the stepped clock
+window.__golden = async (f) => {
+  if (!u) await mountOnce();
+  const step = (T) => window.__step(T);
+  if (f.boot != null) { u.boot({ steps: [] }); step(f.boot); return; }
+  step(f.time < 6 ? Math.min(f.time, 4.2) : 6.0);
+  if (f.state && f.state !== 'idle') u.setState(f.state);
+  if (f.level) u.setEntropy(f.level);
+  if (f.move) { if (f.move === 'portal_swap') u.swap(); else u.turn(); }
+  else if (f.time < 6) u.blink();
+  step(f.time);
+};
+</script>
+</body>
+</html>
