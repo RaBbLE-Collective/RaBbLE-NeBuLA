@@ -14,7 +14,7 @@
  *
  * Attributes:
  *   profile  registry profile (default 'pocket_web')
- *   imu      'dock' (default: fixed pose, zero roll, no sway) | 'live' (reserved)
+ *   imu      'dock' (default: fixed pose, zero roll, no sway, head-on) | 'live' (IMU sway and setElevation)
  *   board    '1.75C' (default) | '1.75B' (bezel only)
  *
  * The element is sized by its host (width; it keeps a square aspect).
@@ -22,7 +22,6 @@
  */
 
 import * as backends from '../backends/index.js';
-import { createAlive } from '../backends/alive-backend.js';
 
 // ---- layout table: every size in the module lives here (logical units, 600 box)
 export const POCKET_LAYOUT = {
@@ -60,37 +59,10 @@ svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:bl
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 
-/**
- * The one place the entity renderer is chosen. Swapping to the unified web
- * backend is a one-line change here. Uses `createUnified(host, {profile})` when
- * src/backends exposes it (W2-5), otherwise mounts the existing alive backend.
- * @returns {{api: object, name: string}}
- */
-function mountEntity(host, profile) {
-  if (typeof backends.createUnified === 'function') {
-    return { api: backends.createUnified(host, { profile }), name: 'unified' };
-  }
-  // snapshot() reads the GL canvas back after the frame has presented, so the GL context needs
-  // preserveDrawingBuffer. Set it for contexts created during this synchronous mount only.
-  const proto = HTMLCanvasElement.prototype, orig = proto.getContext;
-  proto.getContext = function (type, attrs) {
-    if (typeof type === 'string' && type.indexOf('webgl') === 0 && host.contains(this)) attrs = Object.assign({}, attrs, { preserveDrawingBuffer: true });
-    return orig.call(this, type, attrs);
-  };
-  let api;
-  try {
-    api = createAlive(host, {
-      autoboot: true, autonomous: false, interactive: false, trackWindow: false,
-      holdToListen: false, skippable: false, renderer: 'webgl',
-    });
-  } finally { proto.getContext = orig; }
-  return { api, name: 'alive' };
+/** The one place the entity renderer is chosen: the unified web backend (it keeps the GL drawing buffer for snapshot()). */
+function mountEntity(host, profile, imu) {
+  return { api: backends.createUnified(host, { profile, imu }), name: 'unified' };
 }
-
-const STATES = ['idle', 'listening', 'speaking', 'thinking'];
-const MOODS = ['ponder', 'process', 'insight', 'curious'];
-const EMOTIONS = ['calm', 'joy', 'sad', 'angry'];
-const leaf = (s) => String(s || '').split('.').pop();
 
 class NebulaPocketElement extends HTMLElement {
   static get observedAttributes() { return ['profile', 'imu', 'board']; }
@@ -205,7 +177,7 @@ class NebulaPocketElement extends HTMLElement {
   _mount() {
     if (this._entity) return;
     try {
-      this._entity = mountEntity(this._screen, this.profile);
+      this._entity = mountEntity(this._screen, this.profile, this.imu);
     } catch (err) {
       console.warn('[nebula-pocket] entity mount failed:', err && err.message);
       this._entity = null;
@@ -221,8 +193,7 @@ class NebulaPocketElement extends HTMLElement {
     this._entity = null;
   }
 
-  // D1: docked = fixed pose, zero roll, no sway. The alive backend has no IMU sway, nothing to turn off;
-  // a backend that does exposes setImu('dock'|'live').
+  // D1: docked = fixed pose, zero roll, no sway, head-on (the profile fixes the elevation); 'live' unlocks sway and elevation.
   _applyImu() {
     const a = this._entity && this._entity.api;
     if (a && typeof a.setImu === 'function') a.setImu(this.imu);
@@ -237,18 +208,13 @@ class NebulaPocketElement extends HTMLElement {
     this._state = Object.assign({}, this._state, state || {});
     const a = this._entity && this._entity.api;
     if (!a || !state) return;
-    if (typeof a.setEntityState === 'function' && this._entity.name === 'unified') { a.setEntityState(state); return; }
-    const name = leaf(state.pose || state.mode);
-    if (STATES.includes(name)) a.setState(name);
-    else if (MOODS.includes(name)) a.setMood(name);
-    else if (name === 'idle') a.setMood('idle');
-    else if (EMOTIONS.includes(name)) a.setEmotion(name);
-    if (state.look && a.attend) {
-      const r = this._screen.getBoundingClientRect();
-      a.attend(r.left + r.width * (0.5 + (state.look.x || 0) * 0.5), r.top + r.height * (0.5 + (state.look.y || 0) * 0.5), 1.2);
-    }
-    if (state.swap && a.pulse) a.pulse('ring');
+    a.setEntityState(state);
   }
+
+  /** Camera elevation in degrees; only takes effect with imu="live" (docked is head-on, ruling 27). */
+  setElevation(deg) { if (this._entity) this._entity.api.setElevation(deg); }
+  /** Live mesh nodes of one side in CSS px of the screen (for Orbit-style transitions). */
+  meshSide(side) { return this._entity ? this._entity.api.meshSide(side) : null; }
 
   /** @returns {ImageData} the screen as 466x466 pixels (canvases composited, scaled to the logical size). */
   snapshot() {

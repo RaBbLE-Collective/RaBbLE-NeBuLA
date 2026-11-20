@@ -4,7 +4,8 @@
  * <rabble-entity backend="alive"> keeps working (it mounts createAlive with the `web` profile).
  *
  *   const u = mount(el, { profile: 'pocket_web', imu: 'dock' });
- *   u.setState({ pose, mode, swap, turn, look: {x, y}, audio: [levels], t });
+ *   u.setState({ pose, mode, swap, turn, look: {x, y}, audio: [levels], clock, t });
+ *   u.look(x, y); u.audio(levels); u.clock(dateOrMs); u.meshSide('left'|'right'); u.backdrop(elOrCanvas);
  *   const img = u.snapshot();   // ImageData
  *   u.setQuality(0..1); u.destroy();
  *
@@ -44,7 +45,8 @@ export function createUnified(host, opts = {}) {
     else if (EMOTIONS.includes(name)) base.setEmotion(name);
     if (s.mode && s.pose && STATES.includes(leaf(s.mode))) aliveSetState(leaf(s.mode));
     if (s.look) { const r = rect(); base.attend(r.left + r.width * (0.5 + (s.look.x || 0) * 0.5), r.top + r.height * (0.5 + (s.look.y || 0) * 0.5), 1.2); }
-    if (Array.isArray(s.audio) && s.audio.length) base.setEntropy(s.audio.reduce((a, b) => a + b, 0) / s.audio.length);
+    if (Array.isArray(s.audio)) base.setAudio(s.audio);
+    if (s.clock !== undefined) base.setClock(s.clock);
     for (const k of ['swap', 'turn']) { // edge-triggered: a move starts when the flag rises
       const on = !!s[k];
       if (on && !prev[k]) base[k]();
@@ -57,6 +59,10 @@ export function createUnified(host, opts = {}) {
     name: 'unified', profile: pname, fixedElevationDeg: fixed == null ? null : fixed,
     setState(s) { if (typeof s === 'string' || s == null) return aliveSetState(s); applyState(s); },
     setEntityState(s) { if (typeof s === 'string') return aliveSetEntityState(s); applyState(s); },
+    /** Gaze, -1..1 on each axis (eased by the rig). */
+    look(x, y, dur) { if (dur) { const r = rect(); base.attend(r.left + r.width * (0.5 + (x || 0) * 0.5), r.top + r.height * (0.5 + (y || 0) * 0.5), dur); } else applyState({ look: { x, y } }); },
+    audio(levels) { base.setAudio(levels); },
+    clock(v) { base.setClock(v); },
     destroy() { base.dispose(); },
   });
   return api;

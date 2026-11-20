@@ -77,7 +77,7 @@ export function createRigFace(profile, opts) {
   const infinityOn = RP.support.infinity !== 'none';
   const fixedElev = CAM.fixed_elevation_deg;
   const CAMD = CAM.camd_fu, EPS0 = CAM.tilt.eps0, EPSK = CAM.tilt.epsk, NPTS = CAM.rim_points;
-  const TD = CAM.top_down;
+  const TD = CAM.top_down, DF = SWP.depth_fade;
   const swapCurve = curve(SW.clock), plateauCurve = curve(SWP.plateau.ease), turnCurve = curve(TN.clock);
 
   const R = {
@@ -94,11 +94,12 @@ export function createRigFace(profile, opts) {
   };
   let HC = hslOf(R.poles[0]), HM = hslOf(R.poles[1]);
   R.setPoles = (a, b) => { R.poles = [a, b]; HC = hslOf(a); HM = hslOf(b); };
-  R.setElevationDeg = (d) => { if (fixedElev == null) R.elevDeg = d; };
+  let locked = fixedElev != null; // a profile that fixes the elevation (pocket_web: docked, head-on) unlocks only for imu 'live'
+  R.setElevationDeg = (d) => { if (!locked) R.elevDeg = d; };
   /** 'dock' (fixed pose: zero roll, no sway) | 'live' | {roll, swayX, swayY} (live only) */
   R.setImu = (o) => {
-    if (o === 'dock') { R.imu = 'dock'; R.roll = R.swayX = R.swayY = 0; return; }
-    if (o === 'live') { R.imu = 'live'; return; }
+    if (o === 'dock') { R.imu = 'dock'; R.roll = R.swayX = R.swayY = 0; locked = fixedElev != null; if (locked) R.elevDeg = fixedElev; return; }
+    if (o === 'live') { R.imu = 'live'; locked = false; return; }
     if (R.imu === 'dock' || !o) return;
     R.roll = o.roll || 0; R.swayX = o.swayX || 0; R.swayY = o.swayY || 0;
   };
@@ -233,10 +234,10 @@ export function createRigFace(profile, opts) {
     const cutY = cam(E.x, g.por.y, 0, yawE, e).y;
     if (g.hid > 0 && top > 0.5) sy *= 1 - g.hid * top;
     if (gp) { // stretch along the motion
-      const v = (g.eye.y - gp.eye.y) / 0.03, st = 1 + Math.min(SWP.motion_stretch.max, Math.abs(v) / SWP.motion_stretch.v_div);
+      const v = (g.eye.y - gp.eye.y) / SWP.motion_stretch.dt, st = 1 + Math.min(SWP.motion_stretch.max, Math.abs(v) / SWP.motion_stretch.v_div);
       sy *= Math.sqrt(st); sx /= Math.sqrt(st);
     }
-    const tv = sstep(0.25, 1.0, ae), qs = lerp(1, Math.max(0.02, g.bsq), tv); sx *= qs; sy *= qs; // from above the whole eye shrinks away
+    const tv = sstep(TD.squash_fade_rad[0], TD.squash_fade_rad[1], ae), qs = lerp(1, Math.max(0.02, g.bsq), tv); sx *= qs; sy *= qs; // from above the whole eye shrinks away
     const ce = covEllipse(cv0[0] * sx * sx, cv0[1] * sx * sy, cv0[2] * sy * sy); ell.A = ce.A; ell.B = ce.B; ell.ang = ce.ang;
     // opening ellipse: the portal's own projected opening
     let ox = 0, oy = 0; for (const q of rim.pts) { ox = Math.max(ox, Math.abs(q.x - rim.c.x)); oy = Math.max(oy, Math.abs(q.y - rim.c.y)); }
@@ -248,7 +249,7 @@ export function createRigFace(profile, opts) {
   }
 
   // ---------------------------------------------------------------- compose a whole frame of geometry
-  function gpFor(base, sd, now) { return composeSide(sd, base, now - 0.03); }
+  function gpFor(base, sd, now) { return composeSide(sd, base, now - SWP.motion_stretch.dt); }
   /** the lifted geometry of both sides at `now` */
   R.lift = (base, now, withVelocity) => {
     const e = R.elevDeg * Math.PI / 180; elev = e; persp = smooth(Math.min(1, Math.abs(e) / CAM.persp_full_rad));
@@ -302,11 +303,25 @@ export function createRigFace(profile, opts) {
     ctx.shadowColor = L.col; ctx.shadowBlur = EYE.glow_blur * pulse * E.f;
     ctx.save(); ctx.scale(E.A, E.B); ctx.beginPath(); ctx.arc(0, 0, 1, 0, TAU); ctx.fillStyle = g; ctx.fill(); ctx.restore();
     ctx.shadowBlur = 0;
-    // catchlights (shape not in the registry yet; alphas are)
-    ctx.beginPath(); ctx.ellipse(-E.A * 0.32, -E.B * 0.46, E.A * 0.2, E.B * 0.12, -0.25, 0, TAU); ctx.fillStyle = rgba(EYE.fill, EYE.catchlight_alpha_1); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(E.A * 0.26, E.B * 0.52, E.A * 0.1, E.B * 0.05, 0.3, 0, TAU); ctx.fillStyle = rgba(EYE.fill, EYE.catchlight_alpha_2); ctx.fill();
+    // catchlights: ellipses in fractions of the eye radii (registry eyes.catchlight_n_*)
+    for (const n of [1, 2]) {
+      ctx.beginPath(); ctx.ellipse(E.A * EYE['catchlight_' + n + '_x'], E.B * EYE['catchlight_' + n + '_y'], E.A * EYE['catchlight_' + n + '_rx'], E.B * EYE['catchlight_' + n + '_ry'], EYE['catchlight_' + n + '_rot'], 0, TAU);
+      ctx.fillStyle = rgba(EYE.fill, EYE['catchlight_alpha_' + n]); ctx.fill();
+    }
     ctx.beginPath(); ctx.ellipse(0, 0, E.A, E.B, 0, 0, TAU); ctx.lineWidth = EYE.outline_w * E.f; ctx.strokeStyle = L.col; ctx.stroke();
     ctx.restore();
+  }
+  /**
+   * Swap depth fade (PROPOSED parameter, registry portal_swap.depth_fade): the part of an eye past the portal plane
+   * is not cut dead, it fades out with its depth below the plane, in `bands` steps over `range_fu`.
+   */
+  function depthFade(ctx, L, t, R6, up) {
+    const w = DF.range_fu / DF.bands;
+    for (let k = 0; k < DF.bands; k++) {
+      const d0 = k * w, y0 = up ? L.cut - d0 - w : L.cut + d0;
+      ctx.save(); ctx.beginPath(); ctx.rect(-R6, y0, 2 * R6, w); ctx.clip();
+      ctx.globalAlpha = DF.strength * (1 - k / DF.bands) * L.pk; eyeBody(ctx, L, t, 0); ctx.restore();
+    }
   }
   /** opening_clip: the eye keeps the half-plane on its own side of the portal plane, plus the portal's opening */
   function drawEye(ctx, L, t, ghost) {
@@ -315,7 +330,9 @@ export function createRigFace(profile, opts) {
       const R6 = 6000, up = L.u < 0; ctx.save(); ctx.beginPath();
       if (up) ctx.rect(-R6, L.cut, 2 * R6, R6); else ctx.rect(-R6, L.cut - R6, 2 * R6, R6);
       ctx.moveTo(L.open.x + L.open.rx, L.open.y); ctx.ellipse(L.open.x, L.open.y, L.open.rx, L.open.ry, 0, 0, TAU);
-      ctx.clip(); eyeBody(ctx, L, t, 0); ctx.restore(); return;
+      ctx.clip(); eyeBody(ctx, L, t, 0); ctx.restore();
+      if (L.pk > 0 && DF && DF.strength > 0) depthFade(ctx, L, t, R6, up);
+      return;
     }
     eyeBody(ctx, L, t, ghost);
   }
@@ -327,7 +344,7 @@ export function createRigFace(profile, opts) {
       if (!ghost && deps.halo) { const r = L.rim; let ox = 0, oy = 0; for (const q of r.pts) { ox = Math.max(ox, Math.abs(q.x - r.c.x)); oy = Math.max(oy, Math.abs(q.y - r.c.y)); } deps.halo(r.c.x, r.c.y, ox * 1.5, oy * 2.6, 0, L.col, deps.portalGlow); }
       voidBack(ctx, L, ghost); rimHalf(ctx, L, false, ra, nearW);
       if (!ghost && deps.portalFlow) { // portal.back flow: dashed inner ring
-        const r = L.rim, k2 = Math.max(0.1, 1 - deps.flowInset / Math.max(1, r.R));
+        const r = L.rim, k2 = Math.max(0.1, 1 - PBACK.flow_inset / Math.max(1, r.R));
         ctx.save(); ctx.setLineDash([PBACK.flow_dash, PBACK.flow_gap]); ctx.lineDashOffset = -deps.time * (PBACK.flow_speed + deps.energy * PBACK.flow_speed_energy);
         ctx.strokeStyle = L.col; ctx.globalAlpha = PBACK.flow_alpha; ctx.lineWidth = EYE.outline_w;
         ctx.beginPath(); r.pts.forEach((q, j) => { const x = r.c.x + (q.x - r.c.x) * k2, y = r.c.y + (q.y - r.c.y) * k2; if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.closePath(); ctx.stroke(); ctx.restore(); ctx.globalAlpha = 1;
@@ -375,7 +392,7 @@ export function createRigFace(profile, opts) {
 
   /**
    * Draw one face frame into `ctx` (already in face space, origin at the face centre).
-   * deps: { time, energy, halo(x,y,rx,ry,rot,col,a), portalGlow, eyeGlow, flowInset, portalFlow }
+   * deps: { time, energy, halo(x,y,rx,ry,rot,col,a), portalGlow, eyeGlow, portalFlow }
    */
   R.draw = (ctx, base, now, t, deps) => {
     const Ls = R.lift(base, now, true), moving = R.busy(), order = R.depthOrder(Ls, base, now);

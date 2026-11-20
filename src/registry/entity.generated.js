@@ -2,7 +2,7 @@
 // Source:   RaBbLE-Grimoire/registry/entity/rabble.entity.json
 // Registry: v0.1.0 (rabble-entity-registry/1)
 // Palette:  RaBbLE-Grimoire/RaBbLE-Agent/RaBbLE-Palette.md (colour names resolved to hex; "pole" stays symbolic)
-// Content hash (sha256, registry + resolved palette): 470fa132a193028d
+// Content hash (sha256, registry + resolved palette): e9e699309d9daf1a
 // Regenerate: RaBbLE-Grimoire/registry/entity/.venv/bin/python RaBbLE-Grimoire/registry/entity/gen/js.py
 // Edit the registry (or the Palette), then regenerate. Never hand-edit this file.
 
@@ -140,6 +140,10 @@ export const REGISTRY = deepFreeze({
         "shrink_rad": [
           0.5,
           1.05
+        ],
+        "squash_fade_rad": [
+          0.25,
+          1.0
         ]
       }
     },
@@ -1536,6 +1540,51 @@ export const REGISTRY = deepFreeze({
         ],
         "label": "Boot",
         "params": {
+          "arc_head_a1": {
+            "default": 0.9,
+            "max": 1,
+            "min": 0,
+            "type": "number"
+          },
+          "arc_head_a2": {
+            "default": 0.8,
+            "max": 1,
+            "min": 0,
+            "type": "number"
+          },
+          "arc_head_r1": {
+            "default": 26,
+            "max": 100,
+            "min": 0,
+            "type": "number",
+            "unit": "fu"
+          },
+          "arc_head_r2": {
+            "default": 48,
+            "max": 100,
+            "min": 0,
+            "type": "number",
+            "unit": "fu"
+          },
+          "arc_stroke_w": {
+            "default": 6,
+            "max": 20,
+            "min": 0,
+            "type": "number",
+            "unit": "px"
+          },
+          "arc_void_end": {
+            "default": 1,
+            "max": 1,
+            "min": 0,
+            "type": "number"
+          },
+          "arc_void_start": {
+            "default": 0.55,
+            "max": 1,
+            "min": 0,
+            "type": "number"
+          },
           "frame_step_hz": {
             "default": 0,
             "max": 60,
@@ -1559,7 +1608,8 @@ export const REGISTRY = deepFreeze({
           "RaBbLE-NeBuLA/src/backends/alive-backend.js:196-197 alive BOOT table",
           "timeline: base.timelines.boot",
           "S353 third batch: boot is an effect on every surface; terminal reduced",
-          "SEED reduced.frame_step_hz 8: glyph-face boot stepped at 8 Hz; no census number"
+          "SEED reduced.frame_step_hz 8: glyph-face boot stepped at 8 Hz; no census number",
+          "RaBbLE-NeBuLA/src/backends/alive-backend.js:622-632 legacy portal arc during boot: stroke 6, void fill fades in over arc .55-1, head halos 26 (alpha .9) and 48 (alpha .8)"
         ],
         "support": {
           "ball": "full",
@@ -1687,6 +1737,68 @@ export const REGISTRY = deepFreeze({
         ],
         "label": "Eyes",
         "params": {
+          "catchlight_1_rot": {
+            "default": -0.25,
+            "max": 1.6,
+            "min": -1.6,
+            "type": "number",
+            "unit": "rad"
+          },
+          "catchlight_1_rx": {
+            "default": 0.2,
+            "max": 1,
+            "min": 0,
+            "type": "number"
+          },
+          "catchlight_1_ry": {
+            "default": 0.12,
+            "max": 1,
+            "min": 0,
+            "type": "number"
+          },
+          "catchlight_1_x": {
+            "default": -0.32,
+            "max": 1,
+            "min": -1,
+            "type": "number"
+          },
+          "catchlight_1_y": {
+            "default": -0.46,
+            "max": 1,
+            "min": -1,
+            "type": "number"
+          },
+          "catchlight_2_rot": {
+            "default": 0.3,
+            "max": 1.6,
+            "min": -1.6,
+            "type": "number",
+            "unit": "rad"
+          },
+          "catchlight_2_rx": {
+            "default": 0.1,
+            "max": 1,
+            "min": 0,
+            "type": "number"
+          },
+          "catchlight_2_ry": {
+            "default": 0.05,
+            "max": 1,
+            "min": 0,
+            "type": "number"
+          },
+          "catchlight_2_x": {
+            "default": 0.26,
+            "max": 1,
+            "min": -1,
+            "type": "number"
+          },
+          "catchlight_2_y": {
+            "default": 0.52,
+            "max": 1,
+            "min": -1,
+            "type": "number"
+          },
           "catchlight_alpha_1": {
             "default": 0.95,
             "max": 1,
@@ -1767,7 +1879,8 @@ export const REGISTRY = deepFreeze({
           "RaBbLE-Pocket/firmware/entities/RaBbLE/src/scene.c:588-594 orb gradient: white to r .55, to pole mix .3 at .85, to 1.0 at the rim (rim_fade 1.0 = this)",
           "S353 ruling 17: fill white, outline pole, rim fade; the old off-Palette fill retires",
           "SEED rim_fade strength scale 0..1: 1.0 reproduces the device gradient; web rendering of the fade not yet defined",
-          "SEED terminal reduced: glyph eyes (eyes cannot be none on any surface); reduced.rim_fade 0"
+          "SEED terminal reduced: glyph eyes (eyes cannot be none on any surface); reduced.rim_fade 0",
+          "RaBbLE-Grimoire/log/plans/Unified-Entity/live/live.js:175-176 catchlight ellipses as fractions of the eye radii: (-.32,-.46,.2,.12,rot -.25) and (.26,.52,.1,.05,rot .3)"
         ],
         "support": {
           "ball": "full",
@@ -2473,7 +2586,7 @@ export const REGISTRY = deepFreeze({
             "ms_worst": null,
             "prims_per_frame": null
           },
-          "note": "to be built: only live.js draws it today S353: part of the canonical body on every surface (Canon 1-2); to be built in the unified web backend, nebula_lite and nebula_glyph;  SEED reduced (terminal): one stream, no under-glow, static. S353 ruling 27 (Mark): none on Pocket (device and web) while Pocket renders head-on (elevation 0); the rig fades infinity in from 0.25 rad, so it is not needed head-on. Turns on with the tilt (elevation) port to NeBuLA lite.",
+          "note": "to be built: only live.js draws it today S353: part of the canonical body on every surface (Canon 1-2); to be built in the unified web backend, nebula_lite and nebula_glyph;  SEED reduced (terminal): one stream, no under-glow, static. S353 ruling 27 (Mark): none on Pocket while head-on. S354 W2-14: the tilt (elevation) port landed in NeBuLA lite, so pocket_hw and pocket_web are reduced (one stream, no under-glow, static dashes); it fades in from 0.25 rad, so it never shows head-on or docked.",
           "tier": "medium"
         },
         "group": "core",
@@ -2625,8 +2738,8 @@ export const REGISTRY = deepFreeze({
         ],
         "support": {
           "ball": "full",
-          "pocket_hw": "none",
-          "pocket_web": "none",
+          "pocket_hw": "reduced",
+          "pocket_web": "reduced",
           "studio": "full",
           "terminal": "reduced",
           "web": "full",
@@ -3314,6 +3427,13 @@ export const REGISTRY = deepFreeze({
             "type": "number",
             "unit": "px"
           },
+          "flow_inset": {
+            "default": 13,
+            "max": 60,
+            "min": 0,
+            "type": "number",
+            "unit": "fu"
+          },
           "flow_speed": {
             "default": 80,
             "max": 400,
@@ -3365,7 +3485,8 @@ export const REGISTRY = deepFreeze({
         "sources": [
           "RaBbLE-Grimoire/log/plans/Unified-Entity/live/live.js:132 far rim width lerp(3.2,1.9,persp) alpha lerp(1,.6,persp) shadowBlur 6",
           "RaBbLE-NeBuLA/src/backends/alive-backend.js:579 dashed inner ring [30,30] speed 80+320*energy alpha .7",
-          "RaBbLE-Pocket/firmware/entities/RaBbLE/src/scene.c:725 device rim stroke 2.6"
+          "RaBbLE-Pocket/firmware/entities/RaBbLE/src/scene.c:725 device rim stroke 2.6",
+          "RaBbLE-NeBuLA/src/backends/alive-backend.js:579 dashed inner ring inset 13 fu (rx-13, ry-7 in the legacy ellipse; the rig scales the rim by 1-inset/R)"
         ],
         "support": {
           "ball": "full",
@@ -4910,6 +5031,13 @@ export const REGISTRY = deepFreeze({
             "portal_y": "smoothstep",
             "z_arc": "smootherstep"
           },
+          "depth_fade": {
+            "bands": 4,
+            "note": "PROPOSED S354 (W2-6): Canon says the part of an eye past the portal plane fades with depth during a swap; live.js has no parameter for it (its cut is a hard clip), so these numbers are SEED values for Mark to rule on. range_fu = depth over which the faded part dies out, bands = draw steps, strength = alpha of the first band.",
+            "range_fu": 60,
+            "status": "proposed",
+            "strength": 0.6
+          },
           "eye_squash_floor": 0.0,
           "ghosts": {
             "alpha": 0.13,
@@ -4917,6 +5045,7 @@ export const REGISTRY = deepFreeze({
             "n": 3
           },
           "motion_stretch": {
+            "dt": 0.03,
             "max": 0.22,
             "v_div": 3500
           },
@@ -4935,7 +5064,8 @@ export const REGISTRY = deepFreeze({
             "RaBbLE-Grimoire/log/plans/Unified-Entity/live/live.js:14 ZARC 75",
             "RaBbLE-Grimoire/log/plans/Unified-Entity/live/live.js:261-263 ghosts",
             "RaBbLE-Grimoire/log/plans/Unified-Entity/live/live.js:115 motion stretch",
-            "device today: 0.7 s planar (ENT:59, SC:689-712); the device adopts this move (U3 device side)"
+            "device today: 0.7 s planar (ENT:59, SC:689-712); the device adopts this move (U3 device side)",
+            "RaBbLE-Grimoire/log/plans/Unified-Entity/live/live.js:115,257 motion stretch differences the eye over 0.03 s (sideGeom(now-.03))"
           ],
           "support": {
             "ball": "full",

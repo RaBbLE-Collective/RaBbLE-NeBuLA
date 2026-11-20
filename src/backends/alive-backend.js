@@ -25,6 +25,8 @@ import { version as VERSION } from '../version.js';
 import { REGISTRY, resolveProfile } from '../registry/entity.generated.js';
 import { bodyGeometry } from '../registry/entity-geometry.js';
 import { createRigFace, profileName } from './rig-face.js';
+import { createEffectHost } from '../effects/host.js';
+import { EFFECT_MODULES } from '../effects/modules.js';
 
 // Entity constants come from the registry (generated): proportions, poses, blink, idle, colours, boot table.
 const RB = REGISTRY.base;
@@ -172,6 +174,8 @@ const VOID_FILL=rgba(RB.colour.void,RB.colour.void_alpha); // registry: black vo
 const lon=(...ids)=>ids.some(id=>{const l=RP.layers.find(x=>x.id===id);return l&&l.enabled!==false;});
 const LON={grid:lon('backdrop_grid'),stars:lon('backdrop_stars'),haze:lon('haze_left','haze_right','haze_violet','haze_core'),motes:lon('aura_motes'),mesh:lon('mesh_edges','mesh_nodes'),
   bokeh:lon('backdrop_bokeh'),sphere:lon('aura_sphere'),lens:lon('aura_lens'),signals:lon('mesh_signals'),fx:lon('aura_sparks','aura_flashes','aura_rings','aura_bolts')};
+// the effect host: registry-driven effects (src/effects/README.md); alive's own layers move onto it one by one (W2-7)
+const EH=createEffectHost({profile:PROFILE,modules:EFFECT_MODULES,util:{noise},palette:PAL});
 // ============================================================ canvas + camera
 const cv=$("cv"),cv3=$("cv3"),cvg=$("cvg"),ctx2d=cv.getContext("2d");let ctx=ctx2d;
 // 2D scene on WebGL by default (alive-gl.js): Canvas2D rasters on the CPU in some browsers (Firefox/Linux ~11 fps at 4K).
@@ -335,7 +339,9 @@ function glance(x,y,side){eye.attn={x,y,until:time+rnd(.5,.9)};eye.flinch=side;}
 // ============================================================ mind: autonomous expressions, interaction states
 const mind={auto:opts.autonomous!==false,next:6,manualUntil:0,lastInteract:0,lonely:false,talkT:-1,listening:false,pokes:[]};
 function autoTick(){
-  if(!boot.done||!mind.auto||time<mind.manualUntil||mind.listening||mind.talkT>=0||stateS!=="idle")return;
+  if(!boot.done||time<mind.manualUntil||mind.listening||mind.talkT>=0||stateS!=="idle")return;
+  // a timed expression (the boot shock joy, a host pulse) always returns to calm, even when the mind is not autonomous
+  if(!mind.auto){if(exprUntil&&time>exprUntil)setExpr("calm");return;}
   if(!mind.lonely&&time-mind.lastInteract>45){mind.lonely=true;setExpr("sad");return;} // left alone too long
   if(mind.lonely)return;
   if(exprUntil&&time>exprUntil){setExpr("calm");mind.next=time+rnd(6,11);return;}
@@ -437,15 +443,11 @@ function drawGrid(dt){
   }
   ctx.restore();ctx.globalAlpha=1;
 }
-// deep-space particles behind the orb, streaming sideways with parallax (matches the 3D starfield)
-const stars=[];for(let i=0;i<280;i++)stars.push({x:Math.random(),y:Math.random(),z:rnd(.15,1),r:rnd(.5,2.2),c:C.nebula[(Math.random()*8)|0],s:rnd(0,900)});
-function drawStars(dt){
-  const on=boot.dormant?.35:boot.done?1:seg(boot.t,.2,2);if(on<=0)return;
-  const left=(-cam.ox)/cam.s,right=(W-cam.ox)/cam.s,top=(-cam.oy)/cam.s,bot=(H-cam.oy)/cam.s,w=right-left,h=bot-top,v=(90+energy*140)*dt;
-  for(const p of stars){p.x-=v*p.z/w;if(p.x<-.02)p.x+=1.04;const x=left+p.x*w,y=top+p.y*h;
-    ctx.globalAlpha=on*p.z*(.35+.65*noise(time*1.3+p.s))*.9*sty.dim;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(x,y,p.r*(.6+p.z),0,TAU);ctx.fill();}
-  ctx.globalAlpha=1;
-}
+// backdrop.stars lives on the effect host (src/effects/backdrop-stars.js)
+let clockV=null,audioLv=[];
+function hostState(dt){const l=(-cam.ox)/cam.s,r=(W-cam.ox)/cam.s,t=(-cam.oy)/cam.s,b=(H-cam.oy)/cam.s;
+ return{time,dt,energy,heart,clock:clockV==null?null:new Date(clockV),audio:audioLv,dim:sty.dim,boot,quality,view:{left:l,right:r,top:t,bottom:b},entity:{x:E.x,y:E.y,s:E.s},poles:[poleL,poleR],
+  sources:{energy,"input.level":energy,"condition.dormant":boot.dormant?1:0,"expression.sad":emotion==="sad"?1:0}};}
 // ============================================================ render: aura (world coords)
 function drawHaze(){
   const on=rv("motes");if(on<=0)return;const hb=(.8+.3*noise(time*.3)+energy*.4+heart*.25)*sty.dim;
@@ -588,6 +590,7 @@ function drawFx(dt,draw){
 // Rule: the back rim is always behind the orb. A portal ABOVE its orb lets the orb hang out in front of its rim
 // (orb hidden only past the inner edge of the back rim). A portal BELOW its orb draws its front rim over the orb,
 // and the orb is hidden past that front rim. Decided by position every frame, not by color.
+const BA=Object.fromEntries(Object.entries(RB.effects.boot.params).map(([k,v])=>[k,v.default])); // legacy boot arc numbers (registry boot.arc_*)
 function renderFaceCore(G){
   const g=G.g;
   const eyeOn=boot.done?1:seg(boot.t,BOOT.eyeRise[0],BOOT.eyeRise[0]+.15);
@@ -595,7 +598,7 @@ function renderFaceCore(G){
   const arc0=boot.done?1:easeIO(seg(boot.t,BOOT.portalArc[0],BOOT.portalArc[1]));
   if(arc0>=1){ // the unified rig: tilt, opening_clip, swap, turn, colour volume, infinity
     if(eyeOn>0||!boot.done){
-      rig.draw(ctx,G.base,time,ltime,{time,energy,halo,portalGlow:Math.min(1,glowK+.1),eyeGlow:Math.min(1,glowK+(eye.widen*.3)),flowInset:13,portalFlow:true});
+      rig.draw(ctx,G.base,time,ltime,{time,energy,halo,portalGlow:Math.min(1,glowK+.1),eyeGlow:Math.min(1,glowK+(eye.widen*.3)),portalFlow:true});
     }
     return;
   }
@@ -605,14 +608,14 @@ function renderFaceCore(G){
     halo(p.x,p.y,p.rx*1.5,p.ry*2.6,p.rot,s.col,Math.min(1,glowK+.1)*arc);
     if(arc<1){
       const a0=s.side<0?Math.PI:0,a1=a0+TAU*arc*(s.side<0?1:-1);
-      ctx.globalAlpha=seg(arc,.55,1);ctx.fillStyle=VOID_FILL;ell(p.x,p.y,p.rx,p.ry,p.rot);ctx.fill();ctx.globalAlpha=1;
-      strokeTriple(6,s.col,()=>{ctx.beginPath();ctx.ellipse(p.x,p.y,p.rx,p.ry,p.rot,a0,a1,s.side>0);});
+      ctx.globalAlpha=seg(arc,BA.arc_void_start,BA.arc_void_end);ctx.fillStyle=VOID_FILL;ell(p.x,p.y,p.rx,p.ry,p.rot);ctx.fill();ctx.globalAlpha=1;
+      strokeTriple(BA.arc_stroke_w,s.col,()=>{ctx.beginPath();ctx.ellipse(p.x,p.y,p.rx,p.ry,p.rot,a0,a1,s.side>0);});
       const hx=p.x+p.rx*Math.cos(a1)*Math.cos(p.rot)-p.ry*Math.sin(a1)*Math.sin(p.rot),hy=p.y+p.rx*Math.cos(a1)*Math.sin(p.rot)+p.ry*Math.sin(a1)*Math.cos(p.rot);
-      halo(hx,hy,26,26,0,C.eye,.9);halo(hx,hy,48,48,0,s.col,.8);
+      halo(hx,hy,BA.arc_head_r1,BA.arc_head_r1,0,C.eye,BA.arc_head_a1);halo(hx,hy,BA.arc_head_r2,BA.arc_head_r2,0,s.col,BA.arc_head_a2);
       continue;
     }
     ctx.fillStyle=VOID_FILL;ell(p.x,p.y,p.rx,p.ry,p.rot);ctx.fill();
-    strokeTriple(6,s.col,()=>ell(p.x,p.y,p.rx,p.ry,p.rot));
+    strokeTriple(BA.arc_stroke_w,s.col,()=>ell(p.x,p.y,p.rx,p.ry,p.rot));
     ctx.save();ctx.setLineDash([30,30]);ctx.lineDashOffset=-time*(80+energy*320);ctx.strokeStyle=s.col;ctx.globalAlpha=.7;ctx.lineWidth=2;ell(p.x,p.y,Math.max(1,p.rx-13),Math.max(1,p.ry-7),p.rot);ctx.stroke();ctx.restore();ctx.globalAlpha=1;
   }
   // orbs, each clipped by its own portal
@@ -625,12 +628,12 @@ function renderFaceCore(G){
     ctx.closePath();ctx.rotate(-p.rot);ctx.translate(-p.x,-p.y);ctx.clip();
     halo(e.x,e.y,e.rx*2.6,e.ry*1.55,e.rot,s.col,Math.min(1,glowK+(eye.widen*.3)));
     ctx.fillStyle=EYE_FILL;ell(e.x,e.y,e.rx,e.ry,e.rot);ctx.fill();
-    strokeTriple(6,s.col,()=>ell(e.x,e.y,e.rx,e.ry,e.rot));
+    strokeTriple(BA.arc_stroke_w,s.col,()=>ell(e.x,e.y,e.rx,e.ry,e.rot));
     ctx.restore();
   }
   // front rim over the orb, only for a portal that is below its orb
   for(const s of g){if(!s.portalBelow||arc<1)continue;const p=s.por;
-    strokeTriple(6,s.col,()=>{ctx.beginPath();ctx.ellipse(p.x,p.y,p.rx,p.ry,p.rot,0,Math.PI,false);});}
+    strokeTriple(BA.arc_stroke_w,s.col,()=>{ctx.beginPath();ctx.ellipse(p.x,p.y,p.rx,p.ry,p.rot,0,Math.PI,false);});}
   ctx.globalAlpha=1;
 }
 
@@ -1101,6 +1104,9 @@ function frame(now){
 }
 // one frame of simulation + render; the external clock (opts.clock === 'external') calls this with its own dt
 function step(dt,raw){
+  const tf0=raw>0?performance.now():0;stepInner(dt,raw);if(raw>0)EH.frameDone(performance.now()-tf0,dt);
+}
+function stepInner(dt,raw){
   time+=dt;rig.tick(time);
   // 30 fps caps (iOS Low Power Mode, ProMotion off) are steady and fine: only react below ~22 fps, after boot settles.
   // Thin particles first; lower resolution only as a last resort and never below 2x on high-density screens.
@@ -1120,16 +1126,16 @@ function step(dt,raw){
     const t1=PROF?performance.now():0;
     ctx.setTransform(DPR*cam.s,0,0,DPR*cam.s,DPR*cam.ox,DPR*cam.oy);
     ctx.globalCompositeOperation="lighter";
-    LON.stars&&drawStars(dt);LON.haze&&drawHaze();LON.motes&&drawMotes(dt);drawMesh(dt,LON.mesh);LON.bokeh&&drawBokeh();drawSphere(dt,LON.sphere);drawLens(dt,LON.lens);drawPulses(dt,LON.signals);LON.sphere&&drawOrbits();drawFx(dt,LON.fx);
+    EH.drive(hostState(dt),dt);EH.draw(ctx,"behind");LON.haze&&drawHaze();LON.motes&&drawMotes(dt);drawMesh(dt,LON.mesh);LON.bokeh&&drawBokeh();drawSphere(dt,LON.sphere);drawLens(dt,LON.lens);drawPulses(dt,LON.signals);LON.sphere&&drawOrbits();drawFx(dt,LON.fx);
     const t2=PROF?performance.now():0;
-    ctx.globalCompositeOperation="source-over";drawFaceGL();const t3=PROF?performance.now():0;glc.endFrame();ctx=ctx2d;P2D=Path2D;
+    ctx.globalCompositeOperation="source-over";drawFaceGL();EH.draw(ctx,"front");const t3=PROF?performance.now():0;glc.endFrame();ctx=ctx2d;P2D=Path2D;
     if(PROF){const t4=performance.now(),k=.05;prof.grid+=(t1-t0-prof.grid)*k;prof.field+=(t2-t1-prof.field)*k;prof.face+=(t3-t2-prof.face)*k;prof.submit+=(t4-t3-prof.submit)*k;}
   }else{
     ctx=ctx2d;ctx.setTransform(DPR,0,0,DPR,0,0);drawBackground();LON.grid&&drawGrid(dt);
     ctx.setTransform(DPR*cam.s,0,0,DPR*cam.s,DPR*cam.ox,DPR*cam.oy);
     ctx.globalCompositeOperation="lighter";
-    LON.stars&&drawStars(dt);LON.haze&&drawHaze();LON.motes&&drawMotes(dt);drawMesh(dt,LON.mesh);LON.bokeh&&drawBokeh();drawSphere(dt,LON.sphere);drawLens(dt,LON.lens);drawPulses(dt,LON.signals);LON.sphere&&drawOrbits();drawFx(dt,LON.fx);
-    ctx.globalCompositeOperation="source-over";drawFace();
+    EH.drive(hostState(dt),dt);EH.draw(ctx,"behind");LON.haze&&drawHaze();LON.motes&&drawMotes(dt);drawMesh(dt,LON.mesh);LON.bokeh&&drawBokeh();drawSphere(dt,LON.sphere);drawLens(dt,LON.lens);drawPulses(dt,LON.signals);LON.sphere&&drawOrbits();drawFx(dt,LON.fx);
+    ctx.globalCompositeOperation="source-over";drawFace();EH.draw(ctx,"front");
   }
 }
 on(window,"resize",resize);on(window,"orientationchange",()=>setTimeout(resize,250));
@@ -1210,6 +1216,8 @@ if (opts.autoboot) startBoot([]);
 
 const api = {
   name: 'alive',
+  /** the effect host: { modes, shed, entries } for diagnostics and tests */
+  get effects() { return EH; },
   /** Run the boot. steps: [{id,label}] the host settles with completeStep/failStep. Resolves when boot completes. */
   boot(o = {}) { return startBoot(o.steps || []); },
   completeStep(id) { return settleStep(id, true); },
@@ -1266,6 +1274,7 @@ const api = {
   dispose() {
     if (disposed) return; disposed = true;
     if (rafId) cancelAnimationFrame(rafId);
+    EH.dispose();
     listeners.forEach(([t, ev, fn, o]) => t.removeEventListener(ev, fn, o)); listeners.length = 0;
     if (ro) ro.disconnect();
     if (T3.renderer) { T3.renderer.dispose(); if (T3.renderer.forceContextLoss) T3.renderer.forceContextLoss(); }
@@ -1282,6 +1291,30 @@ const api = {
   setEntityState(s) { setState(s === 'thinking' ? 'thinking' : s); if (s === 'idle' && moodS.name === 'process' && moodS.until === Infinity) enterMood('idle'); },
   triggerBoot() { return startBoot([]); },
   injectEyeJolt(dx, dy) { eye.vx += (dx || 0) * 40; eye.vy += (dy || 0) * 40; },
+  /** Pocket page: live node positions of one mesh side (CSS px from the stage's top-left), for the Orbit transition. */
+  meshSide(side) {
+    const sd = side === 'left' || side === -1 ? -1 : 1;
+    const ns = nodes.filter(n => n.side === sd && n.layer >= 0), idx = new Map(ns.map((n, i) => [n, i]));
+    return { side: sd < 0 ? 'left' : 'right',
+      nodes: ns.map(n => { const w = nodeWorld(n); return { x: cam.ox + w.x * cam.s, y: cam.oy + w.y * cam.s, layer: n.layer, hot: n.hot }; }),
+      edges: edges.filter(e => idx.has(e.a) && idx.has(e.b)).map(e => [idx.get(e.a), idx.get(e.b)]) };
+  },
+  /** Pocket page: paint the backdrop (void, haze, host backdrop effects; no entity) into a canvas, or an element's background. Returns the canvas. */
+  backdrop(el) {
+    if (disposed) return null;
+    const c = document.createElement('canvas'); c.width = Math.round(W * DPR); c.height = Math.round(H * DPR);
+    const g = c.getContext('2d'), keep = ctx;
+    ctx = g; g.setTransform(DPR, 0, 0, DPR, 0, 0); drawBackground();
+    g.setTransform(DPR * cam.s, 0, 0, DPR * cam.s, DPR * cam.ox, DPR * cam.oy); g.globalCompositeOperation = 'lighter';
+    EH.draw(g, 'behind'); if (LON.haze) drawHaze(); g.globalCompositeOperation = 'source-over'; ctx = keep;
+    if (el instanceof HTMLCanvasElement) { el.width = c.width; el.height = c.height; el.getContext('2d').drawImage(c, 0, 0); }
+    else if (el) { el.style.backgroundImage = 'url(' + c.toDataURL() + ')'; el.style.backgroundSize = 'cover'; }
+    return c;
+  },
+  /** Clock input for the glass layer: a Date, ms since the epoch, or null (the effect then reads the local time). */
+  setClock(v) { clockV = v == null ? null : +new Date(v); },
+  /** Mic levels 0..1 (the bars effect reads them; energy follows their mean). */
+  setAudio(levels) { audioLv = Array.isArray(levels) ? levels.map(x => clamp(+x || 0, 0, 1)) : []; if (audioLv.length) energy = clamp(audioLv.reduce((a, b) => a + b, 0) / audioLv.length, 0, 1); },
   setEntropy(v) { energy = clamp(+v || 0, 0, 1); },
   setEyeConfig() {}, setParticleConfig() {}, setPortalVisible() {},
 };
