@@ -26,7 +26,25 @@ s = await snap(); check('setEntityState object: state, swap start, audio', s.sta
 await p.evaluate(() => window.__u.setState({ t: 2 }));
 s = await snap(); check('external clock t advances', s.time > 0.9, 't=' + s.time.toFixed(2));
 await p.evaluate(() => window.__u.step(2)); s = await snap();
-check('swap completes and roles flip (1.45 s)', !s.rig.swap && s.rig.up[0] === false && s.rig.up[1] === true, JSON.stringify(s.rig.up));
+check('swap completes and roles flip', !s.rig.swap && s.rig.up[0] === false && s.rig.up[1] === true, JSON.stringify(s.rig.up));
+await p.evaluate(() => window.__u.step(2));
+// swap length 0.4 s (Mark, S354 D5): midpoint at 0.2 s, still running at 0.35 s, done by 0.42 s; the eyes are hidden through the middle (pixel proxy; the golden swap_0.50 frames hold the detail)
+{
+  const q = await open('');
+  const qs = () => q.evaluate(() => window.__u.getSnapshot());
+  const white = () => q.evaluate(() => { const i = window.__u.snapshot(); let n = 0; for (let k = 0; k < i.data.length; k += 4) if (i.data[k] > 235 && i.data[k + 1] > 235 && i.data[k + 2] > 235) n++; return n; });
+  await q.evaluate(() => { window.__u.setState({ t: 1 }); window.__u.step(0.01); });
+  const restWhite = await white();
+  await q.evaluate(() => window.__u.setEntityState({ swap: true, t: 1 }));
+  await q.evaluate(() => window.__u.step(0.2)); let t = await qs();
+  const midWhite = await white();
+  check('swap midpoint at 0.2 s (progress 0.5)', !!t.rig.swap && Math.abs(t.rig.swap.progress - 0.5) < 0.08, JSON.stringify(t.rig.swap));
+  check('eyes hidden through the middle of the swap', midWhite < restWhite * 0.8, 'white px rest ' + restWhite + ' mid ' + midWhite);
+  await q.evaluate(() => window.__u.step(0.15)); t = await qs();
+  check('swap still running at 0.35 s', !!t.rig.swap && t.rig.swap.progress > 0.8, JSON.stringify(t.rig.swap));
+  await q.evaluate(() => window.__u.step(0.07)); t = await qs();
+  check('swap completes and roles flip (0.4 s)', !t.rig.swap && t.rig.up[0] === false && t.rig.up[1] === true, JSON.stringify(t.rig.up));
+}
 await p.evaluate(() => window.__u.setState({ swap: false, turn: true }));
 s = await snap(); check('turn starts on rising edge', !!s.rig.turn);
 await p.evaluate(() => window.__u.step(2)); s = await snap();

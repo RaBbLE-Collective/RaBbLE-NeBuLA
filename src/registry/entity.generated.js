@@ -2,7 +2,7 @@
 // Source:   RaBbLE-Grimoire/registry/entity/rabble.entity.json
 // Registry: v0.1.0 (rabble-entity-registry/1)
 // Palette:  RaBbLE-Grimoire/RaBbLE-Agent/RaBbLE-Palette.md (colour names resolved to hex; "pole" stays symbolic)
-// Content hash (sha256, registry + resolved palette): e9e699309d9daf1a
+// Content hash (sha256, registry + resolved palette): 1b2dcc21951d4b19
 // Regenerate: RaBbLE-Grimoire/registry/entity/.venv/bin/python RaBbLE-Grimoire/registry/entity/gen/js.py
 // Edit the registry (or the Palette), then regenerate. Never hand-edit this file.
 
@@ -5023,7 +5023,7 @@ export const REGISTRY = deepFreeze({
       },
       "portal_swap": {
         "clock": "smoothstep",
-        "duration": 1.45,
+        "duration": 0.4,
         "params": {
           "arc_fu": 75,
           "curves": {
@@ -5065,7 +5065,8 @@ export const REGISTRY = deepFreeze({
             "RaBbLE-Grimoire/log/plans/Unified-Entity/live/live.js:261-263 ghosts",
             "RaBbLE-Grimoire/log/plans/Unified-Entity/live/live.js:115 motion stretch",
             "device today: 0.7 s planar (ENT:59, SC:689-712); the device adopts this move (U3 device side)",
-            "RaBbLE-Grimoire/log/plans/Unified-Entity/live/live.js:115,257 motion stretch differences the eye over 0.03 s (sideGeom(now-.03))"
+            "RaBbLE-Grimoire/log/plans/Unified-Entity/live/live.js:115,257 motion stretch differences the eye over 0.03 s (sideGeom(now-.03))",
+            "Mark, S354 D5 (0.4 s): the swap is 0.4 s on every surface (was 1.45 s; 0.7 s ruled first, then 0.4 s); the depth arc, plateau shape and no-touch rule are kept; the turn (1.4 s) is unchanged. Ghosts and motion stretch are in absolute seconds but shared with the turn, so they are left as they are."
           ],
           "support": {
             "ball": "full",
