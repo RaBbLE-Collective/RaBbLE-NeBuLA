@@ -213,6 +213,8 @@ class NebulaPocketElement extends HTMLElement {
 
   /** Camera elevation in degrees; only takes effect with imu="live" (docked is head-on, ruling 27). */
   setElevation(deg) { if (this._entity) this._entity.api.setElevation(deg); }
+  /** IMU input for imu="live": {roll (rad), swayX, swayY (fu)}; ignored while docked. */
+  setImu(o) { if (this._entity) this._entity.api.setImu(o); }
   /** Live mesh nodes of one side in CSS px of the screen (for Orbit-style transitions). */
   meshSide(side) { return this._entity ? this._entity.api.meshSide(side) : null; }
 
