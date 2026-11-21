@@ -52,7 +52,8 @@ export function createUnified(host, opts = {}) {
       if (on && !prev[k]) base[k]();
       if (s[k] !== undefined) prev[k] = on;
     }
-    if (typeof s.t === 'number') { if (clockT !== null && s.t > clockT) base.step(s.t - clockT); clockT = s.t; }
+    // t only drives the simulation when the host owns the clock (opts.clock 'external'); on the self-running loop a host's wall-clock t is ignored
+    if (typeof s.t === 'number' && opts.clock === 'external') { if (clockT !== null && s.t > clockT) base.step(s.t - clockT); clockT = s.t; }
   }
   const aliveSetState = base.setState, aliveSetEntityState = base.setEntityState;
   const api = Object.assign(base, {
