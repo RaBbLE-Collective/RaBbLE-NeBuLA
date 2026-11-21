@@ -2,7 +2,7 @@
 // Source:   RaBbLE-Grimoire/registry/entity/rabble.entity.json
 // Registry: v0.1.0 (rabble-entity-registry/1)
 // Palette:  RaBbLE-Grimoire/RaBbLE-Agent/RaBbLE-Palette.md (colour names resolved to hex; "pole" stays symbolic)
-// Content hash (sha256, registry + resolved palette): bc96f44b5248646c
+// Content hash (sha256, registry + resolved palette): 8dea979e587c7488
 // Regenerate: RaBbLE-Grimoire/registry/entity/.venv/bin/python RaBbLE-Grimoire/registry/entity/gen/js.py
 // Edit the registry (or the Palette), then regenerate. Never hand-edit this file.
 
@@ -6075,6 +6075,9 @@ export const REGISTRY = deepFreeze({
         "aura_sphere": {
           "enabled": false
         },
+        "backdrop_bokeh": {
+          "enabled": false
+        },
         "backdrop_databits": {
           "enabled": true
         },
@@ -6083,6 +6086,12 @@ export const REGISTRY = deepFreeze({
         },
         "backdrop_meridians": {
           "enabled": true
+        },
+        "backdrop_stars": {
+          "enabled": false
+        },
+        "backdrop_wash": {
+          "enabled": false
         },
         "body_bars": {
           "enabled": true
@@ -6114,14 +6123,34 @@ export const REGISTRY = deepFreeze({
         "glass_vignette": {
           "enabled": true
         },
+        "glow_halo": {
+          "enabled": false
+        },
+        "glow_soft": {
+          "enabled": false
+        },
+        "haze_core": {
+          "enabled": false
+        },
+        "haze_left": {
+          "enabled": false
+        },
+        "haze_right": {
+          "enabled": false
+        },
+        "haze_violet": {
+          "enabled": false
+        },
         "insight_burst": {
           "enabled": true
         },
         "mesh_edges": {
-          "blend": "source-over"
+          "blend": "source-over",
+          "enabled": false
         },
         "mesh_nodes": {
           "blend": "source-over",
+          "enabled": false,
           "params": {
             "halo": false
           }
@@ -6131,6 +6160,7 @@ export const REGISTRY = deepFreeze({
         },
         "mesh_signals": {
           "blend": "source-over",
+          "enabled": false,
           "params": {
             "slots": 16
           }
@@ -6163,7 +6193,7 @@ export const REGISTRY = deepFreeze({
           "enabled": true
         }
       },
-      "note": "orbit durations: orbit.js DUR 820 ms (ORBJS:17-18), easing cubic-out has no registry id, kept as base easing (SEED)",
+      "note": "orbit durations: orbit.js DUR 820 ms (ORBJS:17-18), easing cubic-out has no registry id, kept as base easing (SEED) | Mark, S355: the mock draws what the real Pocket draws (support_overrides none wherever pocket_hw is none); glass.clock and glass.status are drawn on both. Mesh layers are off on the mock: the device draws the mesh only for touch and the mock takes none.",
       "scale": {
         "fu_to_px": 0.506
       },
@@ -6175,6 +6205,38 @@ export const REGISTRY = deepFreeze({
         "h": 466,
         "round": true,
         "w": 466
+      },
+      "support_overrides": {
+        "aura.bolts": "none",
+        "aura.embers": "none",
+        "aura.flashes": "none",
+        "aura.lens": "none",
+        "aura.motes": "none",
+        "aura.rings": "none",
+        "aura.sparks": "none",
+        "aura.sphere": "none",
+        "backdrop.bokeh": "none",
+        "backdrop.databits": "none",
+        "backdrop.grid": "none",
+        "backdrop.haze": "none",
+        "backdrop.meridians": "none",
+        "backdrop.stars": "none",
+        "backdrop.wash": "none",
+        "body.bars": "none",
+        "body.lens": "none",
+        "body.outline": "none",
+        "deepfield.constellation": "none",
+        "deepfield.streaks": "none",
+        "field.ambient": "none",
+        "glass.reflections": "none",
+        "glass.sheen": "none",
+        "glass.vignette": "none",
+        "glow.halo": "none",
+        "glow.soft": "none",
+        "insight.burst": "none",
+        "mic.bloom": "none",
+        "speak.waves": "none",
+        "strands.mouth_bloom": "none"
       },
       "timelines": {
         "boot": {

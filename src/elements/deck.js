@@ -37,12 +37,12 @@ export const DECK_LAYOUT = {
   wide: {
     w: 1140, h: 620,
     body: { x0: 20, y0: 20, x1: 980, y1: 600, r: 56 },
-    cradle: { cx: 980, cy: 250, R: 170, pr: 140 },
+    cradle: { cx: 980, cy: 282, R: 170, pr: 140 },
     status: { x: 80, y: 52, w: 680, h: 48 },
     screen: { x: 80, y: 112, w: 680, h: 264 },
     drawer: { x: 36, y: 108, w: 300, h: 300 },
-    face: { cx: 170, cy: 484, spread: 40, r: 26 },
-    dpad: { cx: 690, cy: 484, w: 36, h: 46, off: 22, hub: 18 },
+    face: { cx: 170, cy: 484, spread: 54, r: 24 },
+    dpad: { cx: 690, cy: 484, w: 36, h: 46, off: 36, hub: 20 },
     shoulder: { x: 4, y: 90, w: 26, h: 84 },
     vents: { x: 330, y: 470, w: 240, h: 64, n: 5 },
   },
@@ -53,8 +53,8 @@ export const DECK_LAYOUT = {
     status: { x: 56, y: 52, w: 428, h: 46 },
     screen: { x: 56, y: 108, w: 428, h: 372 },
     drawer: { x: 36, y: 108, w: 280, h: 372 },
-    face: { cx: 150, cy: 815, spread: 40, r: 26 },
-    dpad: { cx: 350, cy: 815, w: 36, h: 46, off: 22, hub: 18 },
+    face: { cx: 150, cy: 815, spread: 54, r: 24 },
+    dpad: { cx: 350, cy: 815, w: 36, h: 46, off: 36, hub: 20 },
     shoulder: { x: 4, y: 100, w: 26, h: 76 },
     vents: { x: 56, y: 560, w: 240, h: 150, n: 7 },
   },
@@ -94,6 +94,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:bl
 .well-glow{fill:none;stroke:var(--rabble-cyan);stroke-opacity:.25;stroke-width:1.5}
 .frame{fill:var(--rabble-void);stroke:var(--rabble-border);stroke-width:2.5}
 .frame2{fill:none;stroke:var(--rabble-cyan);stroke-opacity:.28;stroke-width:1.5}
+.divider{stroke:var(--rabble-magenta);stroke-opacity:.35;stroke-width:1.5;stroke-linecap:round}
 .vent{stroke:var(--rabble-void);stroke-width:4;stroke-linecap:round;stroke-opacity:.9}
 .vent-hi{stroke:var(--rabble-border);stroke-width:1;stroke-linecap:round;transform:translateY(3px)}
 .usb{fill:url(#dk-metal);stroke:var(--rabble-border);stroke-width:2}
@@ -288,12 +289,12 @@ class NebulaDeckElement extends HTMLElement {
     // ghost ring where the Pocket docks
     const pcx = wall + T.usbLen + C.pr;
     el('circle', { class: 'ghost', cx: pcx, cy: C.cy, r: C.pr }, g);
-    // status + screen frames (double outline, recessed)
-    for (const k of ['status', 'screen']) {
-      const R = L[k];
-      el('rect', { class: 'frame', x: R.x - 6, y: R.y - 6, width: R.w + 12, height: R.h + 12, rx: 14 }, g);
-      el('rect', { class: 'frame2', x: R.x - 2, y: R.y - 2, width: R.w + 4, height: R.h + 4, rx: 11 }, g);
-    }
+    // one display: the status strip and the panel screen share a single recessed frame (a hairline divides them)
+    const U = { x: L.status.x, y: L.status.y, w: L.screen.w, h: L.screen.y + L.screen.h - L.status.y };
+    el('rect', { class: 'frame', x: U.x - 6, y: U.y - 6, width: U.w + 12, height: U.h + 12, rx: 14 }, g);
+    el('rect', { class: 'frame2', x: U.x - 2, y: U.y - 2, width: U.w + 4, height: U.h + 4, rx: 11 }, g);
+    const dv = (L.status.y + L.status.h + L.screen.y) / 2;
+    el('line', { class: 'divider', x1: U.x + 6, y1: dv, x2: U.x + U.w - 6, y2: dv }, g);
     // vents
     const V = L.vents;
     for (let i = 0; i < V.n; i++) {

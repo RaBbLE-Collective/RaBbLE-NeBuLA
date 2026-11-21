@@ -29,12 +29,12 @@ export const POCKET_LAYOUT = {
   screen: 466,              // logical screen edge
   body: 540,                // body diameter
   bezelRing: 18,            // inner bezel ring inset from the body edge
-  tabs: [                   // side-button tabs on the rim: angle in degrees (0 = right, clockwise), length, thickness
-    { id: 'top-right',    angle: -38, len: 34, thick: 56 },
-    { id: 'left',         angle: 180, len: 30, thick: 64 },
-    { id: 'bottom-right', angle: 38,  len: 34, thick: 56 },
+  tabs: [                   // the two side buttons on the right rim: angle in degrees (0 = right, clockwise), length, thickness
+    { id: 'top-right',    angle: -22, len: 14, thick: 34 },
+    { id: 'bottom-right', angle: 22,  len: 14, thick: 34 },
   ],
-  boards: { '1.75C': { notch: false }, '1.75B': { notch: true } },
+  usb: { angle: 180, depth: 14, width: 34 },   // the charger (USB-C) slot in the left rim, facing the Deck's cradle plug
+  glass: { clockY: 70, modeY: 114, statusY: 424 },   // the glass UI rows, logical px (firmware rabble_entity.c CLOCK_Y, MODE_Y, STATUS_Y)
 };
 
 const STYLE = `
@@ -48,13 +48,15 @@ svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:bl
 .b-ring2{fill:none;stroke:var(--rabble-cyan);stroke-opacity:.22;stroke-width:1.5}
 .tab{fill:url(#pk-tab);stroke:var(--rabble-border);stroke-width:2}
 .tab-hi{fill:none;stroke:var(--rabble-pink);stroke-opacity:.35;stroke-width:1.5}
-.notch{fill:var(--rabble-bg);stroke:var(--rabble-border);stroke-width:2}
+.usb{fill:var(--rabble-void);stroke:var(--rabble-border);stroke-width:2}
+.usb-in{fill:var(--rabble-bg)}
 .glow{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--rabble-violet) 35%,transparent))}
 :host([quality=low]) .glow{filter:none}
 .screen{position:absolute;left:50%;top:50%;border-radius:50%;overflow:hidden;background:var(--rabble-bg);
   transform:translate(-50%,-50%);width:calc(100% * var(--pk-screen) / var(--pk-box));aspect-ratio:1/1;
   box-shadow:0 0 0 2px var(--rabble-border),inset 0 0 24px color-mix(in srgb,var(--rabble-void) 80%,transparent)}
 .screen>*{pointer-events:none}
+.glass{position:absolute;inset:0;width:100%;height:100%}
 `;
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -73,6 +75,7 @@ class NebulaPocketElement extends HTMLElement {
     this._entity = null;
     this._state = null;
     this._visible = true;
+    this._glass = { capture: false, notes: 0, wifi: 'off', link: 'off', batt: null, saved: false };
   }
 
   get profile() { return this.getAttribute('profile') || 'pocket_web'; }
@@ -169,9 +172,11 @@ class NebulaPocketElement extends HTMLElement {
     g.appendChild(el('circle', { class: 'b-out2', cx: c, cy: c, r: R - 9 }));
     g.appendChild(el('circle', { class: 'b-ring', cx: c, cy: c, r: L.screen / 2 + 12 }));
     g.appendChild(el('circle', { class: 'b-ring2', cx: c, cy: c, r: L.screen / 2 + 20 }));
-    if (L.boards[this.board] && L.boards[this.board].notch) {
-      g.appendChild(el('rect', { class: 'notch', x: c - 16, y: c + R - 30, width: 32, height: 12, rx: 6 }));
-    }
+    const u = L.usb;   // the charger slot: a dark recess cut into the rim, no protrusion
+    const ug = el('g', { transform: `rotate(${u.angle} ${c} ${c})` });
+    ug.appendChild(el('rect', { class: 'usb', x: c + R - u.depth - 3, y: c - u.width / 2, width: u.depth, height: u.width, rx: 6 }));
+    ug.appendChild(el('rect', { class: 'usb-in', x: c + R - u.depth + 1, y: c - 5, width: u.depth - 8, height: 10, rx: 5 }));
+    g.appendChild(ug);
   }
 
   _mount() {
@@ -183,12 +188,14 @@ class NebulaPocketElement extends HTMLElement {
       this._entity = null;
       return;
     }
+    this._mountGlass();
     this._applyImu();
     if (this._state) this.setState(this._state);
     this.dispatchEvent(new CustomEvent('pocket-ready', { bubbles: true, composed: true, detail: { backend: this._entity.name } }));
   }
 
   _unmount() {
+    clearInterval(this._glassTimer); this._glassTimer = 0;
     if (this._entity && this._entity.api.dispose) this._entity.api.dispose();
     this._entity = null;
   }
@@ -199,6 +206,64 @@ class NebulaPocketElement extends HTMLElement {
     if (a && typeof a.setImu === 'function') a.setImu(this.imu);
   }
 
+  // ---- the glass: the clock, mode icon and status row the real Pocket draws over the entity (firmware rabble_entity.c build()).
+  // One 466x466 canvas above the entity canvas, so snapshot() and Parity include it. Display only; the host feeds it with setGlass().
+  _mountGlass() {
+    const N = POCKET_LAYOUT.screen;
+    if (!this._glassCv) {
+      const cv = document.createElement('canvas'); cv.className = 'glass'; cv.width = N; cv.height = N; cv.setAttribute('aria-hidden', 'true');
+      this._glassCv = cv;
+    }
+    this._screen.appendChild(this._glassCv);   // always last: above whatever the entity mounted
+    this._drawGlass();
+    clearInterval(this._glassTimer);
+    this._glassTimer = setInterval(() => { if (this._visible) this._drawGlass(); }, 1000);
+  }
+
+  /** The glass inputs: {capture, notes, wifi: 'on'|'off'|'bad', link: 'on'|'off'|'bad', batt: '87%'|null, saved}. */
+  setGlass(o) { Object.assign(this._glass, o || {}); if (this._glassCv) this._drawGlass(); }
+
+  _drawGlass() {
+    const cv = this._glassCv, G = POCKET_LAYOUT.glass, N = POCKET_LAYOUT.screen, g = cv.getContext('2d');
+    const cs = getComputedStyle(this), tok = (n, d) => cs.getPropertyValue('--rabble-' + n).trim() || d;
+    const text = tok('text', '#fff'), cyan = tok('cyan', '#0ff'), violet = tok('violet', '#a6f'), green = tok('green', '#3f6'), red = tok('red', '#f44'), muted = tok('muted', '#889');
+    const font = cs.getPropertyValue('--rabble-font-ui').trim() || 'sans-serif', S = this._glass, C = N / 2;
+    g.clearRect(0, 0, N, N);
+    g.textBaseline = 'middle'; g.textAlign = 'left';
+    // clock: h:mm in the text colour, am/pm tucked after it in cyan (the device's 12 h lowercase)
+    const d = this._state && this._state.clock != null ? new Date(this._state.clock) : new Date();
+    const h = d.getHours() % 12 || 12, time = `${h}:${String(d.getMinutes()).padStart(2, '0')}`, ampm = d.getHours() < 12 ? 'am' : 'pm';
+    g.font = `600 48px ${font}`; const tw = g.measureText(time).width;
+    g.font = `600 20px ${font}`; const aw = g.measureText(ampm).width + 4;
+    const left = C - (tw + aw) / 2;
+    g.font = `600 48px ${font}`; g.fillStyle = text; g.fillText(time, left, G.clockY);
+    g.font = `600 20px ${font}`; g.fillStyle = cyan; g.fillText(ampm, left + tw + 6, G.clockY + 11);
+    // mode icon under the clock: a speech bubble for Converse, a record mark (and the notes kept) for Capture, a tick once saved
+    const my = G.modeY; g.lineWidth = 2.4; g.lineCap = 'round'; g.lineJoin = 'round';
+    if (S.saved) { g.strokeStyle = green; g.beginPath(); g.moveTo(C - 9, my); g.lineTo(C - 2, my + 7); g.lineTo(C + 10, my - 8); g.stroke(); }
+    else if (S.capture) {
+      g.strokeStyle = violet; g.fillStyle = violet; g.beginPath(); g.arc(C, my, 12, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(C, my, 5.5, 0, Math.PI * 2); g.fill();
+      if (S.notes) { g.font = `600 16px ${font}`; g.fillText(String(S.notes), C + 26, my); }
+    } else {
+      g.strokeStyle = cyan; g.beginPath(); g.roundRect(C - 13, my - 11, 26, 19, 6); g.moveTo(C - 4, my + 8); g.lineTo(C - 8, my + 14); g.lineTo(C + 2, my + 8); g.stroke();
+    }
+    // status row: Wi-Fi, sCoRE, battery
+    const col = (v) => (v === 'on' ? green : v === 'bad' ? red : muted);
+    g.font = `600 16px ${font}`;
+    const items = [{ k: 'wifi', w: 22, c: col(S.wifi) }, { k: 'text', s: 'sCoRE', w: g.measureText('sCoRE').width, c: col(S.link) }];
+    if (S.batt) items.push({ k: 'text', s: S.batt, w: g.measureText(S.batt).width, c: text });
+    const total = items.reduce((a, it, i) => a + it.w + (i ? 12 : 0), 0);
+    let x = C - total / 2; const y = G.statusY;
+    for (const it of items) {
+      g.strokeStyle = g.fillStyle = it.c;
+      if (it.k === 'wifi') {   // three arcs and a dot
+        for (let r = 6; r <= 18; r += 6) { g.beginPath(); g.arc(x + 11, y + 9, r, Math.PI * 1.25, Math.PI * 1.75); g.stroke(); }
+        g.beginPath(); g.arc(x + 11, y + 9, 1.8, 0, Math.PI * 2); g.fill();
+      } else g.fillText(it.s, x, y);
+      x += it.w + 12;
+    }
+  }
+
   /**
    * Drive the entity. Same object the Deck sends to the real Pocket:
    * {pose, mode, swap, turn, look:{x,y}, audio:[levels], t}. Names accept the registry form
@@ -206,6 +271,7 @@ class NebulaPocketElement extends HTMLElement {
    */
   setState(state) {
     this._state = Object.assign({}, this._state, state || {});
+    if (state && state.clock !== undefined && this._glassCv) this._drawGlass();
     const a = this._entity && this._entity.api;
     if (!a || !state) return;
     a.setEntityState(state);
