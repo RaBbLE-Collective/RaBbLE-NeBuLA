@@ -172,6 +172,8 @@ const VOID_FILL=rgba(RB.colour.void,RB.colour.void_alpha); // registry: black vo
 
 // layer switches from the registry profile (only the layers alive draws today; the rest land with W2-6/W2-7)
 const lon=(...ids)=>ids.some(id=>{const l=RP.layers.find(x=>x.id===id);return l&&l.enabled!==false;});
+// FLAT: the device's look (registry mesh_nodes params.halo false): thin mesh lines, small ring nodes and no soft halos around eyes, portals or nodes.
+const FLAT=(()=>{const l=RP.layers.find(x=>x.id==='mesh_nodes');return !!(l&&l.params&&l.params.halo===false);})();
 const LON={grid:lon('backdrop_grid'),stars:lon('backdrop_stars'),haze:lon('haze_left','haze_right','haze_violet','haze_core'),motes:lon('aura_motes'),mesh:lon('mesh_edges','mesh_nodes'),
   bokeh:lon('backdrop_bokeh'),sphere:lon('aura_sphere'),lens:lon('aura_lens'),signals:lon('mesh_signals'),fx:lon('aura_sparks','aura_flashes','aura_rings','aura_bolts')};
 // the effect host: registry-driven effects (src/effects/README.md); alive's own layers move onto it one by one (W2-7)
@@ -399,7 +401,7 @@ function ell(x,y,rx,ry,rot){ctx.beginPath();ctx.ellipse(x,y,Math.max(.1,rx),Math
 // ============================================================ render: environment
 function drawBackground(){
   const g=ctx.createRadialGradient(W/2,H*.45,0,W/2,H*.45,Math.max(W,H)*.75);g.addColorStop(0,C.glow);g.addColorStop(1,C.void);
-  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=FLAT?C.void:g;ctx.fillRect(0,0,W,H);
 }
 // 2D grid = the same scene as 3D seen through a pinhole: floor at Y=-1, ceiling at Y=+1 (units: plane half-gap),
 // depth Z, screen = horizon + 380*Y/Z. Rays run along Z and slide sideways (travel along the wide side of the aura);
@@ -519,11 +521,11 @@ function drawMesh(dt,draw){
   for(const sd of [-1,1]){const col=sd<0?poleL:poleR;const base=new P2D(),hot=new P2D();
     for(const e of edges){if(e.a.side!==sd)continue;const vis=Math.min(e.a.layer<0?1:e.a.pop,e.b.pop);if(vis<=0)continue;
       const A=nodeWorld(e.a),B=nodeWorld(e.b),bx=lerp(A.x,B.x,vis),by=lerp(A.y,B.y,vis);base.moveTo(A.x,A.y);base.lineTo(bx,by);if(Math.max(e.a.hot,e.b.hot)>.25){hot.moveTo(A.x,A.y);hot.lineTo(bx,by);}}
-    ctx.strokeStyle=col;ctx.globalAlpha=.13*sty.dim;ctx.lineWidth=7;ctx.stroke(base);ctx.globalAlpha=(.55+energy*.2)*sty.dim;ctx.lineWidth=1.6;ctx.stroke(base);
-    ctx.globalAlpha=.3;ctx.lineWidth=12;ctx.stroke(hot);ctx.globalAlpha=.9;ctx.strokeStyle=C.eye;ctx.lineWidth=2.2;ctx.stroke(hot);}
+    ctx.strokeStyle=col;if(!FLAT){ctx.globalAlpha=.13*sty.dim;ctx.lineWidth=7;ctx.stroke(base);}ctx.globalAlpha=FLAT?.85:(.55+energy*.2)*sty.dim;ctx.lineWidth=FLAT?1.2:1.6;ctx.stroke(base);
+    if(!FLAT){ctx.globalAlpha=.3;ctx.lineWidth=12;ctx.stroke(hot);}ctx.globalAlpha=.9;ctx.strokeStyle=C.eye;ctx.lineWidth=FLAT?1.4:2.2;ctx.stroke(hot);}
   for(const n of nodes){if(n.layer<0||n.pop<=0)continue;const p=nodeWorld(n),col=n.side<0?poleL:poleR,r=(n.layer===0?7:n.layer<3?6:5)*E.s*easeOut(n.pop);
-    halo(p.x,p.y,r*(3+.9*noise(time*1.3+n.s)+n.hot*3),r*(3+.9*noise(time*1.3+n.s)+n.hot*3),0,col,1);
-    ctx.strokeStyle=col;ctx.lineWidth=2.5+n.hot*2;ctx.globalAlpha=1;ctx.beginPath();ctx.arc(p.x,p.y,r+3*E.s,0,TAU);ctx.stroke();ctx.fillStyle=C.eye;ctx.beginPath();ctx.arc(p.x,p.y,r*.7,0,TAU);ctx.fill();}
+    if(!FLAT)halo(p.x,p.y,r*(3+.9*noise(time*1.3+n.s)+n.hot*3),r*(3+.9*noise(time*1.3+n.s)+n.hot*3),0,col,1);
+    ctx.strokeStyle=col;ctx.lineWidth=FLAT?1.8+n.hot:2.5+n.hot*2;ctx.globalAlpha=1;ctx.beginPath();ctx.arc(p.x,p.y,FLAT?r*.5+3:r+3*E.s,0,TAU);ctx.stroke();ctx.fillStyle=C.eye;ctx.beginPath();ctx.arc(p.x,p.y,FLAT?r*.14+1:r*.7,0,TAU);ctx.fill();}
   ctx.globalAlpha=1;
 }
 let nextPulse=0;
@@ -598,7 +600,7 @@ function renderFaceCore(G){
   const arc0=boot.done?1:easeIO(seg(boot.t,BOOT.portalArc[0],BOOT.portalArc[1]));
   if(arc0>=1){ // the unified rig: tilt, opening_clip, swap, turn, colour volume, infinity
     if(eyeOn>0||!boot.done){
-      rig.draw(ctx,G.base,time,ltime,{time,energy,halo,portalGlow:Math.min(1,glowK+.1),eyeGlow:Math.min(1,glowK+(eye.widen*.3)),portalFlow:true});
+      rig.draw(ctx,G.base,time,ltime,{flat:FLAT,time,energy,halo:FLAT?()=>{}:halo,portalGlow:FLAT?0:Math.min(1,glowK+.1),eyeGlow:FLAT?0:Math.min(1,glowK+(eye.widen*.3)),portalFlow:true});
     }
     return;
   }

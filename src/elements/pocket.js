@@ -34,7 +34,7 @@ export const POCKET_LAYOUT = {
     { id: 'bottom-right', angle: 22,  len: 14, thick: 34 },
   ],
   usb: { angle: 180, depth: 14, width: 34 },   // the charger (USB-C) slot in the left rim, facing the Deck's cradle plug
-  glass: { clockY: 70, modeY: 114, statusY: 424 },   // the glass UI rows, logical px (firmware rabble_entity.c CLOCK_Y, MODE_Y, STATUS_Y)
+  glass: { clockY: 70, modeY: 114, statusY: 424, ringR: 215, ringW: 4, badgeR: 17, badgeAt: [[171, -113], [172, 114]] },   // the glass UI rows, logical px (firmware rabble_entity.c CLOCK_Y, MODE_Y, STATUS_Y)
 };
 
 const STYLE = `
@@ -226,9 +226,20 @@ class NebulaPocketElement extends HTMLElement {
   _drawGlass() {
     const cv = this._glassCv, G = POCKET_LAYOUT.glass, N = POCKET_LAYOUT.screen, g = cv.getContext('2d');
     const cs = getComputedStyle(this), tok = (n, d) => cs.getPropertyValue('--rabble-' + n).trim() || d;
-    const text = tok('text', '#fff'), cyan = tok('cyan', '#0ff'), violet = tok('violet', '#a6f'), green = tok('green', '#3f6'), red = tok('red', '#f44'), muted = tok('muted', '#889');
+    const magenta = tok('magenta', '#f0a'), text = tok('text', '#fff'), cyan = tok('cyan', '#0ff'), violet = tok('violet', '#a6f'), green = tok('green', '#3f6'), red = tok('red', '#f44'), muted = tok('muted', '#889');
     const font = cs.getPropertyValue('--rabble-font-ui').trim() || 'sans-serif', S = this._glass, C = N / 2;
     g.clearRect(0, 0, N, N);
+    // the ring: a cyan to magenta rim around the glass (the device's ring, tint and drain arc at rest)
+    const grad = g.createLinearGradient(C - G.ringR, 0, C + G.ringR, 0); grad.addColorStop(0, cyan); grad.addColorStop(0.5, violet); grad.addColorStop(1, magenta);
+    g.strokeStyle = grad; g.lineWidth = G.ringW; g.beginPath(); g.arc(C, C, G.ringR, 0, Math.PI * 2); g.stroke();
+    // the two button badges on the right rim: power (live, cyan) and music (idle, grey)
+    G.badgeAt.forEach(([dx, dy], i) => {
+      const bx = C + dx, by = C + dy, r = G.badgeR;
+      g.fillStyle = tok('void', '#000'); g.strokeStyle = i ? muted : cyan; g.lineWidth = 2; g.beginPath(); g.arc(bx, by, r, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.lineCap = 'round'; g.lineWidth = 2.2;
+      if (!i) { g.beginPath(); g.arc(bx, by + 1, 6.5, -Math.PI * 0.35, Math.PI * 1.35 + Math.PI); g.stroke(); g.beginPath(); g.moveTo(bx, by - 8); g.lineTo(bx, by); g.stroke(); }
+      else { g.beginPath(); g.moveTo(bx - 3, by + 6); g.lineTo(bx - 3, by - 6); g.lineTo(bx + 6, by - 8); g.lineTo(bx + 6, by + 4); g.stroke(); g.fillStyle = muted; for (const ox of [-5, 4]) { g.beginPath(); g.ellipse(bx + ox, by + (ox < 0 ? 6 : 4), 3, 2.4, 0, 0, Math.PI * 2); g.fill(); } }
+    });
     g.textBaseline = 'middle'; g.textAlign = 'left';
     // clock: h:mm in the text colour, am/pm tucked after it in cyan (the device's 12 h lowercase)
     const d = this._state && this._state.clock != null ? new Date(this._state.clock) : new Date();
@@ -248,9 +259,9 @@ class NebulaPocketElement extends HTMLElement {
       g.strokeStyle = cyan; g.beginPath(); g.roundRect(C - 13, my - 11, 26, 19, 6); g.moveTo(C - 4, my + 8); g.lineTo(C - 8, my + 14); g.lineTo(C + 2, my + 8); g.stroke();
     }
     // status row: Wi-Fi, sCoRE, battery
-    const col = (v) => (v === 'on' ? green : v === 'bad' ? red : muted);
+    const col = (v, on) => (v === 'on' ? on : v === 'bad' ? red : muted);
     g.font = `600 16px ${font}`;
-    const items = [{ k: 'wifi', w: 22, c: col(S.wifi) }, { k: 'text', s: 'sCoRE', w: g.measureText('sCoRE').width, c: col(S.link) }];
+    const items = [{ k: 'wifi', w: 22, c: col(S.wifi, cyan) }, { k: 'text', s: 'sCoRE', w: g.measureText('sCoRE').width, c: col(S.link, magenta) }];
     if (S.batt) items.push({ k: 'text', s: S.batt, w: g.measureText(S.batt).width, c: text });
     const total = items.reduce((a, it, i) => a + it.w + (i ? 12 : 0), 0);
     let x = C - total / 2; const y = G.statusY;

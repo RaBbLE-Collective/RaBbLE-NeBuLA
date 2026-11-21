@@ -2,7 +2,7 @@
 // Source:   RaBbLE-Grimoire/registry/entity/rabble.entity.json
 // Registry: v0.1.0 (rabble-entity-registry/1)
 // Palette:  RaBbLE-Grimoire/RaBbLE-Agent/RaBbLE-Palette.md (colour names resolved to hex; "pole" stays symbolic)
-// Content hash (sha256, registry + resolved palette): 8dea979e587c7488
+// Content hash (sha256, registry + resolved palette): 03282fc3611d42b4
 // Regenerate: RaBbLE-Grimoire/registry/entity/.venv/bin/python RaBbLE-Grimoire/registry/entity/gen/js.py
 // Edit the registry (or the Palette), then regenerate. Never hand-edit this file.
 
@@ -6145,12 +6145,10 @@ export const REGISTRY = deepFreeze({
           "enabled": true
         },
         "mesh_edges": {
-          "blend": "source-over",
-          "enabled": false
+          "blend": "source-over"
         },
         "mesh_nodes": {
           "blend": "source-over",
-          "enabled": false,
           "params": {
             "halo": false
           }
@@ -6160,7 +6158,6 @@ export const REGISTRY = deepFreeze({
         },
         "mesh_signals": {
           "blend": "source-over",
-          "enabled": false,
           "params": {
             "slots": 16
           }
@@ -6193,7 +6190,7 @@ export const REGISTRY = deepFreeze({
           "enabled": true
         }
       },
-      "note": "orbit durations: orbit.js DUR 820 ms (ORBJS:17-18), easing cubic-out has no registry id, kept as base easing (SEED) | Mark, S355: the mock draws what the real Pocket draws (support_overrides none wherever pocket_hw is none); glass.clock and glass.status are drawn on both. Mesh layers are off on the mock: the device draws the mesh only for touch and the mock takes none.",
+      "note": "orbit durations: orbit.js DUR 820 ms (ORBJS:17-18), easing cubic-out has no registry id, kept as base easing (SEED) | Mark, S355: the mock draws what the real Pocket draws (support_overrides none wherever pocket_hw is none); glass.clock and glass.status are drawn on both. The mesh stays on: the real Pocket draws it at both edges (Parity frame, S355).",
       "scale": {
         "fu_to_px": 0.506
       },

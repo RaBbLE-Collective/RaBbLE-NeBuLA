@@ -68,6 +68,7 @@ function paramsOf(RP, effect) {
  * @param {{poles:[string,string], imu?:'dock'|'live', halo?:Function}} opts
  */
 export function createRigFace(profile, opts) {
+  let flatBlur = false;   // deps.flat: no shadow blur (the device draws none)
   const pname = profileName(profile);
   const RP = resolveProfile(pname);
   const CAM = RP.camera, COL = RP.colour, CUT = RP.cut;
@@ -283,7 +284,7 @@ export function createRigFace(profile, opts) {
       ctx.globalAlpha = alpha * 0.12; ctx.lineWidth = w * 3.7; ctx.stroke();
       ctx.globalAlpha = alpha * 0.3; ctx.lineWidth = w * 2.2; ctx.stroke();
     }
-    ctx.globalAlpha = alpha; ctx.lineWidth = w; ctx.shadowColor = L.col; ctx.shadowBlur = far ? PBACK.shadow_blur_far : PFRONT.shadow_blur_near; ctx.stroke();
+    ctx.globalAlpha = alpha; ctx.lineWidth = w; ctx.shadowColor = L.col; ctx.shadowBlur = flatBlur ? 0 : (far ? PBACK.shadow_blur_far : PFRONT.shadow_blur_near); ctx.stroke();
     ctx.shadowBlur = 0; ctx.globalAlpha = 1;
   }
   const ptsPath = (ctx, P) => { ctx.beginPath(); P.forEach((q, i) => { if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }); ctx.closePath(); };
@@ -300,7 +301,7 @@ export function createRigFace(profile, opts) {
     const fade = EYE.rim_fade, g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
     g.addColorStop(0, EYE.fill); g.addColorStop(EYE.rim_fade_start, EYE.fill);
     g.addColorStop(EYE.rim_fade_mid, mixHex(EYE.fill, L.col, EYE.rim_fade_mid_mix * fade)); g.addColorStop(1, mixHex(EYE.fill, L.col, fade));
-    ctx.shadowColor = L.col; ctx.shadowBlur = EYE.glow_blur * pulse * E.f;
+    ctx.shadowColor = L.col; ctx.shadowBlur = flatBlur ? 0 : EYE.glow_blur * pulse * E.f;
     ctx.save(); ctx.scale(E.A, E.B); ctx.beginPath(); ctx.arc(0, 0, 1, 0, TAU); ctx.fillStyle = g; ctx.fill(); ctx.restore();
     ctx.shadowBlur = 0;
     // catchlights: ellipses in fractions of the eye radii (registry eyes.catchlight_n_*)
@@ -392,9 +393,10 @@ export function createRigFace(profile, opts) {
 
   /**
    * Draw one face frame into `ctx` (already in face space, origin at the face centre).
-   * deps: { time, energy, halo(x,y,rx,ry,rot,col,a), portalGlow, eyeGlow, portalFlow }
+   * deps: { flat (no soft glow: the device's look), time, energy, halo(x,y,rx,ry,rot,col,a), portalGlow, eyeGlow, portalFlow }
    */
   R.draw = (ctx, base, now, t, deps) => {
+    flatBlur = !!deps.flat;
     const Ls = R.lift(base, now, true), moving = R.busy(), order = R.depthOrder(Ls, base, now);
     if (moving) { // motion ghosts
       const G = SWP.ghosts;
