@@ -2,7 +2,7 @@
 // Source:   RaBbLE-Grimoire/registry/entity/rabble.entity.json
 // Registry: v0.1.0 (rabble-entity-registry/1)
 // Palette:  RaBbLE-Grimoire/RaBbLE-Agent/RaBbLE-Palette.md (colour names resolved to hex; "pole" stays symbolic)
-// Content hash (sha256, registry + resolved palette): 1b2dcc21951d4b19
+// Content hash (sha256, registry + resolved palette): 42fbf8f04af39ebd
 // Regenerate: RaBbLE-Grimoire/registry/entity/.venv/bin/python RaBbLE-Grimoire/registry/entity/gen/js.py
 // Edit the registry (or the Palette), then regenerate. Never hand-edit this file.
 
@@ -5023,9 +5023,9 @@ export const REGISTRY = deepFreeze({
       },
       "portal_swap": {
         "clock": "smoothstep",
-        "duration": 0.4,
+        "duration": 0.6,
         "params": {
-          "arc_fu": 75,
+          "arc_fu": 50,
           "curves": {
             "eye_squash": "smootherstep",
             "portal_y": "smoothstep",
@@ -5066,7 +5066,8 @@ export const REGISTRY = deepFreeze({
             "RaBbLE-Grimoire/log/plans/Unified-Entity/live/live.js:115 motion stretch",
             "device today: 0.7 s planar (ENT:59, SC:689-712); the device adopts this move (U3 device side)",
             "RaBbLE-Grimoire/log/plans/Unified-Entity/live/live.js:115,257 motion stretch differences the eye over 0.03 s (sideGeom(now-.03))",
-            "Mark, S354 D5 (0.4 s): the swap is 0.4 s on every surface (was 1.45 s; 0.7 s ruled first, then 0.4 s); the depth arc, plateau shape and no-touch rule are kept; the turn (1.4 s) is unchanged. Ghosts and motion stretch are in absolute seconds but shared with the turn, so they are left as they are."
+            "Mark, S354 D5 (0.4 s): the swap is 0.4 s on every surface (was 1.45 s; 0.7 s ruled first, then 0.4 s); the depth arc, plateau shape and no-touch rule are kept; the turn (1.4 s) is unchanged. Ghosts and motion stretch are in absolute seconds but shared with the turn, so they are left as they are.",
+            "Mark, S354 D7: the swap is 0.6 s and the portals bow less (arc_fu 75 -> 50, about 25 px on the device instead of 38) so the eyes stay closer; no-touch, the hidden middle and the fixed draw order are kept (move_proof min well gap 47.6 px)."
           ],
           "support": {
             "ball": "full",
