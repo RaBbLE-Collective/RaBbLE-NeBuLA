@@ -63,12 +63,16 @@ const CSS = `
 .rbl-alive .rbl-pct{font-family:var(--rabble-font-mono,"Share Tech Mono",monospace);color:var(--rabble-muted,#6b6880);font-size:12px;letter-spacing:.1em;text-transform:uppercase}
 .rbl-alive .rbl-pct b{color:var(--rabble-cyan,#00f5ff);font-weight:400}
 `;
-function injectStyle() {
-  if (typeof document === 'undefined' || document.getElementById(STYLE_ID)) return;
+function injectStyle(host) {
+  if (typeof document === 'undefined') return;
+  // a host inside a shadow root (<nebula-pocket>) is not styled by the document: the rules go into that root too
+  const root = host && host.getRootNode && host.getRootNode();
+  const into = root && root.host && root.appendChild ? root : null;   // a ShadowRoot
+  if (into) { if (into.getElementById(STYLE_ID)) return; } else if (document.getElementById(STYLE_ID)) return;
   const s = document.createElement('style');
   s.id = STYLE_ID;
   s.textContent = CSS;
-  document.head.appendChild(s);
+  (into || document.head).appendChild(s);
 }
 
 export const ALIVE_STATES   = ['idle', 'listening', 'speaking'];
@@ -97,7 +101,7 @@ export const ALIVE_EMOTIONS = ['calm', 'joy', 'sad', 'angry'];
 export function createAlive(host, opts = {}) {
 const PROFILE = profileName(opts.profile);
 const RP = resolveProfile(PROFILE);
-injectStyle();
+injectStyle(host);
 const stage = document.createElement('div');
 stage.className = 'rbl-alive';
 stage.innerHTML = '<canvas data-r="cvg"></canvas><canvas data-r="cv"></canvas><canvas data-r="cv3" style="display:none"></canvas>' +
@@ -174,6 +178,7 @@ const VOID_FILL=rgba(RB.colour.void,RB.colour.void_alpha); // registry: black vo
 const lon=(...ids)=>ids.some(id=>{const l=RP.layers.find(x=>x.id===id);return l&&l.enabled!==false;});
 // FLAT: the device's look (registry mesh_nodes params.halo false): thin mesh lines, small ring nodes and no soft halos around eyes, portals or nodes.
 const FLAT=(()=>{const l=RP.layers.find(x=>x.id==='mesh_nodes');return !!(l&&l.params&&l.params.halo===false);})();
+if(FLAT)for(const f of stage.querySelectorAll('.rbl-fx'))f.style.display='none'; // the device draws no scanlines, chroma split or vignette
 const LON={grid:lon('backdrop_grid'),stars:lon('backdrop_stars'),haze:lon('haze_left','haze_right','haze_violet','haze_core'),motes:lon('aura_motes'),mesh:lon('mesh_edges','mesh_nodes'),
   bokeh:lon('backdrop_bokeh'),sphere:lon('aura_sphere'),lens:lon('aura_lens'),signals:lon('mesh_signals'),fx:lon('aura_sparks','aura_flashes','aura_rings','aura_bolts')};
 // the effect host: registry-driven effects (src/effects/README.md); alive's own layers move onto it one by one (W2-7)
