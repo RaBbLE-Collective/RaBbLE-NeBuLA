@@ -4,7 +4,7 @@
  * The Pocket Deck: a handheld "management device" drawn by NeBuLA. Rounded body
  * with a double outline, a semicircular cradle on the right
  * edge with a USB-C tab, a status strip and a panel screen (host-filled slots),
- * D-pad (left), face buttons (right), Start/Select, L/R shoulders on the top edge, power (top right), volume rocker (right edge). A <nebula-pocket> sits in the cradle.
+ * D-pad (left), face buttons (right), Start/Select, L/R shoulders on the top edge, power (top right), volume thumb wheel (right edge). A <nebula-pocket> sits in the cradle.
  *
  * Usage:
  *   <nebula-deck docked cable="flow">
@@ -18,7 +18,7 @@
  * Attributes: docked, cable (out|in|flow), drawer-open, pressed (reflected, button held),
  *             keyboard (default on; "false" turns the key map off), quality (high|low),
  *             layout (auto|wide|tall; auto switches to tall under DECK_LAYOUT.breakpoint px)
- * Events:     deck-button {button, phase}  bubbles + composed. Buttons: up down left right a b x y start select shoulder shoulder_r power vol_up vol_down
+ * Events:     deck-button {button, phase}  bubbles + composed. Buttons: up down left right a b x y start select shoulder shoulder_r power vol_up vol_down (wheel: scroll, drag, or arrows)
  *             deck-dock {docked}           after dock()/undock() settle
  * Methods:    dock(fromRect?) -> Promise, undock() -> Promise, flash(progress 0..1), press(button, ms)
  *
@@ -43,10 +43,10 @@ export const DECK_LAYOUT = {
     drawer: { x: 36, y: 108, w: 300, h: 300 },
     face: { cx: 690, cy: 484, spread: 54, r: 24 },
     dpad: { cx: 170, cy: 484, w: 36, h: 46, off: 36, hub: 20 },
-    shoulderL: { x: 110, y: 4, w: 150, h: 26 },
-    shoulderR: { x: 580, y: 4, w: 150, h: 26 },
-    power: { cx: 930, cy: 58, r: 15 },
-    vol: { x: 976, y: 470, w: 20, h: 100 },
+    shoulderL: { x: 96, y: 8, w: 104, h: 16 },
+    shoulderR: { x: 770, y: 8, w: 104, h: 16 },
+    power: { cx: 944, cy: 52, r: 14 },
+    vol: { x: 972, y: 486, w: 16, h: 66 },
     startSel: { cx: 450, cy: 412, gap: 46, w: 62, h: 22 },
     vents: { x: 330, y: 470, w: 240, h: 64, n: 5 },
   },
@@ -59,10 +59,10 @@ export const DECK_LAYOUT = {
     drawer: { x: 36, y: 108, w: 280, h: 372 },
     face: { cx: 350, cy: 815, spread: 54, r: 24 },
     dpad: { cx: 150, cy: 815, w: 36, h: 46, off: 36, hub: 20 },
-    shoulderL: { x: 90, y: 4, w: 130, h: 26 },
-    shoulderR: { x: 320, y: 4, w: 130, h: 26 },
-    power: { cx: 502, cy: 40, r: 13 },
-    vol: { x: 516, y: 760, w: 20, h: 100 },
+    shoulderL: { x: 70, y: 8, w: 84, h: 16 },
+    shoulderR: { x: 386, y: 8, w: 84, h: 16 },
+    power: { cx: 500, cy: 46, r: 12 },
+    vol: { x: 512, y: 770, w: 16, h: 66 },
     startSel: { cx: 270, cy: 526, gap: 46, w: 62, h: 22 },
     vents: { x: 56, y: 560, w: 240, h: 150, n: 7 },
   },
@@ -73,7 +73,7 @@ const FACE = { x: '--rabble-violet', y: '--rabble-pink', a: '--rabble-magenta', 
 const KEYS = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
   Enter: 'a', Escape: 'b', '`': 'x', p: 'y', P: 'y', d: 'shoulder', D: 'shoulder', e: 'shoulder_r', E: 'shoulder_r',
-  z: 'select', Z: 'select', x: 'start', X: 'start',
+  '=': 'vol_up', '-': 'vol_down', z: 'select', Z: 'select', x: 'start', X: 'start',
 };
 const SVGNS = 'http://www.w3.org/2000/svg';
 
@@ -129,6 +129,16 @@ svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:bl
 .b.on .press{transform:translateY(3px)}
 .shoulder.b.on .press{transform:translateY(2px)}
 .pill .cap{stroke-opacity:.6}
+.cap.sh{fill:url(#dk-cap)}
+.sh-hi{stroke:var(--rabble-text);stroke-opacity:.18;stroke-width:1.5;stroke-linecap:round}
+.sock{fill:var(--rabble-void);stroke:var(--rabble-border);stroke-width:1.5;stroke-opacity:.7}
+.cap.pw{stroke:var(--rabble-cyan);stroke-opacity:.9}
+.wslot{fill:var(--rabble-void);stroke:var(--rabble-border);stroke-width:1.5;stroke-opacity:.8}
+.wheel{cursor:ns-resize;outline:none;touch-action:none}
+.wbody{fill:var(--rabble-elevation-3)}
+.ridge{stroke:var(--rabble-void);stroke-width:2;stroke-opacity:.75}
+.wshade{fill:url(#dk-wheel);pointer-events:all;stroke:var(--rabble-border);stroke-width:1.2}
+.wheel:focus-visible .wshade{stroke:var(--rabble-text)}
 .b .small{fill:var(--rabble-muted);font-family:var(--rabble-font-mono);font-weight:700;font-size:11px;letter-spacing:.08em;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .pwr .glyph{fill:none;stroke:var(--rabble-muted);stroke-width:2.2;stroke-linecap:round;pointer-events:none}
 .b.on .glyph{stroke:var(--rabble-text)}
@@ -228,6 +238,12 @@ class NebulaDeckElement extends HTMLElement {
               <stop offset="0" style="stop-color:var(--rabble-elevation-3)"/>
               <stop offset="1" style="stop-color:var(--rabble-surface)"/>
             </radialGradient>
+            <linearGradient id="dk-wheel" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" style="stop-color:var(--rabble-void);stop-opacity:.85"/>
+              <stop offset=".35" style="stop-color:var(--rabble-void);stop-opacity:0"/>
+              <stop offset=".65" style="stop-color:var(--rabble-void);stop-opacity:0"/>
+              <stop offset="1" style="stop-color:var(--rabble-void);stop-opacity:.85"/>
+            </linearGradient>
             <linearGradient id="dk-metal" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" style="stop-color:var(--rabble-elevation-3)"/>
               <stop offset="1" style="stop-color:var(--rabble-border)"/>
@@ -285,9 +301,9 @@ class NebulaDeckElement extends HTMLElement {
     // shoulder buttons: two tabs on the top edge, behind the body
     for (const [n, label, S] of [['shoulder', 'Shoulder L', L.shoulderL], ['shoulder_r', 'Shoulder R', L.shoulderR]]) {
       this._button(g, n, label, () => {
-        el('rect', { class: 'cap', x: S.x, y: S.y, width: S.w, height: S.h, rx: 10 }, this._pressG);
-        const t = el('text', { class: 'small', x: S.x + S.w / 2, y: S.y + 10 }, this._pressG); t.textContent = n === 'shoulder' ? 'L' : 'R';
-      }, { cls: 'shoulder', hit: { x: S.x - 4, y: S.y - 4, width: S.w + 8, height: S.h + 12 }, under: { x: S.x, y: S.y + 3, width: S.w, height: S.h, rx: 10 }, accent: '--rabble-violet' });
+        el('rect', { class: 'cap sh', x: S.x, y: S.y, width: S.w, height: S.h, rx: 7 }, this._pressG);
+        el('line', { class: 'sh-hi', x1: S.x + 8, y1: S.y + 4, x2: S.x + S.w - 8, y2: S.y + 4 }, this._pressG);
+      }, { cls: 'shoulder', hit: { x: S.x - 4, y: S.y - 4, width: S.w + 8, height: S.h + 10 }, under: { x: S.x, y: S.y + 2, width: S.w, height: S.h, rx: 7 }, accent: '--rabble-violet' });
     }
     // body + double outline
     el('path', { class: 'body-fill', d: bodyPath(B, C, 0) }, g);
@@ -359,20 +375,15 @@ class NebulaDeckElement extends HTMLElement {
         const t = el('text', { class: 'small', x: x + SS.w / 2, y: y + SS.h / 2 + 1 }, this._pressG); t.textContent = n.toUpperCase();
       }, { cls: 'pill', accent: '--rabble-cyan', hit: { x: x - 4, y: y - 4, width: SS.w + 8, height: SS.h + 8 }, under: { x, y: y + 3, width: SS.w, height: SS.h, rx: SS.h / 2 } });
     }
-    // power button, top right of the bezel
+    // power button: a recessed round key in a socket, top right of the bezel
     const PW = L.power;
+    el('circle', { class: 'sock', cx: PW.cx, cy: PW.cy, r: PW.r + 5 }, g);
     this._button(g, 'power', 'Power', () => {
-      el('circle', { class: 'cap', cx: PW.cx, cy: PW.cy, r: PW.r }, this._pressG);
-      el('path', { class: 'glyph', d: `M${PW.cx},${PW.cy - 7} V${PW.cy - 1} M${PW.cx - 5.5},${PW.cy - 4} A7,7 0 1 0 ${PW.cx + 5.5},${PW.cy - 4}` }, this._pressG);
-    }, { cls: 'pwr', accent: '--rabble-magenta', hit: { cx: PW.cx, cy: PW.cy, r: PW.r + 6 }, under: { cx: PW.cx, cy: PW.cy + 3, r: PW.r } });
-    // volume rocker on the right edge, below the cradle
-    const VO = L.vol, vh = VO.h / 2 - 2;
-    for (const [n, label, y, sign] of [['vol_up', 'Volume up', VO.y, '+'], ['vol_down', 'Volume down', VO.y + VO.h / 2 + 2, '-']]) {
-      this._button(g, n, label, () => {
-        el('rect', { class: 'cap', x: VO.x, y, width: VO.w, height: vh, rx: 8 }, this._pressG);
-        const t = el('text', { class: 'small', x: VO.x + VO.w / 2, y: y + vh / 2 }, this._pressG); t.textContent = sign;
-      }, { cls: 'vol', accent: '--rabble-cyan', hit: { x: VO.x - 6, y: y - 2, width: VO.w + 12, height: vh + 4 }, under: { x: VO.x, y: y + 3, width: VO.w, height: vh, rx: 8 } });
-    }
+      el('circle', { class: 'cap pw', cx: PW.cx, cy: PW.cy, r: PW.r }, this._pressG);
+      el('path', { class: 'glyph', d: `M${PW.cx},${PW.cy - 6.5} V${PW.cy - 0.5} M${PW.cx - 5},${PW.cy - 3.5} A6.4,6.4 0 1 0 ${PW.cx + 5},${PW.cy - 3.5}` }, this._pressG);
+    }, { cls: 'pwr', accent: '--rabble-cyan', hit: { cx: PW.cx, cy: PW.cy, r: PW.r + 6 }, under: { cx: PW.cx, cy: PW.cy + 2, r: PW.r } });
+    // volume: a thumb wheel set into the right edge (scroll, drag or arrow-tap it)
+    this._wheel(g, L.vol);
     // slot rectangles (percent of the view box)
     const pct = (r, W, H) => `left:${(r.x / W) * 100}%;top:${(r.y / H) * 100}%;width:${(r.w / W) * 100}%;height:${(r.h / H) * 100}%`;
     const sl = this._slots;
@@ -395,6 +406,37 @@ class NebulaDeckElement extends HTMLElement {
     shapes();
     el(o.hit.r ? 'circle' : 'rect', Object.assign({ class: 'hit' }, o.hit), g);
     return g;
+  }
+
+  /** Thumb wheel: ridges scroll with input; each 9 units of drag or a wheel notch emits vol_up / vol_down. */
+  _wheel(parent, V) {
+    const cx = V.x + V.w / 2, id = 'dk-wclip' + Math.round(V.y);
+    el('rect', { class: 'wslot', x: V.x - 4, y: V.y - 4, width: V.w + 8, height: V.h + 8, rx: 9 }, parent);
+    const defs = el('defs', {}, parent);
+    el('rect', { x: V.x, y: V.y, width: V.w, height: V.h, rx: 6 }, el('clipPath', { id }, defs));
+    const w = el('g', { class: 'wheel', 'data-w': 'vol', role: 'slider', 'aria-label': 'Volume', tabindex: 0 }, parent);
+    el('rect', { class: 'wbody', x: V.x, y: V.y, width: V.w, height: V.h, rx: 6 }, w);
+    const ridges = el('g', { 'clip-path': `url(#${id})` }, w);
+    this._ridges = el('g', {}, ridges);
+    for (let y = V.y - 12; y < V.y + V.h + 12; y += 6) el('line', { class: 'ridge', x1: V.x, y1: y, x2: V.x + V.w, y2: y }, this._ridges);
+    el('rect', { class: 'wshade', x: V.x, y: V.y, width: V.w, height: V.h, rx: 6 }, w);
+    this._wOff = 0; this._wV = V;
+    const step = (dir) => {
+      this._wOff = (this._wOff + (dir === 'vol_up' ? -3 : 3) + 600) % 6;
+      this._ridges.setAttribute('transform', `translate(0,${this._wOff})`);
+      this._set(dir, 'down'); setTimeout(() => this._set(dir, 'up'), 60);
+    };
+    w.addEventListener('wheel', (e) => { e.preventDefault(); step(e.deltaY < 0 ? 'vol_up' : 'vol_down'); }, { passive: false });
+    let y0 = null;
+    w.addEventListener('pointerdown', (e) => { e.preventDefault(); y0 = e.clientY; try { w.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ } });
+    w.addEventListener('pointermove', (e) => {
+      if (y0 === null) return;
+      const k = this._svg.getBoundingClientRect().width / (this._svg.viewBox.baseVal.width || 1);
+      while (Math.abs(e.clientY - y0) >= 9 * k) { const up = e.clientY < y0; step(up ? 'vol_up' : 'vol_down'); y0 += (up ? -1 : 1) * 9 * k; }
+    });
+    const end = () => { y0 = null; };
+    w.addEventListener('pointerup', end); w.addEventListener('pointercancel', end);
+    w.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp') { step('vol_up'); e.preventDefault(); } if (e.key === 'ArrowDown') { step('vol_down'); e.preventDefault(); } e.stopPropagation(); });
   }
 
   _visual(name, on) {
