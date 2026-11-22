@@ -35,7 +35,7 @@ export const POCKET_LAYOUT = {
     { id: 'bottom-right', angle: 22,  len: 14, thick: 34 },
   ],
   usb: { angle: 180, depth: 14, width: 34 },   // the charger (USB-C) slot in the left rim, facing the Deck's cradle plug
-  glass: { clockY: 70, modeY: 114, statusY: 424, ringR: 215, ringW: 4, orbitRing: { r: 213.5, w: 2.4, wash: 70 }, badgeR: 17, badgeAt: [[171, -113], [172, 114]] },   // the glass UI rows, logical px (firmware rabble_entity.c CLOCK_Y, MODE_Y, STATUS_Y)
+  glass: { clockY: 70, modeY: 114, statusY: 424, ringR: 214, ringW: 3.4, badgeR: 17, badgeAt: [[173.4, -114.9], [173.4, 114.9]] },   // the glass UI rows, logical px (firmware rabble_entity.c CLOCK_Y, MODE_Y, STATUS_Y)
 };
 
 const STYLE = `
@@ -255,14 +255,20 @@ class NebulaPocketElement extends HTMLElement {
 
   _glassRing(g, tok, G, C, cyan, violet, magenta, muted) {
     // the ring: a cyan to magenta rim around the glass (the device's ring, tint and drain arc at rest)
-    if (this._orbit.shown) {   // with an Orbit in, the device ring is thinner and washed toward violet (measured on a real shot, S356)
-      const O = G.orbitRing, grad = g.createLinearGradient(C - G.ringR, 0, C + G.ringR, 0);
-      grad.addColorStop(0, `color-mix(in srgb, ${cyan} ${100 - O.wash}%, ${violet})`); grad.addColorStop(0.5, violet); grad.addColorStop(1, `color-mix(in srgb, ${magenta} ${100 - O.wash}%, ${violet})`);
-      g.strokeStyle = grad; g.lineWidth = O.w; g.beginPath(); g.arc(C, C, O.r, 0, Math.PI * 2); g.stroke();
-    } else {
-      const grad = g.createLinearGradient(C - G.ringR, 0, C + G.ringR, 0); grad.addColorStop(0, cyan); grad.addColorStop(0.5, violet); grad.addColorStop(1, magenta);
-      g.strokeStyle = grad; g.lineWidth = G.ringW; g.beginPath(); g.arc(C, C, G.ringR, 0, Math.PI * 2); g.stroke();
-    }
+    // the ring (compose.c): cyan on the left to magenta on the right by cos(angle), a 3.4 px core with a soft falloff; the gadget's signal tints it
+    // (ring_signal in rabble_entity.c: error red 0.8, capture violet 0.7, translate green 0.7) and dims it while sCoRE or Wi-Fi is out of reach (0.45)
+    const view = this._orbit.view, vr = this._orbit.shown && view && view.face_ring_r ? view : null;
+    const rr = vr ? vr.face_ring_r : G.ringR, rw = vr ? vr.face_ring_w : G.ringW;
+    const hex = (n) => `rgb(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255})`;
+    const ca = vr ? hex(vr.face_ring_a) : cyan, cb = vr ? hex(vr.face_ring_b) : magenta;
+    const S = this._glass, tintC = S.error ? tok('red', '#f44') : S.capture ? violet : S.translate ? tok('green', '#3f6') : null, tintK = S.error ? 80 : tintC ? 70 : 0;
+    const mixc = (c) => tintC ? `color-mix(in srgb, ${tintC} ${tintK}%, ${c})` : c;
+    const dim = S.wifi !== 'on' || S.link === 'bad' ? 0.45 : 0;
+    const grad = g.createLinearGradient(C - rr, 0, C + rr, 0); grad.addColorStop(0, mixc(ca)); grad.addColorStop(0.5, mixc(`color-mix(in srgb, ${ca} 50%, ${cb})`)); grad.addColorStop(1, mixc(cb));
+    g.strokeStyle = grad; g.lineCap = 'butt';
+    for (const [w, a] of [[rw + 11, 0.06], [rw + 5, 0.16], [rw, 0.95]]) { g.globalAlpha = a * (1 - dim); g.lineWidth = w; g.beginPath(); g.arc(C, C, rr, 0, Math.PI * 2); g.stroke(); }
+    g.globalAlpha = 1;
+    if (this._orbit.shown) return;   // no button badges while an Orbit is in (the scene, which draws them, is covered)
     // the two button badges on the right rim: power (live, cyan) and music (idle, grey)
     G.badgeAt.forEach(([dx, dy], i) => {
       const bx = C + dx, by = C + dy, r = G.badgeR;

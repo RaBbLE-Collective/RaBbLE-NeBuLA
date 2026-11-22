@@ -12,7 +12,8 @@
  * View fields used: page, from_left, slide (target px 0..466), dial (target rad), fan, items_k, arc_v, arc_opa,
  * accent, track_r, value_mode, text_page, bars, lock, chip, chip_right, title, value, hint, big, unit, clock, dots,
  * chosen, items[{ang, glyph, font, opa, ring, disc_r, disc_rgb, glyph_rgb, text, label}].
- * Optional: title_rgb, value_rgb, hint_rgb (default text, accent, muted), rim_lit 0..1, label_full, label_r.
+ * Firmware 0.1.4 also sends: ring_rgb, rim_lit, title_rgb, value_rgb, hint_rgb, face_ring_r/w/a/b. Older views lack them (defaults: text, accent, muted).
+ * Optional: label_full, label_r.
  */
 
 export const ORBIT = {
@@ -137,8 +138,8 @@ export class OrbitGlass {
     // 1. the track (the peek), lit while the rim is held
     if (v.track_r > 0) {
       ring(C, C, v.track_r, 1.5, tok.border, 1);
-      const lit = v.rim_lit != null ? v.rim_lit : (v.value_mode ? 1 : 0);   // the device lights the rim on a value page (measured S356)
-      if (lit > 0) ring(C, C, v.track_r, 3, rgbCss(accent), 200 / 255 * clamp(lit, 0, 1) * kin);
+      const lit = Number(v.rim_lit) || 0;
+      if (lit > 0) ring(C, C, v.track_r, 3, rgbCss(v.ring_rgb != null ? v.ring_rgb : accent), 200 / 255 * clamp(lit, 0, 1) * kin);
     }
     // 2. the value arc, its filled part and the knob
     const arcA = (s.arcOpa / 255) * kin;
@@ -167,8 +168,8 @@ export class OrbitGlass {
         const a = pop * aAll * (1 - smooth((t - 0.85) / 0.15));
         if (a < 0.002) continue;
         if (land > 0 && land < 1) ring(ox, oy, full + 2 + 18 * land, 2.5 * (1 - land) + 0.5, tint, 220 / 255 * (1 - land) * aAll);
-        disc(ox, oy, r + 7, '#fff', 0.28 * a);
-        disc(ox, oy, r, '#fff', a, tint, 2, a);
+        disc(ox, oy, r + 7, rgbCss(0xf8faff), 0.28 * a);
+        disc(ox, oy, r, rgbCss(0xf8faff), a, tint, 2, a);
       }
     }
 
@@ -186,7 +187,7 @@ export class OrbitGlass {
       if (opa < 0.002) continue;
       if (x < -60 || x > O.W + 60 || y < -60 || y > O.W + 60) continue;
       if (it.disc_r > 0) disc(x, y, it.disc_r, rgbCss(it.disc_rgb || 0), opa);
-      if (it.ring && it.disc_r > 0) ring(x, y, it.disc_r + 4, 2, rgbCss(accent), opa * 200 / 255);
+      if (it.ring && it.disc_r > 0) ring(x, y, it.disc_r + 4, 2, rgbCss(v.ring_rgb != null ? v.ring_rgb : accent), opa * 200 / 255);
       if (this.text && it.glyph && it.glyph !== 'NONE') this._glyph(g, tok, font, it, x, y, opa);
       if (this.text && it.label && labelFull > 0) {
         const d = Math.abs(ang - TAU * Math.floor(ang / TAU + 0.5));
