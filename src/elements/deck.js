@@ -43,10 +43,10 @@ export const DECK_LAYOUT = {
     drawer: { x: 36, y: 108, w: 300, h: 300 },
     face: { cx: 690, cy: 484, spread: 54, r: 24 },
     dpad: { cx: 170, cy: 484, w: 36, h: 46, off: 36, hub: 20 },
-    shoulderL: { x: 96, y: 8, w: 104, h: 16 },
-    shoulderR: { x: 770, y: 8, w: 104, h: 16 },
-    power: { cx: 944, cy: 52, r: 14 },
-    vol: { x: 972, y: 486, w: 16, h: 66 },
+    shoulderL: { x: 110, y: 8, w: 104, h: 16 },      // 90 in from the body's left edge
+    shoulderR: { x: 786, y: 8, w: 104, h: 16 },      // its right end 90 in from the body's right edge
+    power: { cx: 918, cy: 68, r: 14 },
+    vol: { x: 970, y: 488, w: 24, h: 62 },           // thumb wheel: mostly behind the body, 14 px of it proud of the right edge
     startSel: { cx: 450, cy: 412, gap: 46, w: 62, h: 22 },
     vents: { x: 330, y: 470, w: 240, h: 64, n: 5 },
   },
@@ -54,15 +54,15 @@ export const DECK_LAYOUT = {
     w: 600, h: 960,
     body: { x0: 20, y0: 20, x1: 520, y1: 940, r: 52 },
     cradle: { cx: 520, cy: 650, R: 135, pr: 92 },
-    status: { x: 56, y: 52, w: 428, h: 84 },
-    screen: { x: 56, y: 148, w: 428, h: 340 },
+    status: { x: 56, y: 52, w: 390, h: 84 },
+    screen: { x: 56, y: 148, w: 390, h: 340 },
     drawer: { x: 36, y: 108, w: 280, h: 372 },
     face: { cx: 350, cy: 815, spread: 54, r: 24 },
     dpad: { cx: 150, cy: 815, w: 36, h: 46, off: 36, hub: 20 },
-    shoulderL: { x: 70, y: 8, w: 84, h: 16 },
-    shoulderR: { x: 386, y: 8, w: 84, h: 16 },
-    power: { cx: 500, cy: 46, r: 12 },
-    vol: { x: 512, y: 770, w: 16, h: 66 },
+    shoulderL: { x: 80, y: 8, w: 84, h: 16 },        // 60 in from the body's left edge
+    shoulderR: { x: 376, y: 8, w: 84, h: 16 },       // its right end 60 in from the body's right edge
+    power: { cx: 480, cy: 78, r: 12 },
+    vol: { x: 510, y: 766, w: 24, h: 62 },
     startSel: { cx: 270, cy: 526, gap: 46, w: 62, h: 22 },
     vents: { x: 56, y: 560, w: 240, h: 150, n: 7 },
   },
@@ -135,8 +135,8 @@ svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:bl
 .cap.pw{stroke:var(--rabble-cyan);stroke-opacity:.9}
 .wslot{fill:var(--rabble-void);stroke:var(--rabble-border);stroke-width:1.5;stroke-opacity:.8}
 .wheel{cursor:ns-resize;outline:none;touch-action:none}
-.wbody{fill:var(--rabble-elevation-3)}
-.ridge{stroke:var(--rabble-void);stroke-width:2;stroke-opacity:.75}
+.wbody{fill:var(--rabble-border)}
+.ridge{stroke:var(--rabble-void);stroke-width:2;stroke-opacity:.9}
 .wshade{fill:url(#dk-wheel);pointer-events:all;stroke:var(--rabble-border);stroke-width:1.2}
 .wheel:focus-visible .wshade{stroke:var(--rabble-text)}
 .b .small{fill:var(--rabble-muted);font-family:var(--rabble-font-mono);font-weight:700;font-size:11px;letter-spacing:.08em;text-anchor:middle;dominant-baseline:central;pointer-events:none}
@@ -305,6 +305,8 @@ class NebulaDeckElement extends HTMLElement {
         el('line', { class: 'sh-hi', x1: S.x + 8, y1: S.y + 4, x2: S.x + S.w - 8, y2: S.y + 4 }, this._pressG);
       }, { cls: 'shoulder', hit: { x: S.x - 4, y: S.y - 4, width: S.w + 8, height: S.h + 10 }, under: { x: S.x, y: S.y + 2, width: S.w, height: S.h, rx: 7 }, accent: '--rabble-violet' });
     }
+    // volume: a thumb wheel in the right side wall, like a Game Boy's: behind the body, its ridged edge proud of it
+    this._wheel(g, L.vol);
     // body + double outline
     el('path', { class: 'body-fill', d: bodyPath(B, C, 0) }, g);
     el('path', { class: 'o1', d: bodyPath(B, C, 1.5) }, g);
@@ -382,8 +384,6 @@ class NebulaDeckElement extends HTMLElement {
       el('circle', { class: 'cap pw', cx: PW.cx, cy: PW.cy, r: PW.r }, this._pressG);
       el('path', { class: 'glyph', d: `M${PW.cx},${PW.cy - 6.5} V${PW.cy - 0.5} M${PW.cx - 5},${PW.cy - 3.5} A6.4,6.4 0 1 0 ${PW.cx + 5},${PW.cy - 3.5}` }, this._pressG);
     }, { cls: 'pwr', accent: '--rabble-cyan', hit: { cx: PW.cx, cy: PW.cy, r: PW.r + 6 }, under: { cx: PW.cx, cy: PW.cy + 2, r: PW.r } });
-    // volume: a thumb wheel set into the right edge (scroll, drag or arrow-tap it)
-    this._wheel(g, L.vol);
     // slot rectangles (percent of the view box)
     const pct = (r, W, H) => `left:${(r.x / W) * 100}%;top:${(r.y / H) * 100}%;width:${(r.w / W) * 100}%;height:${(r.h / H) * 100}%`;
     const sl = this._slots;
@@ -411,7 +411,6 @@ class NebulaDeckElement extends HTMLElement {
   /** Thumb wheel: ridges scroll with input; each 9 units of drag or a wheel notch emits vol_up / vol_down. */
   _wheel(parent, V) {
     const cx = V.x + V.w / 2, id = 'dk-wclip' + Math.round(V.y);
-    el('rect', { class: 'wslot', x: V.x - 4, y: V.y - 4, width: V.w + 8, height: V.h + 8, rx: 9 }, parent);
     const defs = el('defs', {}, parent);
     el('rect', { x: V.x, y: V.y, width: V.w, height: V.h, rx: 6 }, el('clipPath', { id }, defs));
     const w = el('g', { class: 'wheel', 'data-w': 'vol', role: 'slider', 'aria-label': 'Volume', tabindex: 0 }, parent);
