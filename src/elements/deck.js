@@ -2,9 +2,9 @@
  * elements/deck.js — <nebula-deck> custom element
  *
  * The Pocket Deck: a handheld "management device" drawn by NeBuLA. Rounded body
- * with a double outline, a left shoulder tab, a semicircular cradle on the right
+ * with a double outline, a semicircular cradle on the right
  * edge with a USB-C tab, a status strip and a panel screen (host-filled slots),
- * face buttons (left) and a D-pad (right). A <nebula-pocket> sits in the cradle.
+ * D-pad (left), face buttons (right), Start/Select, L/R shoulders on the top edge, power (top right), volume rocker (right edge). A <nebula-pocket> sits in the cradle.
  *
  * Usage:
  *   <nebula-deck docked cable="flow">
@@ -18,12 +18,12 @@
  * Attributes: docked, cable (out|in|flow), drawer-open, pressed (reflected, button held),
  *             keyboard (default on; "false" turns the key map off), quality (high|low),
  *             layout (auto|wide|tall; auto switches to tall under DECK_LAYOUT.breakpoint px)
- * Events:     deck-button {button, phase}  bubbles + composed. Buttons: up down left right a b x y shoulder
+ * Events:     deck-button {button, phase}  bubbles + composed. Buttons: up down left right a b x y start select shoulder shoulder_r power vol_up vol_down
  *             deck-dock {docked}           after dock()/undock() settle
  * Methods:    dock(fromRect?) -> Promise, undock() -> Promise, flash(progress 0..1), press(button, ms)
  *
- * The shoulder button only emits its event; the host decides what it opens (drawer-open is the host's).
- * Keyboard map: arrows = d-pad, Enter = A, Esc = B, ` = X, p = Y, d = shoulder.
+ * The shoulder (L) and shoulder_r buttons only emit their event; the host decides what it opens (drawer-open is the host's).
+ * Keyboard map: arrows = d-pad, Enter = A, Esc = B, ` = X, p = Y, d = shoulder L, e = shoulder R, z = Select, x = Start.
  * Colors are Aether tokens only. Respects prefers-reduced-motion and pauses animation offscreen.
  */
 
@@ -41,9 +41,13 @@ export const DECK_LAYOUT = {
     status: { x: 80, y: 52, w: 680, h: 48 },
     screen: { x: 80, y: 112, w: 680, h: 264 },
     drawer: { x: 36, y: 108, w: 300, h: 300 },
-    face: { cx: 170, cy: 484, spread: 54, r: 24 },
-    dpad: { cx: 690, cy: 484, w: 36, h: 46, off: 36, hub: 20 },
-    shoulder: { x: 4, y: 90, w: 26, h: 84 },
+    face: { cx: 690, cy: 484, spread: 54, r: 24 },
+    dpad: { cx: 170, cy: 484, w: 36, h: 46, off: 36, hub: 20 },
+    shoulderL: { x: 110, y: 4, w: 150, h: 26 },
+    shoulderR: { x: 580, y: 4, w: 150, h: 26 },
+    power: { cx: 930, cy: 58, r: 15 },
+    vol: { x: 976, y: 470, w: 20, h: 100 },
+    startSel: { cx: 450, cy: 412, gap: 46, w: 62, h: 22 },
     vents: { x: 330, y: 470, w: 240, h: 64, n: 5 },
   },
   tall: {
@@ -53,9 +57,13 @@ export const DECK_LAYOUT = {
     status: { x: 56, y: 52, w: 428, h: 84 },
     screen: { x: 56, y: 148, w: 428, h: 340 },
     drawer: { x: 36, y: 108, w: 280, h: 372 },
-    face: { cx: 150, cy: 815, spread: 54, r: 24 },
-    dpad: { cx: 350, cy: 815, w: 36, h: 46, off: 36, hub: 20 },
-    shoulder: { x: 4, y: 100, w: 26, h: 76 },
+    face: { cx: 350, cy: 815, spread: 54, r: 24 },
+    dpad: { cx: 150, cy: 815, w: 36, h: 46, off: 36, hub: 20 },
+    shoulderL: { x: 90, y: 4, w: 130, h: 26 },
+    shoulderR: { x: 320, y: 4, w: 130, h: 26 },
+    power: { cx: 502, cy: 40, r: 13 },
+    vol: { x: 516, y: 760, w: 20, h: 100 },
+    startSel: { cx: 270, cy: 526, gap: 46, w: 62, h: 22 },
     vents: { x: 56, y: 560, w: 240, h: 150, n: 7 },
   },
 };
@@ -64,7 +72,8 @@ export const DECK_LAYOUT = {
 const FACE = { x: '--rabble-violet', y: '--rabble-pink', a: '--rabble-magenta', b: '--rabble-cyan' };
 const KEYS = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
-  Enter: 'a', Escape: 'b', '`': 'x', p: 'y', P: 'y', d: 'shoulder', D: 'shoulder',
+  Enter: 'a', Escape: 'b', '`': 'x', p: 'y', P: 'y', d: 'shoulder', D: 'shoulder', e: 'shoulder_r', E: 'shoulder_r',
+  z: 'select', Z: 'select', x: 'start', X: 'start',
 };
 const SVGNS = 'http://www.w3.org/2000/svg';
 
@@ -118,7 +127,11 @@ svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:bl
 .b{cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
 .b .press{transition:transform .06s ease-out}
 .b.on .press{transform:translateY(3px)}
-.shoulder.b.on .press{transform:translateX(-3px)}
+.shoulder.b.on .press{transform:translateY(2px)}
+.pill .cap{stroke-opacity:.6}
+.b .small{fill:var(--rabble-muted);font-family:var(--rabble-font-mono);font-weight:700;font-size:11px;letter-spacing:.08em;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.pwr .glyph{fill:none;stroke:var(--rabble-muted);stroke-width:2.2;stroke-linecap:round;pointer-events:none}
+.b.on .glyph{stroke:var(--rabble-text)}
 .b .under{fill:var(--rabble-void)}
 .cap{fill:url(#dk-cap);stroke:var(--accent,var(--rabble-border));stroke-width:2;stroke-opacity:.8;transition:fill .06s,stroke-opacity .06s}
 .b.on .cap{fill:color-mix(in srgb,var(--accent,var(--rabble-violet)) 38%,var(--rabble-surface));stroke-opacity:1}
@@ -269,11 +282,13 @@ class NebulaDeckElement extends HTMLElement {
     this._stage.style.aspectRatio = `${L.w} / ${L.h}`;
     const B = L.body, C = L.cradle;
     const g = el('g', { class: 'glow' }, art);
-    // shoulder tab behind the body
-    const S = L.shoulder;
-    this._button(g, 'shoulder', 'Shoulder', () => {
-      el('rect', { class: 'cap', x: S.x, y: S.y, width: S.w, height: S.h, rx: 10 }, this._pressG);
-    }, { cls: 'shoulder', hit: { x: S.x - 6, y: S.y - 6, width: S.w + 12, height: S.h + 12 }, under: { x: S.x, y: S.y + 3, width: S.w, height: S.h, rx: 10 }, accent: '--rabble-violet' });
+    // shoulder buttons: two tabs on the top edge, behind the body
+    for (const [n, label, S] of [['shoulder', 'Shoulder L', L.shoulderL], ['shoulder_r', 'Shoulder R', L.shoulderR]]) {
+      this._button(g, n, label, () => {
+        el('rect', { class: 'cap', x: S.x, y: S.y, width: S.w, height: S.h, rx: 10 }, this._pressG);
+        const t = el('text', { class: 'small', x: S.x + S.w / 2, y: S.y + 10 }, this._pressG); t.textContent = n === 'shoulder' ? 'L' : 'R';
+      }, { cls: 'shoulder', hit: { x: S.x - 4, y: S.y - 4, width: S.w + 8, height: S.h + 12 }, under: { x: S.x, y: S.y + 3, width: S.w, height: S.h, rx: 10 }, accent: '--rabble-violet' });
+    }
     // body + double outline
     el('path', { class: 'body-fill', d: bodyPath(B, C, 0) }, g);
     el('path', { class: 'o1', d: bodyPath(B, C, 1.5) }, g);
@@ -335,6 +350,29 @@ class NebulaDeckElement extends HTMLElement {
       }, { accent: '--rabble-violet', hit: { x: a.x - 4, y: a.y - 4, width: a.width + 8, height: a.height + 8 }, under: { x: a.x, y: a.y + 4, width: a.width, height: a.height, rx: D.w / 2 } });
     }
     el('circle', { class: 'hubc', cx: D.cx, cy: D.cy, r: D.hub }, g);
+    // start / select pills under the screen
+    const SS = L.startSel;
+    for (const [n, dx] of [['select', -1], ['start', 1]]) {
+      const x = SS.cx + dx * SS.gap - SS.w / 2, y = SS.cy - SS.h / 2;
+      this._button(g, n, n[0].toUpperCase() + n.slice(1), () => {
+        el('rect', { class: 'cap', x, y, width: SS.w, height: SS.h, rx: SS.h / 2 }, this._pressG);
+        const t = el('text', { class: 'small', x: x + SS.w / 2, y: y + SS.h / 2 + 1 }, this._pressG); t.textContent = n.toUpperCase();
+      }, { cls: 'pill', accent: '--rabble-cyan', hit: { x: x - 4, y: y - 4, width: SS.w + 8, height: SS.h + 8 }, under: { x, y: y + 3, width: SS.w, height: SS.h, rx: SS.h / 2 } });
+    }
+    // power button, top right of the bezel
+    const PW = L.power;
+    this._button(g, 'power', 'Power', () => {
+      el('circle', { class: 'cap', cx: PW.cx, cy: PW.cy, r: PW.r }, this._pressG);
+      el('path', { class: 'glyph', d: `M${PW.cx},${PW.cy - 7} V${PW.cy - 1} M${PW.cx - 5.5},${PW.cy - 4} A7,7 0 1 0 ${PW.cx + 5.5},${PW.cy - 4}` }, this._pressG);
+    }, { cls: 'pwr', accent: '--rabble-magenta', hit: { cx: PW.cx, cy: PW.cy, r: PW.r + 6 }, under: { cx: PW.cx, cy: PW.cy + 3, r: PW.r } });
+    // volume rocker on the right edge, below the cradle
+    const VO = L.vol, vh = VO.h / 2 - 2;
+    for (const [n, label, y, sign] of [['vol_up', 'Volume up', VO.y, '+'], ['vol_down', 'Volume down', VO.y + VO.h / 2 + 2, '-']]) {
+      this._button(g, n, label, () => {
+        el('rect', { class: 'cap', x: VO.x, y, width: VO.w, height: vh, rx: 8 }, this._pressG);
+        const t = el('text', { class: 'small', x: VO.x + VO.w / 2, y: y + vh / 2 }, this._pressG); t.textContent = sign;
+      }, { cls: 'vol', accent: '--rabble-cyan', hit: { x: VO.x - 6, y: y - 2, width: VO.w + 12, height: vh + 4 }, under: { x: VO.x, y: y + 3, width: VO.w, height: vh, rx: 8 } });
+    }
     // slot rectangles (percent of the view box)
     const pct = (r, W, H) => `left:${(r.x / W) * 100}%;top:${(r.y / H) * 100}%;width:${(r.w / W) * 100}%;height:${(r.h / H) * 100}%`;
     const sl = this._slots;

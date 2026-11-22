@@ -30,10 +30,10 @@ for (const [w, h, name] of [[1440, 900, 'deck-1440.png'], [390, 844, 'deck-390.p
   if (w === 1440) {
     // keyboard mapping
     await page.evaluate(() => { window.__ev = []; document.getElementById('deck').addEventListener('deck-button', e => window.__ev.push(e.detail.button + ':' + e.detail.phase)); });
-    for (const k of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Escape', '`', 'p', 'd']) await page.keyboard.press(k);
+    for (const k of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Escape', '`', 'p', 'd', 'e', 'z', 'x']) await page.keyboard.press(k);
     const ev = await page.evaluate(() => window.__ev);
-    const want = ['up', 'down', 'left', 'right', 'a', 'b', 'x', 'y', 'shoulder'].flatMap(b => [b + ':down', b + ':up']);
-    check('keyboard fires deck-button (9 keys, down+up)', JSON.stringify(ev) === JSON.stringify(want), ev.join(','));
+    const want = ['up', 'down', 'left', 'right', 'a', 'b', 'x', 'y', 'shoulder', 'shoulder_r', 'select', 'start'].flatMap(b => [b + ':down', b + ':up']);
+    check('keyboard fires deck-button (12 keys, down+up)', JSON.stringify(ev) === JSON.stringify(want), ev.join(','));
     // pointer press shows the pressed state
     const box = await page.evaluate(() => { const d = document.getElementById('deck'); const g = d.shadowRoot.querySelector('[data-b=a] .hit').getBoundingClientRect(); return { x: g.x + g.width / 2, y: g.y + g.height / 2 }; });
     await page.mouse.move(box.x, box.y); await page.mouse.down();
