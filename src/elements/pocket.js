@@ -22,6 +22,7 @@
  */
 
 import * as backends from '../backends/index.js';
+import { OrbitGlass } from './orbit-glass.js';
 
 // ---- layout table: every size in the module lives here (logical units, 600 box)
 export const POCKET_LAYOUT = {
@@ -57,6 +58,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:bl
   box-shadow:0 0 0 2px var(--rabble-border),inset 0 0 24px color-mix(in srgb,var(--rabble-void) 80%,transparent)}
 .screen>*{pointer-events:none}
 .glass{position:absolute;inset:0;width:100%;height:100%}
+.eslide{position:absolute;inset:0;will-change:transform}
 `;
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -76,6 +78,9 @@ class NebulaPocketElement extends HTMLElement {
     this._state = null;
     this._visible = true;
     this._glass = { capture: false, notes: 0, wifi: 'off', link: 'off', batt: null, saved: false };
+    this._orbit = new OrbitGlass();
+    this._tok = null;
+    this._raf = 0;
   }
 
   get profile() { return this.getAttribute('profile') || 'pocket_web'; }
@@ -182,7 +187,8 @@ class NebulaPocketElement extends HTMLElement {
   _mount() {
     if (this._entity) return;
     try {
-      this._entity = mountEntity(this._screen, this.profile, this.imu);
+      if (!this._eslide) { this._eslide = document.createElement('div'); this._eslide.className = 'eslide'; this._screen.appendChild(this._eslide); }
+      this._entity = mountEntity(this._eslide, this.profile, this.imu);
     } catch (err) {
       console.warn('[nebula-pocket] entity mount failed:', err && err.message);
       this._entity = null;
@@ -196,6 +202,7 @@ class NebulaPocketElement extends HTMLElement {
 
   _unmount() {
     clearInterval(this._glassTimer); this._glassTimer = 0;
+    cancelAnimationFrame(this._raf); this._raf = 0;
     if (this._entity && this._entity.api.dispose) this._entity.api.dispose();
     this._entity = null;
   }
@@ -211,24 +218,42 @@ class NebulaPocketElement extends HTMLElement {
   _mountGlass() {
     const N = POCKET_LAYOUT.screen;
     if (!this._glassCv) {
-      const cv = document.createElement('canvas'); cv.className = 'glass'; cv.width = N; cv.height = N; cv.setAttribute('aria-hidden', 'true');
+      const cv = document.createElement('canvas'); cv.className = 'glass'; this._dpr = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(N * this._dpr); cv.height = Math.round(N * this._dpr); cv.setAttribute('aria-hidden', 'true');
       this._glassCv = cv;
     }
     this._screen.appendChild(this._glassCv);   // always last: above whatever the entity mounted
-    this._drawGlass();
+    this._drawGlass(true);
     clearInterval(this._glassTimer);
-    this._glassTimer = setInterval(() => { if (this._visible) this._drawGlass(); }, 1000);
+    this._glassTimer = setInterval(() => { if (this._visible) this._drawGlass(true); }, 1000);
   }
 
   /** The glass inputs: {capture, notes, wifi: 'on'|'off'|'bad', link: 'on'|'off'|'bad', batt: '87%'|null, saved}. */
   setGlass(o) { Object.assign(this._glass, o || {}); if (this._glassCv) this._drawGlass(); }
 
-  _drawGlass() {
+  _drawGlass(refresh) {
     const cv = this._glassCv, G = POCKET_LAYOUT.glass, N = POCKET_LAYOUT.screen, g = cv.getContext('2d');
-    const cs = getComputedStyle(this), tok = (n, d) => cs.getPropertyValue('--rabble-' + n).trim() || d;
+    if (refresh || !this._tok) {   // style reads only on the 1 s timer, never in the Orbit's frame loop
+      const cs = getComputedStyle(this);
+      this._tok = { get: (n, d) => cs.getPropertyValue('--rabble-' + n).trim() || d };
+      const t = {}; for (const n of ['magenta', 'text', 'cyan', 'violet', 'green', 'red', 'muted', 'void', 'border', 'raised']) t[n] = this._tok.get(n, '');
+      t.font = cs.getPropertyValue('--rabble-font-ui').trim() || 'sans-serif'; t.bg = cs.getPropertyValue('--rabble-bg').trim() || '#000';
+      this._tokv = t;
+    }
+    const tok = (n, d) => this._tokv[n] || d;
     const magenta = tok('magenta', '#f0a'), text = tok('text', '#fff'), cyan = tok('cyan', '#0ff'), violet = tok('violet', '#a6f'), green = tok('green', '#3f6'), red = tok('red', '#f44'), muted = tok('muted', '#889');
-    const font = cs.getPropertyValue('--rabble-font-ui').trim() || 'sans-serif', S = this._glass, C = N / 2;
+    const font = this._tokv.font, S = this._glass, C = N / 2, O = this._orbit;
+    g.setTransform(this._dpr, 0, 0, this._dpr, 0, 0);
     g.clearRect(0, 0, N, N);
+    // the rows that ride with the face (clock, mode icon, status) go aside with it while an Orbit shows; the Orbit, then the ring, over them
+    const yx = O.shown ? O.yieldPx() : 0;
+    g.save(); g.translate(yx, 0);
+    if (!O.shown || Math.abs(yx) < N) this._glassRows(g, tok, font, S, C, N, G, magenta, text, cyan, violet, green, red, muted);
+    g.restore();
+    if (O.shown) O.draw(g, this._tokv);
+    this._glassRing(g, tok, G, C, cyan, violet, magenta, muted);
+  }
+
+  _glassRing(g, tok, G, C, cyan, violet, magenta, muted) {
     // the ring: a cyan to magenta rim around the glass (the device's ring, tint and drain arc at rest)
     const grad = g.createLinearGradient(C - G.ringR, 0, C + G.ringR, 0); grad.addColorStop(0, cyan); grad.addColorStop(0.5, violet); grad.addColorStop(1, magenta);
     g.strokeStyle = grad; g.lineWidth = G.ringW; g.beginPath(); g.arc(C, C, G.ringR, 0, Math.PI * 2); g.stroke();
@@ -240,6 +265,9 @@ class NebulaPocketElement extends HTMLElement {
       if (!i) { g.beginPath(); g.arc(bx, by + 1, 6.5, -Math.PI * 0.35, Math.PI * 1.35 + Math.PI); g.stroke(); g.beginPath(); g.moveTo(bx, by - 8); g.lineTo(bx, by); g.stroke(); }
       else { g.beginPath(); g.moveTo(bx - 3, by + 6); g.lineTo(bx - 3, by - 6); g.lineTo(bx + 6, by - 8); g.lineTo(bx + 6, by + 4); g.stroke(); g.fillStyle = muted; for (const ox of [-5, 4]) { g.beginPath(); g.ellipse(bx + ox, by + (ox < 0 ? 6 : 4), 3, 2.4, 0, 0, Math.PI * 2); g.fill(); } }
     });
+  }
+
+  _glassRows(g, tok, font, S, C, N, G, magenta, text, cyan, violet, green, red, muted) {
     g.textBaseline = 'middle'; g.textAlign = 'left';
     // clock: h:mm in the text colour, am/pm tucked after it in cyan (the device's 12 h lowercase)
     const d = this._state && this._state.clock != null ? new Date(this._state.clock) : new Date();
@@ -288,6 +316,46 @@ class NebulaPocketElement extends HTMLElement {
     a.setEntityState(state);
   }
 
+  /**
+   * The Orbit (Settings / Applets dial) on the glass. Pass the device's `@orbit_view` object, or null to close it.
+   * The Orbit slides in with the device's springs and the face and glass rows move aside; call again for every
+   * `@orbit` / `>orbit=view` reply. opts.snap: show it at rest at once (joining an Orbit that is already open).
+   * Display only. See orbit-glass.js for the view fields.
+   */
+  setOrbit(view, opts) {
+    this._orbit.setView(view, opts);
+    if (opts && opts.snap) this._orbit.step(0);
+    this._orbitKick();
+  }
+
+  /** @returns {{open, shown, slide, dial, fan, snap, closing, from_left, page, chosen, items, view}} the mirrored Orbit now. */
+  orbitState() { return this._orbit.state(); }
+
+  /** Geometry-only Orbit drawing for Parity against the host scenes (text and glyphs skipped). */
+  set orbitText(v) { this._orbit.text = !!v; if (this._glassCv) this._drawGlass(); }
+
+  _orbitKick() {
+    if (this._raf || !this._glassCv) return;
+    let last = performance.now();
+    const frame = (now) => {
+      this._raf = 0;
+      const dt = (now - last) / 1000; last = now;
+      const more = this._orbit.step(dt);
+      this._applyYield();
+      this._drawGlass();
+      if (more && this._visible && this.isConnected) this._raf = requestAnimationFrame(frame);
+    };
+    this._raf = requestAnimationFrame(frame);
+  }
+
+  // the face goes aside as the Orbit comes in (a percentage of the screen's own width: no layout read)
+  _applyYield() {
+    const el = this._eslide; if (!el) return;
+    const O = this._orbit, px = O.shown ? O.yieldPx() : 0;
+    el.style.transform = px ? `translateX(${(px / POCKET_LAYOUT.screen * 100).toFixed(3)}%)` : '';
+    el.style.visibility = Math.abs(px) >= POCKET_LAYOUT.screen ? 'hidden' : '';
+  }
+
   /** Camera elevation in degrees; only takes effect with imu="live" (docked is head-on, ruling 27). */
   setElevation(deg) { if (this._entity) this._entity.api.setElevation(deg); }
   /** IMU input for imu="live": {roll (rad), swayX, swayY (fu)}; ignored while docked. */
@@ -300,11 +368,14 @@ class NebulaPocketElement extends HTMLElement {
     const N = POCKET_LAYOUT.screen;
     const out = document.createElement('canvas'); out.width = N; out.height = N;
     const ctx = out.getContext('2d', { willReadFrequently: true });
-    ctx.fillStyle = getComputedStyle(this).getPropertyValue('--rabble-bg').trim() || '#000';
+    ctx.fillStyle = getComputedStyle(this).getPropertyValue('--rabble-bg').trim() || '#000';   // snapshot is on demand, not a frame loop
     ctx.fillRect(0, 0, N, N);
+    const yx = this._orbit.shown ? this._orbit.yieldPx() : 0;
     for (const cv of this._screen.querySelectorAll('canvas')) {
       if (cv.style.display === 'none' || !cv.width || !cv.height) continue;
-      try { ctx.drawImage(cv, 0, 0, N, N); } catch (_) { /* tainted or lost context: skip */ }
+      const slid = cv.closest('.eslide') ? yx : 0;
+      if (Math.abs(slid) >= N) continue;
+      try { ctx.drawImage(cv, slid, 0, N, N); } catch (_) { /* tainted or lost context: skip */ }
     }
     return ctx.getImageData(0, 0, N, N);
   }
