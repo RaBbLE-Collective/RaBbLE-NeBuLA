@@ -38,8 +38,9 @@ export const DECK_LAYOUT = {
     w: 1140, h: 620,
     body: { x0: 20, y0: 20, x1: 980, y1: 600, r: 56 },
     cradle: { cx: 980, cy: 282, R: 170, pr: 140 },
-    status: { x: 80, y: 52, w: 680, h: 48 },
-    screen: { x: 80, y: 112, w: 680, h: 264 },
+    status: { x: 52, y: 52, w: 708, h: 48 },
+    screen: { x: 52, y: 112, w: 708, h: 264 },
+    frameR: 30,           // display frame corner radius: concentric with the body's inner outline (r 56 at inset 14 is 42, less the 12 gap)
     drawer: { x: 36, y: 108, w: 300, h: 300 },
     face: { cx: 690, cy: 484, spread: 54, r: 24 },
     dpad: { cx: 170, cy: 484, w: 36, h: 46, off: 36, hub: 20 },
@@ -54,8 +55,9 @@ export const DECK_LAYOUT = {
     w: 600, h: 960,
     body: { x0: 20, y0: 20, x1: 520, y1: 940, r: 52 },
     cradle: { cx: 520, cy: 650, R: 135, pr: 92 },
-    status: { x: 56, y: 52, w: 390, h: 84 },
-    screen: { x: 56, y: 148, w: 390, h: 340 },
+    status: { x: 52, y: 52, w: 394, h: 84 },
+    screen: { x: 52, y: 148, w: 394, h: 340 },
+    frameR: 26,
     drawer: { x: 36, y: 108, w: 280, h: 372 },
     face: { cx: 350, cy: 815, spread: 54, r: 24 },
     dpad: { cx: 150, cy: 815, w: 36, h: 46, off: 36, hub: 20 },
@@ -82,7 +84,9 @@ const STYLE = `
 .stage{position:relative;width:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
 .slot{position:absolute;box-sizing:border-box}
-.status,.screen{overflow:hidden;border-radius:10px}
+.status,.screen{overflow:hidden}
+.status{border-radius:var(--dk-r,10px) var(--dk-r,10px) 0 0}
+.screen{border-radius:0 0 var(--dk-r,10px) var(--dk-r,10px)}
 .status{display:flex;align-items:center}
 .screen{overflow:auto;color:var(--rabble-text);font-family:var(--rabble-font-ui)}
 .cradle{visibility:hidden;opacity:0;pointer-events:none;z-index:3}
@@ -281,6 +285,7 @@ class NebulaDeckElement extends HTMLElement {
 
   _applyLayout(width, force) {
     this._lastW = width;
+    { const m = this._mode || (width < DECK_LAYOUT.breakpoint ? 'tall' : 'wide'), Lm = DECK_LAYOUT[m]; this._stage.style.setProperty('--dk-r', `${Math.max(4, (Lm.frameR - 6) * width / Lm.w)}px`); }
     const pref = this.getAttribute('layout');
     const mode = pref === 'wide' || pref === 'tall' ? pref : (width < DECK_LAYOUT.breakpoint ? 'tall' : 'wide');
     if (mode === this._mode && !force) return;
@@ -324,8 +329,8 @@ class NebulaDeckElement extends HTMLElement {
     el('circle', { class: 'ghost', cx: pcx, cy: C.cy, r: C.pr }, g);
     // one display: the status strip and the panel screen share a single recessed frame (a hairline divides them)
     const U = { x: L.status.x, y: L.status.y, w: L.screen.w, h: L.screen.y + L.screen.h - L.status.y };
-    el('rect', { class: 'frame', x: U.x - 6, y: U.y - 6, width: U.w + 12, height: U.h + 12, rx: 14 }, g);
-    el('rect', { class: 'frame2', x: U.x - 2, y: U.y - 2, width: U.w + 4, height: U.h + 4, rx: 11 }, g);
+    el('rect', { class: 'frame', x: U.x - 6, y: U.y - 6, width: U.w + 12, height: U.h + 12, rx: L.frameR }, g);
+    el('rect', { class: 'frame2', x: U.x - 2, y: U.y - 2, width: U.w + 4, height: U.h + 4, rx: L.frameR - 4 }, g);
     const dv = (L.status.y + L.status.h + L.screen.y) / 2;
     el('line', { class: 'divider', x1: U.x + 6, y1: dv, x2: U.x + U.w - 6, y2: dv }, g);
     // vents
