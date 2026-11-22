@@ -22,7 +22,7 @@ export const ORBIT = {
   ringR: 186, labelR: 140, arcW: 10, arcA1: 2.0943951, orbFromR: 175, orbSettleOut: 22,
   titleY: 205, valueY: 240, barsY: 268, hintY: 284, bigTitleY: 166, bigY: 228,
   pomoTitleY: 168, pomoClockY: 222, pomoDotsY: 262, chipY: 324, chipPad: 28, chipH: 26,
-  textMaxW: 190, hintMaxW: 250,
+  textMaxW: 190, hintMaxW: 250, weight: 400,
 };
 
 const TAU = Math.PI * 2;
@@ -137,7 +137,8 @@ export class OrbitGlass {
     // 1. the track (the peek), lit while the rim is held
     if (v.track_r > 0) {
       ring(C, C, v.track_r, 1.5, tok.border, 1);
-      if (v.rim_lit > 0) ring(C, C, v.track_r, 3, rgbCss(accent), 200 / 255 * clamp(v.rim_lit, 0, 1) * kin);
+      const lit = v.rim_lit != null ? v.rim_lit : (v.value_mode ? 1 : 0);   // the device lights the rim on a value page (measured S356)
+      if (lit > 0) ring(C, C, v.track_r, 3, rgbCss(accent), 200 / 255 * clamp(lit, 0, 1) * kin);
     }
     // 2. the value arc, its filled part and the knob
     const arcA = (s.arcOpa / 255) * kin;
@@ -205,12 +206,12 @@ export class OrbitGlass {
 
   _text(g, font, s, x, y, px, col, a, align = 'center') {
     if (!s || a <= 0) return 0;
-    g.font = `500 ${px}px ${font}`; g.textAlign = align; g.textBaseline = 'middle';
+    g.font = `${ORBIT.weight} ${px}px ${font}`; g.textAlign = align; g.textBaseline = 'middle';
     g.globalAlpha = clamp(a, 0, 1); g.fillStyle = col; g.fillText(s, x, y); g.globalAlpha = 1;
   }
 
   _fit(g, font, s, px, maxW) {
-    g.font = `500 ${px}px ${font}`;
+    g.font = `${ORBIT.weight} ${px}px ${font}`;
     if (!s || g.measureText(s).width <= maxW) return s || '';
     let n = s.length;
     while (n > 0 && g.measureText(s.slice(0, n) + '...').width > maxW) n--;
@@ -309,7 +310,10 @@ export class OrbitGlass {
       case 'BACKSPACE': P(() => { g.moveTo(-9, 0); g.lineTo(-4, -7); g.lineTo(9, -7); g.lineTo(9, 7); g.lineTo(-4, 7); g.closePath(); }); g.stroke(); P(() => { g.moveTo(-1, -3); g.lineTo(5, 3); g.moveTo(5, -3); g.lineTo(-1, 3); }); g.stroke(); break;
       case 'AUDIO': P(() => { g.moveTo(-3, 7); g.lineTo(-3, -6); g.lineTo(6, -8); g.lineTo(6, 4); }); g.stroke();
         for (const [ox, oy] of [[-5, 7], [4, 4]]) { P(() => g.ellipse(ox, oy, 3, 2.4, 0, 0, TAU)); g.fill(); } break;
-      case 'CRESCENT': P(() => { g.arc(0, 0, 9, 0, TAU); g.arc(4.5, -2.5, 7.5, 0, TAU, true); }); g.fill('evenodd'); break;
+      case 'CRESCENT': {   // the outer disc less an offset disc, as two arcs
+        const R = 9, r = 7.5, cx = 4.5, cy = -2.5, d = Math.hypot(cx, cy), phi = Math.atan2(cy, cx), al = Math.acos((R * R + d * d - r * r) / (2 * R * d));
+        const p1 = phi - al, p2 = phi + al, a1 = Math.atan2(R * Math.sin(p1) - cy, R * Math.cos(p1) - cx), a2 = Math.atan2(R * Math.sin(p2) - cy, R * Math.cos(p2) - cx);
+        P(() => { g.arc(0, 0, R, p2, p1 + TAU); g.arc(cx, cy, r, a1, a2, true); g.closePath(); g.fill(); }); break; }
       case 'BRACKET': P(() => { g.moveTo(-6, -3); g.lineTo(-6, 3); g.lineTo(6, 3); g.lineTo(6, -3); }); g.stroke(); break;
       case 'PLAY': P(() => { g.moveTo(-5, -8); g.lineTo(7, 0); g.lineTo(-5, 8); g.closePath(); g.fill(); }); break;
       case 'PAUSE': g.fillRect(-6, -8, 4.5, 16); g.fillRect(1.5, -8, 4.5, 16); break;

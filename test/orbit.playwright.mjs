@@ -12,7 +12,8 @@ const URL_ = process.env.URL || 'http://localhost:8080/examples/deck.html';
 const OUT = (process.env.SHOTS || new URL('./shots/', import.meta.url).pathname).replace(/\/?$/, '/'); mkdirSync(OUT, { recursive: true });
 const fx = (n) => JSON.parse(readFileSync(new URL(`./fixtures/orbit-${n}.json`, import.meta.url)));
 const F = { home: fx('home'), value: fx('value'), text: fx('text') };
-const MAX_GEOM = +(process.env.MAX_GEOM || 20);   // geometry parity gate (mean diff in the circle)
+const MAX_GEOM = +(process.env.MAX_GEOM || 20);
+const MAX_DEV = +(process.env.MAX_DEV || 14);   // real-device parity gate: the S355 face baseline   // geometry parity gate (mean diff in the circle)
 let fails = 0;
 const check = (n, ok, info = '') => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${info ? '  · ' + info : ''}`); };
 
@@ -98,6 +99,57 @@ if (host) {
       if (!text) check(`parity geometry ${name} <= ${MAX_GEOM}`, d <= MAX_GEOM, d.toFixed(2));
     }
   }
+}
+
+// Real-device parity (S356): live `>orbit=view` JSON and the `>shot` taken with it (docked, pose rest), fixtures/device/orbit-<name>.{json,png}.
+// "mid" has no shot of its own here: the slide at the shot is unknown, so it is only checked for the best-matching slide when a png exists.
+const DEV = new URL('./fixtures/device/', import.meta.url).pathname;
+for (const name of ['home', 'value', 'applets']) {
+  const vp = `${DEV}orbit-${name}.json`, ip = `${DEV}orbit-${name}.png`;
+  if (!existsSync(vp) || !existsSync(ip)) continue;
+  const view = JSON.parse(readFileSync(vp)), png = 'data:image/png;base64,' + readFileSync(ip).toString('base64');
+  await ev(() => { pocket.orbitText = true; });
+  await ev(({ v }) => pocket.setOrbit(v, { snap: true }), { v: view });
+  await page.waitForTimeout(500);
+  const d = await ev(async ({ png }) => {
+    const img = new Image(); img.src = png; await img.decode();
+    const c = document.createElement('canvas'); c.width = c.height = 466; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const ref = g.getImageData(0, 0, 466, 466).data, mine = pocket.snapshot().data;
+    let sum = 0, n = 0, sumNoBadge = 0, nn = 0;
+    for (let y = 0; y < 466; y++) for (let x = 0; x < 466; x++) {
+      const dx = x + 0.5 - 233, dy = y + 0.5 - 233; if (dx * dx + dy * dy > 233 * 233) continue;
+      const a = (y * 466 + x) * 4, e = Math.abs(mine[a] - ref[a]) + Math.abs(mine[a + 1] - ref[a + 1]) + Math.abs(mine[a + 2] - ref[a + 2]);
+      sum += e; n += 3;
+      if (!(dx > 150 && Math.abs(dy) > 70 && Math.abs(dy) < 160) && !(Math.abs(dy) < 30 && dx > 160)) { sumNoBadge += e; nn += 3; }   // the right-rim button badges differ by board layout
+    }
+    const m = document.createElement('canvas'); m.width = m.height = 466; m.getContext('2d').putImageData(pocket.snapshot(), 0, 0);
+    return { all: sum / n, noBadge: sumNoBadge / nn, mock: m.toDataURL('image/png') };
+  }, { png });
+  writeFileSync(`${OUT}orbit-device-${name}.png`, Buffer.from(d.mock.split(',')[1], 'base64'));
+  console.log(`      device parity ${name.padEnd(7)} mean diff ${d.all.toFixed(2)} (without the badge zones ${d.noBadge.toFixed(2)})`);
+  check(`device parity ${name} <= ${MAX_DEV}`, d.all <= MAX_DEV, d.all.toFixed(2));
+}
+
+// Mid-slide frame from the device (a `>shot` taken while the Orbit was still sliding in; its exact slide is unknown, so the mock's slide is searched).
+if (existsSync(`${DEV}orbit-mid.png`) && existsSync(`${DEV}orbit-mid.json`)) {
+  const view = JSON.parse(readFileSync(`${DEV}orbit-mid.json`)), png = 'data:image/png;base64,' + readFileSync(`${DEV}orbit-mid.png`).toString('base64');
+  const r = await ev(async ({ view, png }) => {
+    const img = new Image(); img.src = png; await img.decode();
+    const c = document.createElement('canvas'); c.width = c.height = 466; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const ref = g.getImageData(0, 0, 466, 466).data; let best = { d: 1e9, slide: 0 };
+    for (let sl = 40; sl <= 280; sl += 20) {
+      pocket.setOrbit(Object.assign({}, view, { slide: sl }), { snap: true });
+      await new Promise(r => setTimeout(r, 250));
+      const mine = pocket.snapshot().data; let sum = 0, n = 0;
+      for (let y = 0; y < 466; y++) for (let x = 0; x < 466; x++) { const dx = x + .5 - 233, dy = y + .5 - 233; if (dx * dx + dy * dy > 233 * 233) continue; const a = (y * 466 + x) * 4; sum += Math.abs(mine[a] - ref[a]) + Math.abs(mine[a + 1] - ref[a + 1]) + Math.abs(mine[a + 2] - ref[a + 2]); n += 3; }
+      if (sum / n < best.d) { best = { d: sum / n, slide: sl }; if (sl === 40) pocket.__first = 1; }
+    }
+    pocket.setOrbit(Object.assign({}, view, { slide: best.slide }), { snap: true }); await new Promise(r => setTimeout(r, 300));
+    const m = document.createElement('canvas'); m.width = m.height = 466; m.getContext('2d').putImageData(pocket.snapshot(), 0, 0);
+    return Object.assign(best, { mock: m.toDataURL('image/png') });
+  }, { view, png });
+  writeFileSync(`${OUT}orbit-device-mid.png`, Buffer.from(r.mock.split(',')[1], 'base64'));
+  console.log(`      device parity mid     mean diff ${r.d.toFixed(2)} at best slide ${r.slide}`);
 }
 check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 await browser.close();

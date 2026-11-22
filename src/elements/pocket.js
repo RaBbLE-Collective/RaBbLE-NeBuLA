@@ -35,7 +35,7 @@ export const POCKET_LAYOUT = {
     { id: 'bottom-right', angle: 22,  len: 14, thick: 34 },
   ],
   usb: { angle: 180, depth: 14, width: 34 },   // the charger (USB-C) slot in the left rim, facing the Deck's cradle plug
-  glass: { clockY: 70, modeY: 114, statusY: 424, ringR: 215, ringW: 4, badgeR: 17, badgeAt: [[171, -113], [172, 114]] },   // the glass UI rows, logical px (firmware rabble_entity.c CLOCK_Y, MODE_Y, STATUS_Y)
+  glass: { clockY: 70, modeY: 114, statusY: 424, ringR: 215, ringW: 4, orbitRing: { r: 213.5, w: 2.4, wash: 70 }, badgeR: 17, badgeAt: [[171, -113], [172, 114]] },   // the glass UI rows, logical px (firmware rabble_entity.c CLOCK_Y, MODE_Y, STATUS_Y)
 };
 
 const STYLE = `
@@ -255,8 +255,14 @@ class NebulaPocketElement extends HTMLElement {
 
   _glassRing(g, tok, G, C, cyan, violet, magenta, muted) {
     // the ring: a cyan to magenta rim around the glass (the device's ring, tint and drain arc at rest)
-    const grad = g.createLinearGradient(C - G.ringR, 0, C + G.ringR, 0); grad.addColorStop(0, cyan); grad.addColorStop(0.5, violet); grad.addColorStop(1, magenta);
-    g.strokeStyle = grad; g.lineWidth = G.ringW; g.beginPath(); g.arc(C, C, G.ringR, 0, Math.PI * 2); g.stroke();
+    if (this._orbit.shown) {   // with an Orbit in, the device ring is thinner and washed toward violet (measured on a real shot, S356)
+      const O = G.orbitRing, grad = g.createLinearGradient(C - G.ringR, 0, C + G.ringR, 0);
+      grad.addColorStop(0, `color-mix(in srgb, ${cyan} ${100 - O.wash}%, ${violet})`); grad.addColorStop(0.5, violet); grad.addColorStop(1, `color-mix(in srgb, ${magenta} ${100 - O.wash}%, ${violet})`);
+      g.strokeStyle = grad; g.lineWidth = O.w; g.beginPath(); g.arc(C, C, O.r, 0, Math.PI * 2); g.stroke();
+    } else {
+      const grad = g.createLinearGradient(C - G.ringR, 0, C + G.ringR, 0); grad.addColorStop(0, cyan); grad.addColorStop(0.5, violet); grad.addColorStop(1, magenta);
+      g.strokeStyle = grad; g.lineWidth = G.ringW; g.beginPath(); g.arc(C, C, G.ringR, 0, Math.PI * 2); g.stroke();
+    }
     // the two button badges on the right rim: power (live, cyan) and music (idle, grey)
     G.badgeAt.forEach(([dx, dy], i) => {
       const bx = C + dx, by = C + dy, r = G.badgeR;
