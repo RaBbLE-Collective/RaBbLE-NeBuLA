@@ -31,7 +31,8 @@ const OWNERS = ['aether','nebula','sCoRE','os','pocket','world','grimoire','self
 const DOCS = [5, 9, 3, 7, 2, 8, 4, 6, 3, 5, 2, 7].map((w, i) => ({ id: 'd' + i, name: OWNERS[i % 8] + (i > 7 ? '-' + i : ''), owner: OWNERS[i % 8], kind: KINDS[i % 3].id, weight: w }));
 const MAKE = {
   'entity-canvas': () => full(Object.assign(document.createElement('rabble-entity'), {})),
-  'entity-alive': () => { const e = document.createElement('rabble-entity'); e.setAttribute('backend', 'alive'); return full(e); },
+  // A bare alive entity is dormant until boot() runs (by design, see test/alive.playwright.mjs); skip() lands it awake.
+  'entity-alive': () => { const e = document.createElement('rabble-entity'); e.setAttribute('backend', 'alive'); full(e); setTimeout(() => { try { e.boot(); e.skip(); } catch (_) {} }, 1500); return e; },
   'entity-threejs': () => { const e = document.createElement('rabble-entity'); e.setAttribute('backend', 'threejs'); return full(e); },
   'floor': () => { const e = full(document.createElement('rabble-floor')); e.setData({ docs: DOCS, kinds: KINDS, seals: {}, memberUV: undefined }); return e; },
   'graph': () => { const e = full(document.createElement('rabble-graph')); e.setData({ docs: DOCS, kinds: KINDS, seals: {} }); return e; },
