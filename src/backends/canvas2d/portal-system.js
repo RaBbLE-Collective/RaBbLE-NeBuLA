@@ -33,15 +33,15 @@ export class PortalSystem {
   }
 
   _drawPortalArc(ctx, t, px, py, col, pW2, pH2, frac, glowCtx) {
-    // Opaque dark fill inside portal — blocks glowCanvas from showing through.
+    // Opaque dark fill inside portal: blocks glowCanvas from showing through.
     // Opaque edge is intentional: prevents glow bleed coloring the socket interior.
     const grd = ctx.createRadialGradient(px, py, 0, px, py, pW2);
-    grd.addColorStop(0, '#000000'); grd.addColorStop(0.7, '#010108'); grd.addColorStop(1, '#010008');
+    grd.addColorStop(0, palette.bg); grd.addColorStop(0.7, palette.bg); grd.addColorStop(1, palette.bg);
     ctx.beginPath(); ctx.ellipse(px, py, pW2, pH2, 0, 0, Math.PI * 2);
     ctx.fillStyle = grd; ctx.fill();
     if (frac <= 0) return;
 
-    // Arc path — reused for both ctx and glowCtx
+    // Arc path: reused for both ctx and glowCtx
     const steps = Math.ceil(frac * 80) + 1;
     const buildArc = (c) => {
       c.beginPath();
@@ -52,12 +52,12 @@ export class PortalSystem {
       }
     };
 
-    // Crisp arc on entity canvas — no shadowBlur
+    // Crisp arc on entity canvas: no shadowBlur
     buildArc(ctx);
     ctx.strokeStyle = col; ctx.lineWidth = 2.2;
     ctx.stroke();
 
-    // Glow arc — two passes for a stronger bloom: a wide soft outer halo plus a
+    // Glow arc: two passes for a stronger bloom: a wide soft outer halo plus a
     // brighter inner band. The blur on the glow canvas spreads both, so the arc
     // reads as a luminous ring of light rather than a faint outline.
     if (glowCtx) {

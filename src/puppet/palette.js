@@ -1,5 +1,5 @@
 /**
- * NeBuLA Palette — Color management for entropy-driven rendering
+ * NeBuLA Palette : Color management for entropy-driven rendering
  *
  * Single source of truth: RaBbLE-Grimoire/RaBbLE-Agent/RaBbLE-Palette.md
  * Reading strategy:
@@ -19,30 +19,11 @@
  * fall back to the Grimoire constants defined below.
  */
 
-// Canonical palette from RaBbLE-Grimoire/RaBbLE-Agent/RaBbLE-Palette.md
-// These are the fallback values when CSS variables are not available.
-const GRIMOIRE_PALETTE = {
-  // Core neons (primary identity colors)
-  magenta:  '#ff2d78', // Hot magenta — primary neon, signature color
-  cyan:     '#00f5ff', // Electric cyan — secondary neon
-  violet:   '#bf5fff', // Soft violet — tertiary neon
-  pink:     '#ff79c6', // Outrun pink — grid/horizon color
+import { FALLBACK } from '../effects/_palette.js';
 
-  // Backgrounds (the void)
-  bg:       '#0a0010', // Deep void — primary background
-  surface:  '#12132a', // Slightly elevated surface
-  raised:   '#1a1b2e', // Cards, input fields, popups
-  border:   '#2a2840', // Inactive borders, dividers
-
-  // Text (the signal)
-  text:     '#e8e6f0', // Primary readable text
-  muted:    '#6b6880', // Secondary, dimmed text
-
-  // Semantic
-  red:      '#e05c6f', // Error / urgent
-  green:    '#50fa7b', // Success
-  yellow:   '#f1fa8c', // Warning / staged
-};
+// Fallback values live in effects/_palette.js (canonical: RaBbLE-Palette.md).
+const GRIMOIRE_PALETTE = (({ magenta, cyan, violet, pink, bg, surface, raised, border, text, muted, red, green, yellow }) =>
+  ({ magenta, cyan, violet, pink, bg, surface, raised, border, text, muted, red, green, yellow }))(FALLBACK);
 
 // CSS custom property names (published by Aether)
 // These map to Aether's rabble-palette.css custom properties.
@@ -96,7 +77,7 @@ function readCSSVar(varName, el) {
   try {
     const computedStyle = getComputedStyle(el || document.documentElement);
     const value = computedStyle.getPropertyValue(varName).trim();
-    // Only accept #rrggbb — renderers parse hex (rgba(), hexToRgb); anything else falls back.
+    // Only accept #rrggbb : renderers parse hex (rgba(), hexToRgb); anything else falls back.
     return /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : null;
   } catch {
     return null;
@@ -104,7 +85,7 @@ function readCSSVar(varName, el) {
 }
 
 /**
- * Palette instance — initialized on module load.
+ * Palette instance : initialized on module load.
  * This is the main export. Use this object wherever NeBuLA needs colors.
  *
  * Example:
@@ -128,7 +109,7 @@ export function readPalette(el) {
 /**
  * Utility: Convert hex color to RGB object for Canvas operations.
  *
- * @param {string} hex - Hex color (e.g., '#ff2d78')
+ * @param {string} hex - Hex color (the magenta token resolved)
  * @returns {Object} {r, g, b} with values 0-255
  */
 export function hexToRgb(hex) {

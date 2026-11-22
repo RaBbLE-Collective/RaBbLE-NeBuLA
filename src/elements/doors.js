@@ -1,12 +1,12 @@
 /**
- * elements/doors.js — <rabble-doors> custom element (orbit engine)
+ * elements/doors.js: <rabble-doors> custom element (orbit engine)
  *
  * N threshold doors on elliptical paths around a central core, passing behind
  * and in front of it (squashed cosmic disc). Ported from Chrysalis
  * RaBbLE-liminal.js: buildPortals() (:400–429) + layoutOrbits() (:431–457).
  *
  * Self-contained: builds its own DOM doors and animates them. Accent colors
- * come from Aether palette CSS vars (--magenta/--cyan/--violet/--pink) — the
+ * come from Aether palette CSS vars (--rabble-magenta/-cyan/-violet/-pink): the
  * door's accent is applied as `var(<accent>)`, never raw hex.
  *
  * Usage:
@@ -16,33 +16,33 @@
  *   el.setEntityState('glitch');  // 'idle' | 'resonant' | 'glitch'
  *
  * Attributes (reactive):
- *   count   — number of doors (default 6; ignored once setDoors() supplies a set)
- *   speed   — orbit speed factor (default 1.0)
+ *   count  : number of doors (default 6; ignored once setDoors() supplies a set)
+ *   speed  : orbit speed factor (default 1.0)
  *
  * Events (bubbles + composed):
- *   rabble-doors-enter  — pointer/focus enters a door; detail: { id, name, url }
- *   rabble-doors-leave  — pointer/focus leaves a door
- *   rabble-doors-trace  — every door has been visited; detail: { count }
+ *   rabble-doors-enter : pointer/focus enters a door; detail: { id, name, url }
+ *   rabble-doors-leave : pointer/focus leaves a door
+ *   rabble-doors-trace : every door has been visited; detail: { count }
  *
  * Methods:
- *   setDoors(portals[])   — [{ id, name, url, glyph, accent, organ }]
+ *   setDoors(portals[])  : [{ id, name, url, glyph, accent, organ }]
  *   setSpeed(factor)
- *   setEntityState(state) — 'idle' | 'resonant' | 'glitch'
+ *   setEntityState(state): 'idle' | 'resonant' | 'glitch'
  */
 
-const DEFAULT_ACCENTS = ['--magenta', '--cyan', '--violet', '--pink'];
-const DEFAULT_GLYPHS   = ['✦', '⬡', '◈', '▣', '◌', '◐'];
+// One door per organ. Poles alternate cyan and magenta; violet is reserved for the active door.
+const DEFAULT_ORGANS = ['Aether', 'NeBuLA', 'sCoRE', 'OS', 'Pocket', 'World'];
+const POLES = ['--rabble-cyan', '--rabble-magenta'];
 
 function defaultDoors(n) {
   const out = [];
   for (let i = 0; i < n; i++) {
     out.push({
       id:     'door-' + i,
-      name:   'threshold ' + (i + 1),
+      name:   DEFAULT_ORGANS[i] || '',
       url:    '#',
-      glyph:  DEFAULT_GLYPHS[i % DEFAULT_GLYPHS.length],
-      accent: DEFAULT_ACCENTS[i % DEFAULT_ACCENTS.length],
-      organ:  '',
+      accent: POLES[i % POLES.length],
+      organ:  DEFAULT_ORGANS[i] || '',
     });
   }
   return out;
@@ -106,11 +106,11 @@ class RaBbLEDoorsElement extends HTMLElement {
       a.className = 'rabble-door';
       a.href = p.url || '#';
       a.id = 'rabble-door-' + p.id;
-      a.setAttribute('aria-label', p.name + (p.organ ? ' — ' + p.organ : ''));
+      a.setAttribute('aria-label', p.name + (p.organ ? ': ' + p.organ : ''));
       a.style.cssText =
         'position:absolute;left:0;top:0;display:flex;flex-direction:column;' +
         'align-items:center;gap:6px;text-decoration:none;will-change:transform,opacity;';
-      const accent = 'var(' + (p.accent || '--magenta') + ')';
+      const accent = 'var(' + (p.accent || '--rabble-magenta') + ')';
       a.style.setProperty('--rabble-door-accent', accent);
       a.innerHTML =
         '<span class="rabble-door-orb" aria-hidden="true" style="display:flex;align-items:center;' +
@@ -118,7 +118,7 @@ class RaBbLEDoorsElement extends HTMLElement {
         'color:' + accent + ';border:1px solid ' + accent + ';' +
         'background:color-mix(in srgb, ' + accent + ' 12%, transparent);' +
         'box-shadow:0 0 18px color-mix(in srgb, ' + accent + ' 45%, transparent);">' +
-        (p.glyph || '✦') + '</span>' +
+        (p.glyph || '') + '</span>' +
         '<span class="rabble-door-label" style="font-size:11px;color:' + accent + ';' +
         'white-space:nowrap;font-family:var(--rc-font-mono,monospace);">' + (p.name || '') + '</span>';
 
@@ -177,7 +177,7 @@ class RaBbLEDoorsElement extends HTMLElement {
       }
       const r = base * n.ring;
       const x = cx + Math.cos(n.theta) * r;
-      const y = cy + Math.sin(n.theta) * r * 0.42;   // squashed plane — cosmic disc
+      const y = cy + Math.sin(n.theta) * r * 0.42;   // squashed plane: cosmic disc
       const depth = (Math.sin(n.theta) + 1) / 2;       // 0 = behind, 1 = in front
       const scale = 0.78 + depth * 0.30;
 

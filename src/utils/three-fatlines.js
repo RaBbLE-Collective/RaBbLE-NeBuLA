@@ -1,5 +1,5 @@
 /**
- * three-fatlines.js — screen-space "fat" line support for a lazily loaded THREE.
+ * three-fatlines.js: screen-space "fat" line support for a lazily loaded THREE.
  *
  * WebGL ignores lineWidth, so the alive entity's 3D mode draws glow/core strokes with
  * three's LineSegments2 + LineMaterial (examples/jsm/lines). NeBuLA's IIFE build marks
@@ -1083,7 +1083,7 @@ export function installFatLines(THREE) {
 
     class LineSegments2 extends Mesh {
 
-    	constructor( geometry = new LineSegmentsGeometry(), material = new LineMaterial( { color: Math.random() * 0xffffff } ) ) {
+    	constructor( geometry = new LineSegmentsGeometry(), material = new LineMaterial( { color: Math.random() * 16777215 } ) ) {
 
     		super( geometry, material );
 

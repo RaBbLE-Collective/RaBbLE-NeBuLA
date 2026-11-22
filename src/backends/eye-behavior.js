@@ -1,11 +1,11 @@
 /**
- * eye-behavior.js — the RaBbLE entity's shared "soul"
+ * eye-behavior.js: the RaBbLE entity's shared "soul"
  *
  * One personality, two bodies. This module holds every constant and every
  * piece of physics/FSM logic that makes the entity's gaze read as alive:
  * the saccade target table, spring-damped pursuit, distraction drift,
  * jolt-on-click, and the 4-state burst-blink rhythm. It knows nothing about
- * Canvas2D or Three.js — it just tracks two numbers (eye offset x/y) and a
+ * Canvas2D or Three.js: it just tracks two numbers (eye offset x/y) and a
  * blink phase over time, in DOM-pixel-equivalent units.
  *
  * Ported from `canvas2d/eye-system.js` (the original, still-canonical
@@ -14,14 +14,14 @@
  * keeps its own EyeSystem as a thin wrapper (draw-only) around an
  * EyeBehavior instance; ThreeJsBackend consumes EyeBehavior directly.
  *
- * Geometry constants here are the canonical proportions — the visual spec
+ * Geometry constants here are the canonical proportions: the visual spec
  * (`RaBbLE-Aether/RaBbLE-Entity-Visual-Spec.md`) and any other backend
  * should treat these as ground truth, scaled to their own coordinate space.
  */
 
 import { bodyGeometry } from '../registry/entity-geometry.js';
 
-// Layout constants — proportions matched to RaBbLE4K.png reference (eye
+// Layout constants: proportions matched to RaBbLE4K.png reference (eye
 // W:H:gap ≈ 121:445:257 → tall narrow ovals close together; portals are
 // equal-size flattened ellipses, one hung above its eye, one below).
 // Proportions come from the entity registry (body: eye w/h, portal w/flatten, spacing, portal Y), scaled
@@ -54,7 +54,7 @@ const SACC = [
 
 export class EyeBehavior {
   /** @param {{ canvas?: HTMLCanvasElement }} [opts] canvas is only used for
-   *  mouse-proximity math (getBoundingClientRect) and click coordinates —
+   *  mouse-proximity math (getBoundingClientRect) and click coordinates -
    *  purely optional plumbing, not a rendering dependency. */
   constructor(opts = {}) {
     this._canvas = opts.canvas || null;

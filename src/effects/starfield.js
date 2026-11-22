@@ -1,5 +1,5 @@
 /**
- * effects/starfield.js — nebula.effects.starfield
+ * effects/starfield.js: nebula.effects.starfield
  *
  * Seeded Canvas2D deep-field starfield: depth-layered stars, cursor-reactive
  * parallax, slow drift, and subtle constellation lines toward the cursor.
@@ -46,12 +46,12 @@ export function starfield(target, opts) {
   function _buildCanvas() {
     canvas = document.createElement('canvas');
     // width/height:100% is load-bearing: a canvas is a replaced element, so
-    // inset:0 alone does NOT stretch it — it displays at its intrinsic
+    // inset:0 alone does NOT stretch it: it displays at its intrinsic
     // (attribute) size, which is dpr-scaled. Without the explicit 100% the
     // whole drawing renders oversized whenever dpr > 1 and every drawn point
     // (constellation lines included) lands past the real cursor.
     canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
-    // Only force a positioning context when the host has none — never clobber
+    // Only force a positioning context when the host has none: never clobber
     // a stylesheet-positioned (fixed/absolute) host with inline 'relative'.
     if (getComputedStyle(target).position === 'static') target.style.position = 'relative';
     target.appendChild(canvas);
@@ -96,7 +96,7 @@ export function starfield(target, opts) {
     const py = (pointerY - 0.5);
     const driftSpeed = 0.0000045 * params.drift;
 
-    // Stars — depth parallax + gentle drift + twinkle
+    // Stars: depth parallax + gentle drift + twinkle
     for (let i = 0; i < stars.length; i++) {
       const s   = stars[i];
       const sx  = ((s.x + t * driftSpeed * s.z) % 1) * w - px * 36 * s.z;
@@ -111,7 +111,7 @@ export function starfield(target, opts) {
     }
     ctx.globalAlpha = 1;
 
-    // Constellation — lines reach toward cursor (130px radius)
+    // Constellation: lines reach toward cursor (130px radius)
     if (pointerSeen) {
       const cx = pointerX * w;
       const cy = pointerY * h;

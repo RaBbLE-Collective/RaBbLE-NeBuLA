@@ -1,11 +1,11 @@
 /**
- * element.js — <rabble-entity> custom element
+ * element.js: <rabble-entity> custom element
  *
  * Registers rabble-entity. Defaults to Canvas2dBackend; backend="alive" mounts
  * the alive entity (2D+3D, host-driven boot, moods; see backends/alive-backend.js
  * and RaBbLE-Grimoire/RaBbLE-NeBuLA/RaBbLE-NeBuLA-API.md). Opt into the
  * Three.js Layer 2 renderer with backend="threejs" (falls back silently to
- * Canvas2D when WebGL is unavailable or Three.js fails to load — mirrors
+ * Canvas2D when WebGL is unavailable or Three.js fails to load: mirrors
  * the degradation pattern in elements/floor.js and elements/graph.js).
  * Side effect: customElements.define fires on import.
  *
@@ -66,16 +66,16 @@ class RaBbLEEntityElement extends HTMLElement {
     // first (respecting internal z-order), then places the result on the page.
     // Without it, Chrome's GPU compositor promotes the glow canvas (which has CSS
     // filter:blur) to a separate layer that composites AFTER the entity canvas (z:2)
-    // despite having lower z-index — causing glow bokeh to appear through the opaque
+    // despite having lower z-index: causing glow bokeh to appear through the opaque
     // portal fill. isolation:isolate prevents the internal blend modes from bleeding
     // through to the page backdrop before the group is fully resolved.
     this.style.isolation = 'isolate';
 
-    // Three stacked canvases — composited by the browser's GPU compositor.
-    // Field (z:0) — flat particles + connections; CPU-heavy, throttle-able.
-    // Glow (z:1)  — bloom particles only; CSS filter:blur on the DOM element
+    // Three stacked canvases: composited by the browser's GPU compositor.
+    // Field (z:0): flat particles + connections; CPU-heavy, throttle-able.
+    // Glow (z:1) : bloom particles only; CSS filter:blur on the DOM element
     //               so the blur runs on the compositor thread, never JS/Skia.
-    // Entity (z:2) — eyes + portals; always draws first, never delayed by field.
+    // Entity (z:2): eyes + portals; always draws first, never delayed by field.
     const layerStyle = (z) =>
       'position:absolute;left:50%;top:50%;' +
       'transform:translate(-50%,-50%);' +
@@ -137,7 +137,7 @@ class RaBbLEEntityElement extends HTMLElement {
     this._resize();
     requestAnimationFrame(this._resize);
 
-    // NeBuLA owns particle-system performance — cap centrally so any host
+    // NeBuLA owns particle-system performance: cap centrally so any host
     // page's request lands in the "living brain" range (sparse field, fluid
     // motion) rather than the old dense-nebula range that bogged down the
     // shared GPU/CPU budget. 150 desktop ceiling; Three.js backend is the
@@ -175,7 +175,7 @@ class RaBbLEEntityElement extends HTMLElement {
           .then(() => {
             if (!this._connected) return; // disconnected while Three.js was loading
             // Entity canvas is pointer-events:none by default (Canvas2D reads
-            // mouse from window) — the 3JS backend's orbit/wheel controls
+            // mouse from window): the 3JS backend's orbit/wheel controls
             // listen on the canvas itself, so re-enable events for it.
             if (parseBool(this.getAttribute('interactive'), true)) {
               this._canvas.style.pointerEvents = 'auto';

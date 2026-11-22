@@ -1,8 +1,8 @@
 /**
- * elements/graph.js — <rabble-graph> custom element
+ * elements/graph.js: <rabble-graph> custom element
  *
  * Cosmic Grimoire knowledge graph: entity eyes + portals + force-directed graph.
- * Self-contained — no external DOM hooks required. Three.js r160 lazy-loaded from CDN.
+ * Self-contained: no external DOM hooks required. Three.js r160 lazy-loaded from CDN.
  *
  * Usage:
  *   <rabble-graph></rabble-graph>
@@ -10,12 +10,12 @@
  *   el.zoomIn(); el.zoomOut(); el.resetView();
  *
  * Events (bubbles + composed):
- *   rabble-graph-ready    — after scene is mounted
- *   rabble-graph-select   — on node selection; detail: { doc, kind, seal, col }
- *   rabble-graph-deselect — on deselection
+ *   rabble-graph-ready   : after scene is mounted
+ *   rabble-graph-select  : on node selection; detail: { doc, kind, seal, col }
+ *   rabble-graph-deselect: on deselection
  *
  * Public methods:
- *   setData(data)         — { docs[], kinds[], seals{}, memberUV{} }
+ *   setData(data)        : { docs[], kinds[], seals{}, memberUV{} }
  *   zoomIn()
  *   zoomOut()
  *   resetView()
@@ -25,12 +25,15 @@
  */
 
 import { ensureThree } from '../utils/three-loader.js';
+import { resolvePalette } from '../effects/_palette.js';
+import { REGISTRY } from '../registry/entity.generated.js';
 
 // Bilinear color field: magenta→pink / cyan→violet
-const C00 = [0xff, 0x2d, 0x78]; // magenta (#ff2d78)
-const C10 = [0xff, 0x79, 0xc6]; // pink    (#ff79c6)
-const C01 = [0x00, 0xf5, 0xff]; // cyan    (#00f5ff)
-const C11 = [0xbf, 0x5f, 0xff]; // violet  (#bf5fff)
+const PAL = resolvePalette();
+const N = (hex) => parseInt(hex.slice(1), 16);
+const RGB = (hex) => [N(hex) >> 16, (N(hex) >> 8) & 255, N(hex) & 255];
+const EYE_FILL = N(REGISTRY.base.colour.eye_fill);
+const C00 = RGB(PAL.magenta), C10 = RGB(PAL.pink), C01 = RGB(PAL.cyan), C11 = RGB(PAL.violet);
 
 const DEFAULT_MEMBER_UV = {
   'self':       [0.50, 0.50],
@@ -90,7 +93,7 @@ function buildGraph(hostEl, THREE, data, dispatch) {
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
   renderer.setSize(W,H);
-  renderer.setClearColor(0x000000,0);
+  renderer.setClearColor(N(PAL.bg),0);
   renderer.sortObjects=true;
   renderer.domElement.style.cssText='position:absolute;inset:0;';
   hostEl.appendChild(renderer.domElement);
@@ -137,38 +140,38 @@ function buildGraph(hostEl, THREE, data, dispatch) {
   }
 
   // Eye scene objects
-  const leftCorona=ellipseMesh(EYE_W+40,EYE_H+30,0x00f5ff,0.12,THREE.AdditiveBlending,24);
-  const rightCorona=ellipseMesh(EYE_W+40,EYE_H+30,0xff2d78,0.12,THREE.AdditiveBlending,24);
+  const leftCorona=ellipseMesh(EYE_W+40,EYE_H+30,N(PAL.cyan),0.12,THREE.AdditiveBlending,24);
+  const rightCorona=ellipseMesh(EYE_W+40,EYE_H+30,N(PAL.magenta),0.12,THREE.AdditiveBlending,24);
   leftCorona.position.set(-EYE_GAP,EYE_Y,0);leftCorona.renderOrder=9;
   rightCorona.position.set(EYE_GAP,EYE_Y,0);rightCorona.renderOrder=9;
   scene.add(leftCorona,rightCorona);
 
-  const leftPortalFill=ellipseMesh(PRTF_W,PRTF_H,0x010108,0.95,THREE.NormalBlending,32);
-  const rightPortalFill=ellipseMesh(PRTF_W,PRTF_H,0x010108,0.95,THREE.NormalBlending,32);
+  const leftPortalFill=ellipseMesh(PRTF_W,PRTF_H,N(PAL.bg),0.95,THREE.NormalBlending,32);
+  const rightPortalFill=ellipseMesh(PRTF_W,PRTF_H,N(PAL.bg),0.95,THREE.NormalBlending,32);
   leftPortalFill.position.set(-EYE_GAP,EYE_Y+PRT_Y,0);leftPortalFill.renderOrder=10;
   rightPortalFill.position.set(EYE_GAP,EYE_Y-PRT_Y,0);rightPortalFill.renderOrder=10;
   scene.add(leftPortalFill,rightPortalFill);
 
-  const leftEye=ellipseMesh(EYE_W,EYE_H,0xf8faff,1.0,THREE.NormalBlending);
-  const rightEye=ellipseMesh(EYE_W,EYE_H,0xf8faff,1.0,THREE.NormalBlending);
+  const leftEye=ellipseMesh(EYE_W,EYE_H,EYE_FILL,1.0,THREE.NormalBlending);
+  const rightEye=ellipseMesh(EYE_W,EYE_H,EYE_FILL,1.0,THREE.NormalBlending);
   leftEye.position.set(-EYE_GAP,EYE_Y,0);leftEye.renderOrder=11;
   rightEye.position.set(EYE_GAP,EYE_Y,0);rightEye.renderOrder=11;
   scene.add(leftEye,rightEye);
 
-  const leftInner=ellipseMesh(EYE_W+4,EYE_H+6,0x00f5ff,0.28,THREE.AdditiveBlending,24);
-  const rightInner=ellipseMesh(EYE_W+4,EYE_H+6,0xff2d78,0.28,THREE.AdditiveBlending,24);
+  const leftInner=ellipseMesh(EYE_W+4,EYE_H+6,N(PAL.cyan),0.28,THREE.AdditiveBlending,24);
+  const rightInner=ellipseMesh(EYE_W+4,EYE_H+6,N(PAL.magenta),0.28,THREE.AdditiveBlending,24);
   leftInner.position.set(-EYE_GAP,EYE_Y,0);leftInner.renderOrder=11;
   rightInner.position.set(EYE_GAP,EYE_Y,0);rightInner.renderOrder=11;
   scene.add(leftInner,rightInner);
 
-  const leftRingGlow=ellipseMesh(EYE_W+16,EYE_H+20,0x00f5ff,0.20,THREE.AdditiveBlending,32);
-  const rightRingGlow=ellipseMesh(EYE_W+16,EYE_H+20,0xff2d78,0.20,THREE.AdditiveBlending,32);
+  const leftRingGlow=ellipseMesh(EYE_W+16,EYE_H+20,N(PAL.cyan),0.20,THREE.AdditiveBlending,32);
+  const rightRingGlow=ellipseMesh(EYE_W+16,EYE_H+20,N(PAL.magenta),0.20,THREE.AdditiveBlending,32);
   leftRingGlow.position.set(-EYE_GAP,EYE_Y,0);leftRingGlow.renderOrder=11;
   rightRingGlow.position.set(EYE_GAP,EYE_Y,0);rightRingGlow.renderOrder=11;
   scene.add(leftRingGlow,rightRingGlow);
 
-  const leftRing=ellipseRingMesh(EYE_W+5,EYE_H+10,EYE_W,EYE_H,0x00f5ff,0.85);
-  const rightRing=ellipseRingMesh(EYE_W+5,EYE_H+10,EYE_W,EYE_H,0xff2d78,0.85);
+  const leftRing=ellipseRingMesh(EYE_W+5,EYE_H+10,EYE_W,EYE_H,N(PAL.cyan),0.85);
+  const rightRing=ellipseRingMesh(EYE_W+5,EYE_H+10,EYE_W,EYE_H,N(PAL.magenta),0.85);
   leftRing.position.set(-EYE_GAP,EYE_Y,0);leftRing.renderOrder=12;
   rightRing.position.set(EYE_GAP,EYE_Y,0);rightRing.renderOrder=12;
   scene.add(leftRing,rightRing);
@@ -180,17 +183,17 @@ function buildGraph(hostEl, THREE, data, dispatch) {
       ring.position.set(cx,cy,0);ring.renderOrder=rOrder;scene.add(ring);
     });
   }
-  addPortalHalos(-EYE_GAP,EYE_Y+PRT_Y,0x00f5ff,12);
-  addPortalHalos(EYE_GAP,EYE_Y-PRT_Y,0xff2d78,12);
+  addPortalHalos(-EYE_GAP,EYE_Y+PRT_Y,N(PAL.cyan),12);
+  addPortalHalos(EYE_GAP,EYE_Y-PRT_Y,N(PAL.magenta),12);
 
-  const leftPortalGlow=ringLine(PRT_RX+2,PRT_RY+1,0x00f5ff,0.60,80,THREE.AdditiveBlending);
-  const rightPortalGlow=ringLine(PRT_RX+2,PRT_RY+1,0xff2d78,0.60,80,THREE.AdditiveBlending);
+  const leftPortalGlow=ringLine(PRT_RX+2,PRT_RY+1,N(PAL.cyan),0.60,80,THREE.AdditiveBlending);
+  const rightPortalGlow=ringLine(PRT_RX+2,PRT_RY+1,N(PAL.magenta),0.60,80,THREE.AdditiveBlending);
   leftPortalGlow.position.set(-EYE_GAP,EYE_Y+PRT_Y,0);leftPortalGlow.renderOrder=12;
   rightPortalGlow.position.set(EYE_GAP,EYE_Y-PRT_Y,0);rightPortalGlow.renderOrder=12;
   scene.add(leftPortalGlow,rightPortalGlow);
 
-  const leftArc=drawInArc(PRT_RX,PRT_RY,0x00f5ff,0.85);
-  const rightArc=drawInArc(PRT_RX,PRT_RY,0xff2d78,0.85);
+  const leftArc=drawInArc(PRT_RX,PRT_RY,N(PAL.cyan),0.85);
+  const rightArc=drawInArc(PRT_RX,PRT_RY,N(PAL.magenta),0.85);
   leftArc.line.position.set(-EYE_GAP,EYE_Y+PRT_Y,0);leftArc.line.renderOrder=13;
   rightArc.line.position.set(EYE_GAP,EYE_Y-PRT_Y,0);rightArc.line.renderOrder=13;
   scene.add(leftArc.line,rightArc.line);
@@ -201,7 +204,7 @@ function buildGraph(hostEl, THREE, data, dispatch) {
   const neuralGeo=new THREE.BufferGeometry();
   neuralGeo.setAttribute('position',new THREE.BufferAttribute(neuralBuf,3));
   neuralGeo.setDrawRange(0,0);
-  const neuralMat=new THREE.LineBasicMaterial({color:0x00f5ff,transparent:true,opacity:0.18,blending:THREE.AdditiveBlending,depthTest:false,depthWrite:false});
+  const neuralMat=new THREE.LineBasicMaterial({color:N(PAL.cyan),transparent:true,opacity:0.18,blending:THREE.AdditiveBlending,depthTest:false,depthWrite:false});
   const neuralLines=new THREE.LineSegments(neuralGeo,neuralMat);
   neuralLines.renderOrder=8;scene.add(neuralLines);
 
@@ -236,12 +239,12 @@ function buildGraph(hostEl, THREE, data, dispatch) {
   const validEdges=GRAPH_EDGES.filter(e=>nodeMap[e[0]]&&nodeMap[e[1]]);
   const eBuf=new Float32Array(validEdges.length*6);
   const eGeo=new THREE.BufferGeometry();eGeo.setAttribute('position',new THREE.BufferAttribute(eBuf,3));
-  const eLines=new THREE.LineSegments(eGeo,new THREE.LineBasicMaterial({color:0x1a2a44,transparent:true,opacity:0.5}));
+  const eLines=new THREE.LineSegments(eGeo,new THREE.LineBasicMaterial({color:N(PAL.border),transparent:true,opacity:0.5}));
   eLines.renderOrder=0;scene.add(eLines);
   const hEBuf=new Float32Array(validEdges.length*6);
   const hEGeo=new THREE.BufferGeometry();hEGeo.setAttribute('position',new THREE.BufferAttribute(hEBuf,3));
   hEGeo.setDrawRange(0,0);
-  const hELines=new THREE.LineSegments(hEGeo,new THREE.LineBasicMaterial({color:0x00f5ff,transparent:true,opacity:0.85,depthTest:false}));
+  const hELines=new THREE.LineSegments(hEGeo,new THREE.LineBasicMaterial({color:N(PAL.cyan),transparent:true,opacity:0.85,depthTest:false}));
   hELines.renderOrder=7;scene.add(hELines);
 
   function updateEdges(){

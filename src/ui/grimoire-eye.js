@@ -1,10 +1,10 @@
 /**
- * grimoire-eye.js — SVG entity eye renderers for the Grimoire applet
+ * grimoire-eye.js: SVG entity eye renderers for the Grimoire applet
  *
- * createGrimoireEye()  — the "Watching Entity" header eye: blinks on a random
+ * createGrimoireEye() : the "Watching Entity" header eye: blinks on a random
  *   schedule, contracts its pupil and shifts color during a summon ritual.
  *
- * createAmbientEye()   — the ring-center ambient entity at rest: slow pupil
+ * createAmbientEye()  : the ring-center ambient entity at rest: slow pupil
  *   pulse, iris drift, no interaction.
  *
  * Both return { el, ...controls, destroy() }. Color is driven by the CSS
@@ -13,14 +13,15 @@
  */
 
 import { nextUid } from './shared.js';
+import { resolvePalette } from '../effects/_palette.js';
 
 /**
  * @param {object} [opts]
- * @param {string} [opts.color='#bf5fff']
+ * @param {string} [opts.color] defaults to the violet token
  * @returns {{ el: HTMLElement, setColor(c:string):void, setSummoning(b:boolean):void, triggerBlink():void, startBlinkLoop():()=>void, destroy():void }}
  */
 export function createGrimoireEye(opts = {}) {
-  const { color = '#bf5fff' } = opts;
+  const { color = resolvePalette().violet } = opts;
   const uid = nextUid('ge');
 
   const el = document.createElement('div');
@@ -51,15 +52,11 @@ export function createGrimoireEye(opts = {}) {
   <circle class="sc-eye-pupil" cx="20" cy="20" r="3.4"
     style="fill:var(--eye-color);filter:drop-shadow(0 0 4px var(--eye-color));transition:r 240ms"/>
   <!-- eyelid (slides in on .is-blink) -->
-  <rect class="sc-eye-lid" x="3" y="2" width="34" height="36" rx="14" fill="#0a0010"/>
+  <rect class="sc-eye-lid" x="3" y="2" width="34" height="36" rx="14" style="fill:var(--rabble-bg)"/>
 </svg>
-<div class="sc-eye-label">
-  <div class="sc-eye-name">RaBbLE</div>
-  <div class="sc-eye-state">watching</div>
-</div>`;
+`;
 
   const pupil    = el.querySelector('.sc-eye-pupil');
-  const stateEl  = el.querySelector('.sc-eye-state');
   let _blinkTimer = null;
 
   function setColor(c) {
@@ -69,7 +66,6 @@ export function createGrimoireEye(opts = {}) {
   function setSummoning(active) {
     el.classList.toggle('is-alert', active);
     if (pupil) pupil.setAttribute('r', active ? '2.2' : '3.4');
-    if (stateEl) stateEl.textContent = active ? 'witnessing' : 'watching';
   }
 
   function triggerBlink() {
@@ -112,11 +108,11 @@ export function createAmbientEye() {
 
   el.innerHTML = `
 <svg viewBox="0 0 60 60" class="sc-ambient-svg" aria-hidden="true">
-  <circle cx="30" cy="30" r="22" fill="none" stroke="#bf5fff" stroke-width="0.5" opacity="0.5"/>
-  <circle cx="30" cy="30" r="16" fill="none" stroke="#bf5fff" stroke-width="0.4"
+  <circle cx="30" cy="30" r="22" fill="none" style="stroke:var(--rabble-violet)" stroke-width="0.5" opacity="0.5"/>
+  <circle cx="30" cy="30" r="16" fill="none" style="stroke:var(--rabble-violet)" stroke-width="0.4"
     stroke-dasharray="1 2" opacity="0.6" class="sc-ambient-iris"/>
-  <circle cx="30" cy="30" r="6" fill="#bf5fff"
-    style="filter:drop-shadow(0 0 6px #bf5fff)" class="sc-ambient-pupil"/>
+  <circle cx="30" cy="30" r="6" 
+    style="fill:var(--rabble-violet);filter:drop-shadow(0 0 6px var(--rabble-violet))" class="sc-ambient-pupil"/>
 </svg>`;
 
   return {

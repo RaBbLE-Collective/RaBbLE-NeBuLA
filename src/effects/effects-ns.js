@@ -1,5 +1,5 @@
 /**
- * effects/effects-ns.js — NeBuLA.effects namespace
+ * effects/effects-ns.js: NeBuLA.effects namespace
  *
  * Re-exports the full effects API under canonical camelCase names.
  * This module is consumed via `export * as effects` in src/index.js,

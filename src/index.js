@@ -11,21 +11,21 @@ export * from './patterns/index.js';
 export * from './effects/index.js';
 export * from './backends/index.js';
 
-// ui — DOM/SVG factories. Accessible as window.NeBuLA.ui.* in the IIFE build.
+// ui: DOM/SVG factories. Accessible as window.NeBuLA.ui.* in the IIFE build.
 //   createEntityMini, createGrimoireEye, createAmbientEye, createGrimoireRing
 export * as ui from './ui/index.js';
 
-// elements — device custom elements. window.NeBuLA.elements.Deck / .Pocket (class refs; tags nebula-deck, nebula-pocket).
+// elements: device custom elements. window.NeBuLA.elements.Deck / .Pocket (class refs; tags nebula-deck, nebula-pocket).
 export * as elements from './elements/devices.js';
 
-// effects — parameterized rendering effects. Accessible as window.NeBuLA.effects.* .
+// effects: parameterized rendering effects. Accessible as window.NeBuLA.effects.* .
 //   entropy (EntropyShader class), ambientField (AmbientField class),
 //   attractor (EntropyAttractor class), AnimationFilter class,
 //   starfield(target, opts) -> handle,
 //   streaks/constellation/haze(target, opts) -> handle
 export * as effects from './effects/effects-ns.js';
 
-// NeBuLA namespace shape — these become window.NeBuLA.version etc. in the IIFE build.
+// NeBuLA namespace shape: these become window.NeBuLA.version etc. in the IIFE build.
 // _instance, particleCount, glowScale, renderDpr, activeBackend are written at
 // runtime by element.js once <rabble-entity> connects and picks a backend.
 export { version } from './version.js';

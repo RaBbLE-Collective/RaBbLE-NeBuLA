@@ -1,5 +1,5 @@
 /**
- * Three.js Backend — Layer 2 Quantum Visualization Renderer
+ * Three.js Backend: Layer 2 Quantum Visualization Renderer
  *
  * Renders the full RaBbLE entity in 3D: particle nebula, connection lines,
  * portal arcs, eyes with tracking/blinking, and boot animation.
@@ -17,8 +17,9 @@ import { bodyGeometry } from '../registry/entity-geometry.js';
 // Registry eye fill (ruling 17: pure white; the pole-coloured rim comes from the tint/corona layers).
 const EYE_FILL_HEX = parseInt(REGISTRY.base.colour.eye_fill.slice(1), 16);
 
+const num = (hex) => parseInt(hex.slice(1), 16);
 const MAX_INSTANCES = 4096;
-// S190: re-densified from the 650/220 low tuned for the old bloom-heavy pass —
+// S190: re-densified from the 650/220 low tuned for the old bloom-heavy pass -
 // with additive-only blending (no postprocessing bloom pass) more particles
 // read as depth rather than a blob, closer to the Canvas2D nebula's dense
 // bokeh feel. Verify with getPerformanceMetrics() if this needs to come back down.
@@ -27,7 +28,7 @@ const AURA_COUNT = 320;
 
 // Converts EyeBehavior's DOM-pixel-equivalent gaze offset (MAX_OFF-scaled,
 // up to ~MAX_OFF*2.5 during a jolt) into Three.js world units. Tuned so a
-// full saccade reaches roughly 70% of the portal's interior — matches the
+// full saccade reaches roughly 70% of the portal's interior: matches the
 // feel of Canvas2D's cp() clamp without duplicating its ellipse-clamp math.
 const GAZE_WORLD_SCALE = 0.01;
 
@@ -53,7 +54,7 @@ export class ThreeJsBackend extends Renderer {
     this._bootParticlePositions = null;
     this._frameT = 0; // frame-tick counter for EyeBehavior (1/frame, matches Canvas2D's this._t)
 
-    // Gaze + blink — shared "soul" with Canvas2dBackend (see eye-behavior.js).
+    // Gaze + blink: shared "soul" with Canvas2dBackend (see eye-behavior.js).
     // Also gives Three.js jolt-on-click for free, which the old ad hoc mouse-
     // lerp tracking never had.
     this._behavior = new EyeBehavior({ canvas });
@@ -61,14 +62,14 @@ export class ThreeJsBackend extends Renderer {
 
     // Scene
     this._scene = new THREE.Scene();
-    this._scene.background = new THREE.Color(0x020008);
-    this._scene.fog = new THREE.Fog(0x020008, 40, 120);
+    this._scene.background = new THREE.Color(num(palette.bg));
+    this._scene.fog = new THREE.Fog(num(palette.bg), 40, 120);
 
     // Camera
     this._camera = new THREE.PerspectiveCamera(
       65, canvas.clientWidth / canvas.clientHeight, 0.1, 1000
     );
-    // 4.6 (was 6) — brings the face to ~1/3 of frame height like the
+    // 4.6 (was 6): brings the face to ~1/3 of frame height like the
     // Canvas2D reference; the nebula fills the frame instead of floating
     // as a distant ball (WS-B parity).
     this._camera.position.set(0, 0.3, 4.6);
@@ -80,7 +81,7 @@ export class ThreeJsBackend extends Renderer {
     this._renderer.setPixelRatio(this._dpr);
     this._renderer.setSize(canvas.clientWidth, canvas.clientHeight);
 
-    // Orbit state (manual implementation — no OrbitControls dependency)
+    // Orbit state (manual implementation: no OrbitControls dependency)
     this._orbitTheta = 0;
     this._orbitPhi = Math.PI / 2;
     this._orbitRadius = 4.6;
@@ -173,9 +174,9 @@ export class ThreeJsBackend extends Renderer {
   _buildParticles() {
     const THREE = this._THREE;
 
-    // Body particles — instanced spheres
+    // Body particles: instanced spheres
     const bodyGeom = new THREE.SphereGeometry(0.5, 8, 8);
-    // Additive blending — overlapping particles add light (glowing gas) instead of
+    // Additive blending: overlapping particles add light (glowing gas) instead of
     // stacking as opaque plastic spheres. This is what makes the cloud read as a
     // nebula rather than a solid mass.
     const bodyMat = new THREE.MeshBasicMaterial({
@@ -189,13 +190,13 @@ export class ThreeJsBackend extends Renderer {
     this._bodyMesh.frustumCulled = false;
     this._bodyMesh.count = BODY_COUNT;
 
-    // Per-instance color — driven by the RaBbLE palette (no raw hex).
+    // Per-instance color: driven by the RaBbLE palette (no raw hex).
     // Core is violet, fading to electric cyan at the rim, with hot-magenta and
     // white-spark accents. This is the signature neon identity, not the old
     // muted purple→blue ramp.
-    const violet = hexToNormalizedRgb(palette.violet);   // #bf5fff
-    const cyan   = hexToNormalizedRgb(palette.cyan);      // #00f5ff
-    const magenta = hexToNormalizedRgb(palette.magenta);  // #ff2d78
+    const violet = hexToNormalizedRgb(palette.violet);
+    const cyan   = hexToNormalizedRgb(palette.cyan);
+    const magenta = hexToNormalizedRgb(palette.magenta);
     const spark  = { r: 0.86, g: 0.92, b: 1.0 };          // white-blue highlight
 
     const bodyColors = new Float32Array(BODY_COUNT * 3);
@@ -216,7 +217,7 @@ export class ThreeJsBackend extends Renderer {
 
       // Violet core → cyan rim. The ^1.4 bias keeps the core reading VIOLET
       // (additive stacking at the center otherwise washes it to white) with
-      // cyan taking over only near the rim — the Canvas2D nebula's signature.
+      // cyan taking over only near the rim: the Canvas2D nebula's signature.
       const mix = Math.pow(normDist, 1.4);
       let cr = violet.r + (cyan.r - violet.r) * mix;
       let cg = violet.g + (cyan.g - violet.g) * mix;
@@ -226,7 +227,7 @@ export class ThreeJsBackend extends Renderer {
       if (rnd < 0.08)      { cr = spark.r;   cg = spark.g;   cb = spark.b; }
       else if (rnd < 0.22) { cr = magenta.r; cg = magenta.g; cb = magenta.b; }
 
-      // Smaller than the pre-parity 0.035–0.135 range — with the camera at
+      // Smaller than the pre-parity 0.035–0.135 range: with the camera at
       // 4.6 and the higher count, big bright spheres washed the face out.
       const s = 0.028 + Math.random() * 0.075;
       const opacity = 0.7 - normDist * 0.3;
@@ -257,7 +258,7 @@ export class ThreeJsBackend extends Renderer {
     const auraColors = new Float32Array(AURA_COUNT * 3);
     this._auraData = [];
 
-    // Palette-driven aura tints — violet / cyan / magenta / white spark.
+    // Palette-driven aura tints: violet / cyan / magenta / white spark.
     const auraColorOptions = [
       [violet.r,  violet.g,  violet.b],
       [cyan.r,    cyan.g,    cyan.b],
@@ -276,7 +277,7 @@ export class ThreeJsBackend extends Renderer {
       // Keep the halo out of the camera's lap: with the camera at z 4.6, an
       // aura particle spawned near z 4 sits fractions of a unit from the lens
       // and blows up into a giant faceted blob (S190 orchestrator review).
-      // Mirror anything past z 2.0 into the back hemisphere — same density,
+      // Mirror anything past z 2.0 into the back hemisphere: same density,
       // but the space between the face (z 1.6) and the camera stays clear.
       if (z > 2.0) z = -z;
 
@@ -360,7 +361,7 @@ export class ThreeJsBackend extends Renderer {
     geom.setDrawRange(0, 0);
 
     const mat = new THREE.LineBasicMaterial({
-      color: 0x4499ff,
+      color: num(palette.cyan),
       transparent: true,
       opacity: 0.12,
       depthWrite: false,
@@ -442,14 +443,14 @@ export class ThreeJsBackend extends Renderer {
       return shape;
     };
 
-    // Portal meshes (dark ellipses behind eyes) — equal size both sides
+    // Portal meshes (dark ellipses behind eyes): equal size both sides
     const portalGeom = new THREE.ShapeGeometry(
       ellipseShape(eyeConfig.xRadius * eyeConfig.portalScale, eyeConfig.yRadius * eyeConfig.portalHeightScale)
     );
     const portalMat = new THREE.MeshBasicMaterial({
-      color: 0x010108,
+      color: num(palette.bg),
       transparent: true,
-      opacity: 1.0, // fully opaque — the socket interior must read as void (Canvas2D parity)
+      opacity: 1.0, // fully opaque: the socket interior must read as void (Canvas2D parity)
       side: THREE.DoubleSide,
       depthTest: false,
       depthWrite: false,
@@ -471,7 +472,7 @@ export class ThreeJsBackend extends Renderer {
     const cyanCol = new THREE.Color(cyanRgb.r, cyanRgb.g, cyanRgb.b);
     const magCol  = new THREE.Color(magRgb.r,  magRgb.g,  magRgb.b);
 
-    // Socket rim glow — additive elliptical annulus hugging the socket edge.
+    // Socket rim glow: additive elliptical annulus hugging the socket edge.
     // WebGL LineBasicMaterial is hard-capped at 1px, so the sweep arc alone
     // reads as a hairline; this annulus is what makes the rim glow like
     // Canvas2D's two-pass blurred portal stroke (floor.js portal treatment).
@@ -499,7 +500,7 @@ export class ThreeJsBackend extends Renderer {
     this._eyeGroup.add(this._leftPortalRim);
     this._eyeGroup.add(this._rightPortalRim);
 
-    // Additive glow-ellipse helper — ported from the Grimoire-Graph eye treatment,
+    // Additive glow-ellipse helper: ported from the Grimoire-Graph eye treatment,
     // which layers an outer corona, an inner colour tint, and a ring halo over the
     // opaque white. depthTest:false + renderOrder keeps the eyes crisp and always
     // on top of the particle nebula. userData.baseOpacity lets the boot fade scale
@@ -519,13 +520,13 @@ export class ThreeJsBackend extends Renderer {
 
     const xr = eyeConfig.xRadius, yr = eyeConfig.yRadius;
 
-    // Outer corona — large soft additive halo tinting the whole eye area.
+    // Outer corona: large soft additive halo tinting the whole eye area.
     // S190: strengthened from 0.13 to close the glow gap vs Canvas2D's
     // separate CSS-blurred glow canvas (WS-B glow/bloom parity).
     this._leftCorona  = glowEllipse(xr * 2.3, yr * 1.5, cyanCol, 0.20, 9);
     this._rightCorona = glowEllipse(xr * 2.3, yr * 1.5, magCol,  0.20, 9);
 
-    // Eye whites — opaque, on top of corona
+    // Eye whites: opaque, on top of corona
     const eyeMat = new THREE.MeshBasicMaterial({
       color: EYE_FILL_HEX, transparent: true, opacity: 1.0,
       side: THREE.DoubleSide, depthTest: false, depthWrite: false,
@@ -536,11 +537,11 @@ export class ThreeJsBackend extends Renderer {
     this._rightEye = new THREE.Mesh(eyeGeom, eyeMat.clone());
     this._leftEye.renderOrder = 11; this._rightEye.renderOrder = 11;
 
-    // Inner colour tint — additive over the white core
+    // Inner colour tint: additive over the white core
     this._leftInner  = glowEllipse(xr * 1.18, yr * 1.08, cyanCol, 0.36, 12);
     this._rightInner = glowEllipse(xr * 1.18, yr * 1.08, magCol,  0.36, 12);
 
-    // Ring halo — additive band just outside the eye edge
+    // Ring halo: additive band just outside the eye edge
     this._leftRingGlow  = glowEllipse(xr * 1.55, yr * 1.32, cyanCol, 0.28, 11);
     this._rightRingGlow = glowEllipse(xr * 1.55, yr * 1.32, magCol,  0.28, 11);
 
@@ -573,12 +574,12 @@ export class ThreeJsBackend extends Renderer {
   }
 
   // Gaze physics + blink FSM live in EyeBehavior (shared with Canvas2dBackend
-  // — "one soul, two bodies"). This just projects the behavior's abstract
+  //: "one soul, two bodies"). This just projects the behavior's abstract
   // DOM-pixel-equivalent output into Three.js world-space position/scale.
   _updateEyes() {
     const behavior = this._behavior;
 
-    // Blink: same formula as Canvas2dBackend's draw() — blinkT collapses the
+    // Blink: same formula as Canvas2dBackend's draw(): blinkT collapses the
     // orb toward a horizontal line (scaleY), eyeOpenProgress gates it during
     // the boot emergence phase (blinkMachine === 1).
     const emergeScale = behavior.blinkMachine === 1 ? behavior.eyeOpenProgress : 1.0;
@@ -626,12 +627,12 @@ export class ThreeJsBackend extends Renderer {
     // Arc rims sit exactly on the socket-ellipse edges built in _buildEyes:
     // same centers (eye pos ± portalOffsetY), same radii, same color side
     // (cyan left, magenta right). During boot they sweep-draw the rim; after
-    // boot they stay as the socket's glowing ring — mirroring Canvas2D's
+    // boot they stay as the socket's glowing ring: mirroring Canvas2D's
     // PortalSystem where the boot arc IS the resting rim at frac = 1.
     const xr = cfg.xRadius * cfg.portalScale;
     const yr = cfg.yRadius * cfg.portalHeightScale;
 
-    // Left portal arc (cyan — matches the left eye/socket)
+    // Left portal arc (cyan: matches the left eye/socket)
     this._leftPortalArc = this._createPortalArc(
       new THREE.Color(cyanRgb.r, cyanRgb.g, cyanRgb.b),
       { x: cfg.leftPos.x, y: cfg.leftPos.y + cfg.portalOffsetY, z: cfg.leftPos.z - 0.01 },
@@ -639,7 +640,7 @@ export class ThreeJsBackend extends Renderer {
     );
     this._portalGroup.add(this._leftPortalArc.line);
 
-    // Right portal arc (magenta — matches the right eye/socket)
+    // Right portal arc (magenta: matches the right eye/socket)
     this._rightPortalArc = this._createPortalArc(
       new THREE.Color(magRgb.r, magRgb.g, magRgb.b),
       { x: cfg.rightPos.x, y: cfg.rightPos.y - cfg.portalOffsetY, z: cfg.rightPos.z - 0.01 },
@@ -747,7 +748,7 @@ export class ThreeJsBackend extends Renderer {
         });
       }
 
-      // Gaze physics + blink FSM (shared EyeBehavior) — cx/cy approximate the
+      // Gaze physics + blink FSM (shared EyeBehavior): cx/cy approximate the
       // entity's on-screen center as canvas-local pixels, matching the
       // coordinate space setupMouseTracking() reads mouse events in.
       const rect = this._canvas.getBoundingClientRect();
@@ -792,7 +793,7 @@ export class ThreeJsBackend extends Renderer {
     this.setEntropy(e);
   }
 
-  // Direct jolt injection (e.g. from a chat surface reacting to a click) —
+  // Direct jolt injection (e.g. from a chat surface reacting to a click) -
   // same contract as Canvas2dBackend.injectEyeJolt: dx/dy in [-1, 1].
   injectEyeJolt(dx, dy) {
     this._behavior.injectJolt(dx, dy);
@@ -800,7 +801,7 @@ export class ThreeJsBackend extends Renderer {
 
   // ── API parity with Canvas2dBackend ─────────────────────────────────────
   // These fill in the gaps documented in the EP1 Liminal Experience Plan
-  // (WS-A item 4). Canvas2D's setEyeConfig tunes saccade/blink timing —
+  // (WS-A item 4). Canvas2D's setEyeConfig tunes saccade/blink timing -
   // that lives in EyeBehavior now, so it Just Works here too. Particle
   // config and portal visibility are Three.js-specific no-ops or partial
   // implementations, documented rather than silently missing.
@@ -814,9 +815,9 @@ export class ThreeJsBackend extends Renderer {
   // Documented no-op: the Three.js nebula's density/size are fixed at
   // construction time (instanced buffers sized to BODY_COUNT/AURA_COUNT).
   // Live re-tuning would require rebuilding the InstancedMesh; not needed
-  // for EP1 — Canvas2D is the tunable reference implementation.
+  // for EP1: Canvas2D is the tunable reference implementation.
   setParticleConfig(_cfg) {
-    // no-op — see comment above
+    // no-op: see comment above
   }
 
   setPortalVisible(visible) {
@@ -824,7 +825,7 @@ export class ThreeJsBackend extends Renderer {
     this._portalsForcedHidden = !visible;
   }
 
-  // Serializable snapshot of current tunable state — mirrors
+  // Serializable snapshot of current tunable state: mirrors
   // Canvas2dBackend.getSnapshot() shape so a shared inspector/debug panel
   // can read either backend the same way.
   getSnapshot() {

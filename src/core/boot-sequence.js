@@ -1,5 +1,5 @@
 /**
- * BootSequence — Standalone boot timeline for Canvas2D and Three.js backends
+ * BootSequence: Standalone boot timeline for Canvas2D and Three.js backends
  * Defines the complete boot animation: particle convergence, portal arcs, eye emergence
  * Duration: ~200ms (in frame ticks) at 60 FPS = ~3.3 seconds wall-clock
  */

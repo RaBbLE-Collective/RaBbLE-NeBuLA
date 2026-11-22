@@ -1,5 +1,5 @@
 /**
- * AnimationFilter — procedural per-entity animations.
+ * AnimationFilter: procedural per-entity animations.
  * Types: blink, dart, pulse, orbit, wave.
  * Each filter transforms entity position/scale based on time + entropy.
  */

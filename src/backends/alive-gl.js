@@ -1,5 +1,5 @@
 /**
- * alive-gl.js — a WebGL implementation of the Canvas2D subset the alive entity's field layers use.
+ * alive-gl.js: a WebGL implementation of the Canvas2D subset the alive entity's field layers use.
  *
  * Why: browsers that raster Canvas2D on the CPU (Firefox on Linux, even with gfx.canvas.accelerated
  * forced) ran the alive 2D scene at ~11 fps at 3840x2400 while WebGL ran 60 (S234, Radeon 890M).
@@ -127,7 +127,7 @@ export function createGLContext2D(canvas, extra) {
 
   // ---- state
   let M = [1, 0, 0, 1, 0, 0]; const stack = [];
-  const S = { globalAlpha: 1, fillStyle: '#000000', strokeStyle: '#000000', lineWidth: 1, globalCompositeOperation: 'source-over', lineCap: 'butt', lineJoin: 'miter', lineDashOffset: 0 };
+  const S = { globalAlpha: 1, fillStyle: 'rgb(0,0,0)', strokeStyle: 'rgb(0,0,0)', lineWidth: 1, globalCompositeOperation: 'source-over', lineCap: 'butt', lineJoin: 'miter', lineDashOffset: 0 };
   let path = new RecPath();
   const tx = (x, y) => [M[0] * x + M[2] * y + M[4], M[1] * x + M[3] * y + M[5]];
   const mscale = () => Math.sqrt(Math.abs(M[0] * M[3] - M[1] * M[2])) || 1;

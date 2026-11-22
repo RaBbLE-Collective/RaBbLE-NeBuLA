@@ -62,25 +62,25 @@ The palette object exports these color names (all from Grimoire):
 
 ```javascript
 // Core neons (primary identity)
-palette.magenta   // #ff2d78 — hot magenta, signature
-palette.cyan      // #00f5ff — electric cyan
-palette.violet    // #bf5fff — soft violet
-palette.pink      // #ff79c6 — outrun pink
+palette.magenta   // hot magenta, signature
+palette.cyan      // electric cyan
+palette.violet    // soft violet
+palette.pink      // outrun pink
 
 // Backgrounds (the void)
-palette.bg        // #0a0010 — deep void
-palette.surface   // #12132a — elevated surface
-palette.raised    // #1a1b2e — cards, inputs, popups
-palette.border    // #2a2840 — inactive borders
+palette.bg        // deep void
+palette.surface   // elevated surface
+palette.raised    // cards, inputs, popups
+palette.border    // inactive borders
 
 // Text (the signal)
-palette.text      // #e8e6f0 — primary readable text
-palette.muted     // #6b6880 — secondary, dimmed
+palette.text      // primary readable text
+palette.muted     // secondary, dimmed
 
 // Semantic
-palette.red       // #e05c6f — error / urgent
-palette.green     // #50fa7b — success
-palette.yellow    // #f1fa8c — warning
+palette.red       // error / urgent
+palette.green     // success
+palette.yellow    // warning
 ```
 
 ## Utility Functions
@@ -92,7 +92,7 @@ Convert hex to RGB object (0-255 range). For Canvas2D operations.
 ```javascript
 import { hexToRgb } from './palette.js';
 
-const rgb = hexToRgb('#ff2d78');
+const rgb = hexToRgb(palette.magenta);
 // → { r: 255, g: 45, b: 120 }
 
 ctx.fillStyle = `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
@@ -134,7 +134,7 @@ import { palette, FALLBACK_PALETTE } from './palette.js';
 // palette === FALLBACK_PALETTE
 // All values read from Grimoire hex constants
 
-console.log(palette.magenta); // '#ff2d78' (Grimoire default)
+console.log(palette.magenta); // the Grimoire default
 ```
 
 To debug whether CSS variables were successfully loaded:
@@ -183,7 +183,7 @@ test('hexToRgb converts magenta correctly', () => {
 
 - Palette is created once at module load
 - CSS variable reading happens once (on initialization)
-- No color conversions in hot loops — pre-compute colors in setup, reuse in draw loops
+- No color conversions in hot loops: pre-compute colors in setup, reuse in draw loops
 
 ```javascript
 // ✓ Good

@@ -1,10 +1,10 @@
 /**
- * FrameBudget — EMA-smoothed time-slice allocator with priority ordering.
+ * FrameBudget: EMA-smoothed time-slice allocator with priority ordering.
  *
  * Target: 14ms (leaves ~2.7ms browser overhead at 60fps).
  * Priority: eyes > portals > connections > particles > ambient.
  * Eyes and portals always draw. Connections are budgeted (binary skip).
- * Particles always draw — glow (shadowBlur) is degraded instead of skipping.
+ * Particles always draw: glow (shadowBlur) is degraded instead of skipping.
  *
  * All skip/allow decisions are made in beginFrame() from EMA predicted costs,
  * BEFORE any system draws. This prevents volatile per-frame remaining from
@@ -56,10 +56,10 @@ export class FrameBudget {
   }
 
   // Returns false when predicted particle cost exceeds the frame budget.
-  // Caller skips shadowBlur — particles still draw every frame (no flicker).
+  // Caller skips shadowBlur: particles still draw every frame (no flicker).
   canGlow() { return this._glowAllowed; }
 
-  // True when the field was skipped last frame — caller should also skip the
+  // True when the field was skipped last frame: caller should also skip the
   // physics update so particle sin/cos never burns the eyes' frame budget.
   shouldSkipFieldUpdate() { return (this._skips['field'] ?? 0) > 0; }
 

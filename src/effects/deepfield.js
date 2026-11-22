@@ -1,5 +1,5 @@
 /**
- * effects/deepfield.js — streaks / constellation / haze
+ * effects/deepfield.js: streaks / constellation / haze
  *
  * Real Canvas2D ports of the Chrysalis liminal deep-field effects.
  * Source: RaBbLE-Chrysalis/Chrysalis-Web/ep1/world/js/RaBbLE-liminal.js
@@ -20,12 +20,12 @@ import { resolvePalette, hexSolid, hexAlpha } from './_palette.js';
 function _mkCanvas(target, extraCss) {
   const c = document.createElement('canvas');
   // width/height:100% is load-bearing: a canvas is a replaced element, so
-  // inset:0 alone does NOT stretch it — it displays at its intrinsic
+  // inset:0 alone does NOT stretch it: it displays at its intrinsic
   // (attribute) size, which is dpr-scaled. Without the explicit 100% the
   // drawing renders oversized whenever dpr > 1 and pointer-anchored drawing
   // (constellation) lands past the real cursor.
   c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;' + (extraCss || '');
-  // Only force a positioning context when the host has none — never clobber
+  // Only force a positioning context when the host has none: never clobber
   // a stylesheet-positioned (fixed/absolute) host with inline 'relative'.
   if (getComputedStyle(target).position === 'static') target.style.position = 'relative';
   target.appendChild(c);
@@ -40,7 +40,7 @@ function _size(target) {
 }
 
 /* ═════════════════════════════════════════════════════════════════════════
-   streaks — rare passing signal transmissions (velocity + decay segments)
+   streaks: rare passing signal transmissions (velocity + decay segments)
    ═════════════════════════════════════════════════════════════════════════ */
 
 export function streaks(target, opts) {
@@ -115,7 +115,7 @@ export function streaks(target, opts) {
 }
 
 /* ═════════════════════════════════════════════════════════════════════════
-   constellation — lines reaching from cursor to nearby seeded points
+   constellation: lines reaching from cursor to nearby seeded points
    (self-contained: seeds its own point set; or accepts a shared one)
    ═════════════════════════════════════════════════════════════════════════ */
 
@@ -216,7 +216,7 @@ export function constellation(target, opts) {
 }
 
 /* ═════════════════════════════════════════════════════════════════════════
-   haze — slow-drifting radial nebula blobs on a 1/8-res offscreen canvas,
+   haze: slow-drifting radial nebula blobs on a 1/8-res offscreen canvas,
    CSS-upscaled (free blur). Repaints every Nth frame to stay cheap.
    ═════════════════════════════════════════════════════════════════════════ */
 

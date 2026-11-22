@@ -1,5 +1,5 @@
 /**
- * grimoire-ring.js — animated SVG rune ring for the Grimoire applet
+ * grimoire-ring.js: animated SVG rune ring for the Grimoire applet
  *
  * Three concentric layers spinning at different speeds/directions, 12 unicode
  * runes around the perimeter, and a swappable center slot. Color is driven by
@@ -9,13 +9,14 @@
  * Usage:
  *   const ring = createGrimoireRing();
  *   container.appendChild(ring.el);
- *   ring.setColor('#00f5ff');
+ *   ring.setColor(palette.cyan);
  *   ring.setCenter(someElement);  // swap the center content
  *   ring.setSummoning(true);      // accelerate ring + add is-summoning class
  *   ring.destroy();
  */
 
 import { nextUid } from './shared.js';
+import { resolvePalette } from '../effects/_palette.js';
 
 const RUNES = ['◈', '∿', '⌬', '※', '◇', '◆', '⌘', '◉', '✸', '⬡', '◎', '▸'];
 
@@ -31,7 +32,7 @@ function buildRuneSpans() {
 
 /**
  * @param {object} [opts]
- * @param {string} [opts.color='#bf5fff']
+ * @param {string} [opts.color] defaults to the violet token
  * @returns {{
  *   el: HTMLElement,
  *   centerEl: HTMLElement,
@@ -42,7 +43,7 @@ function buildRuneSpans() {
  * }}
  */
 export function createGrimoireRing(opts = {}) {
-  const { color = '#bf5fff' } = opts;
+  const { color = resolvePalette().violet } = opts;
   const uid = nextUid('gr');
 
   const el = document.createElement('div');

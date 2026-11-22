@@ -1,5 +1,5 @@
 /**
- * alive-backend.js — the "alive" entity renderer behind <rabble-entity backend="alive">
+ * alive-backend.js: the "alive" entity renderer behind <rabble-entity backend="alive">
  *
  * Source: Mark's hand-built entity, "RaBbLE · The Entity (alive).html" (S233 intake,
  * RaBbLE-BaBbLE/reliquary/2026-09-26-entity-harness/). Its render/animation code is kept
@@ -20,6 +20,7 @@
 import { ensureThree, hasWebGL } from '../utils/three-loader.js';
 import { installFatLines } from '../utils/three-fatlines.js';
 import { readPalette } from '../puppet/palette.js';
+import { FALLBACK } from '../effects/_palette.js';
 import { createGLContext2D } from './alive-gl.js';
 import { version as VERSION } from '../version.js';
 import { REGISTRY, resolveProfile } from '../registry/entity.generated.js';
@@ -33,35 +34,37 @@ const RB = REGISTRY.base;
 
 const STYLE_ID = 'rbl-alive-style';
 // Colors are Aether tokens only; fallbacks are the canonical Palette.md values.
+const FB = FALLBACK;
+const VC_NEUTRAL = 16777215; // multiplier that lets vertex colours pass through unchanged
 const CSS = `
-.rbl-alive{position:absolute;inset:0;overflow:hidden;background:var(--rabble-bg,#0a0010);color:var(--rabble-text,#e8e6f0);
+.rbl-alive{position:absolute;inset:0;overflow:hidden;background:var(--rabble-bg,${FB.bg});color:var(--rabble-text,${FB.text});
   -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .rbl-alive canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .rbl-alive .rbl-fx{position:absolute;inset:0;pointer-events:none}
 .rbl-alive .rbl-scan{background:repeating-linear-gradient(to bottom,rgba(0,0,0,.05) 0 1px,transparent 1px 3px)}
-.rbl-alive .rbl-vig{background:radial-gradient(ellipse at center,transparent 52%,color-mix(in srgb,var(--rabble-bg,#0a0010) 82%,transparent) 100%)}
-.rbl-alive .rbl-chroma{background:linear-gradient(to bottom,color-mix(in srgb,var(--rabble-magenta,#ff2d78) 1.5%,transparent),transparent 30%,transparent 70%,color-mix(in srgb,var(--rabble-cyan,#00f5ff) 1.5%,transparent))}
+.rbl-alive .rbl-vig{background:radial-gradient(ellipse at center,transparent 52%,color-mix(in srgb,var(--rabble-bg,${FB.bg}) 82%,transparent) 100%)}
+.rbl-alive .rbl-chroma{background:linear-gradient(to bottom,color-mix(in srgb,var(--rabble-magenta,${FB.magenta}) 1.5%,transparent),transparent 30%,transparent 70%,color-mix(in srgb,var(--rabble-cyan,${FB.cyan}) 1.5%,transparent))}
 .rbl-alive .rbl-bootui{position:absolute;pointer-events:none;display:flex;flex-direction:column;gap:10px;opacity:0;transition:opacity .9s ease}
 .rbl-alive .rbl-wordmark{font-family:var(--rabble-font-hero,"Orbitron","Exo 2",sans-serif);font-weight:900;letter-spacing:.14em;line-height:1;
-  background:linear-gradient(90deg,var(--rabble-magenta,#ff2d78),var(--rabble-violet,#bf5fff),var(--rabble-cyan,#00f5ff),var(--rabble-violet,#bf5fff),var(--rabble-magenta,#ff2d78));background-size:300% 100%;
+  background:linear-gradient(90deg,var(--rabble-magenta,${FB.magenta}),var(--rabble-violet,${FB.violet}),var(--rabble-cyan,${FB.cyan}),var(--rabble-violet,${FB.violet}),var(--rabble-magenta,${FB.magenta}));background-size:300% 100%;
   -webkit-background-clip:text;background-clip:text;color:transparent;animation:rbl-wm 4s linear infinite;
-  filter:drop-shadow(0 0 14px color-mix(in srgb,var(--rabble-magenta,#ff2d78) 35%,transparent));opacity:0;transition:opacity 1s}
+  filter:drop-shadow(0 0 14px color-mix(in srgb,var(--rabble-magenta,${FB.magenta}) 35%,transparent));opacity:0;transition:opacity 1s}
 @keyframes rbl-wm{to{background-position:300% 0}}
-.rbl-alive .rbl-tagline{font-family:var(--rabble-font-ui,"Exo 2",sans-serif);color:var(--rabble-violet,#bf5fff);letter-spacing:.22em;text-transform:uppercase;opacity:0;transition:opacity 1s}
-.rbl-alive .rbl-log{font-family:var(--rabble-font-mono,"Share Tech Mono",ui-monospace,monospace);color:var(--rabble-muted,#6b6880);position:relative;overflow:hidden;width:100%}
+.rbl-alive .rbl-tagline{font-family:var(--rabble-font-ui,"Exo 2",sans-serif);color:var(--rabble-violet,${FB.violet});letter-spacing:.22em;text-transform:uppercase;opacity:0;transition:opacity 1s}
+.rbl-alive .rbl-log{font-family:var(--rabble-font-mono,"Share Tech Mono",ui-monospace,monospace);color:var(--rabble-muted,${FB.muted});position:relative;overflow:hidden;width:100%}
 .rbl-alive .rbl-log .ln{position:absolute;left:0;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;transition:transform .35s ease,opacity .35s ease}
-.rbl-alive .rbl-log .ts{color:var(--rabble-border,#2a2840)}
-.rbl-alive .rbl-log .okb{color:var(--rabble-text,#e8e6f0)}
-.rbl-alive .rbl-log .ok{color:var(--rabble-cyan,#00f5ff);text-shadow:0 0 8px color-mix(in srgb,var(--rabble-cyan,#00f5ff) 60%,transparent)}
-.rbl-alive .rbl-log .fail{color:var(--rabble-red,#e05c6f)}
-.rbl-alive .rbl-log .sub{color:var(--rabble-violet,#bf5fff)}
-.rbl-alive .rbl-log .msg{color:var(--rabble-muted,#6b6880)}
-.rbl-alive .rbl-log .hi{color:var(--rabble-magenta,#ff2d78)}
-.rbl-alive .rbl-log .rdy{color:var(--rabble-text,#e8e6f0)}
-.rbl-alive .rbl-bar{height:3px;background:var(--rabble-border,#2a2840);border-radius:2px;overflow:hidden}
-.rbl-alive .rbl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--rabble-cyan,#00f5ff),var(--rabble-violet,#bf5fff),var(--rabble-magenta,#ff2d78));box-shadow:0 0 12px var(--rabble-magenta,#ff2d78)}
-.rbl-alive .rbl-pct{font-family:var(--rabble-font-mono,"Share Tech Mono",monospace);color:var(--rabble-muted,#6b6880);font-size:12px;letter-spacing:.1em;text-transform:uppercase}
-.rbl-alive .rbl-pct b{color:var(--rabble-cyan,#00f5ff);font-weight:400}
+.rbl-alive .rbl-log .ts{color:var(--rabble-border,${FB.border})}
+.rbl-alive .rbl-log .okb{color:var(--rabble-text,${FB.text})}
+.rbl-alive .rbl-log .ok{color:var(--rabble-cyan,${FB.cyan});text-shadow:0 0 8px color-mix(in srgb,var(--rabble-cyan,${FB.cyan}) 60%,transparent)}
+.rbl-alive .rbl-log .fail{color:var(--rabble-red,${FB.red})}
+.rbl-alive .rbl-log .sub{color:var(--rabble-violet,${FB.violet})}
+.rbl-alive .rbl-log .msg{color:var(--rabble-muted,${FB.muted})}
+.rbl-alive .rbl-log .hi{color:var(--rabble-magenta,${FB.magenta})}
+.rbl-alive .rbl-log .rdy{color:var(--rabble-text,${FB.text})}
+.rbl-alive .rbl-bar{height:3px;background:var(--rabble-border,${FB.border});border-radius:2px;overflow:hidden}
+.rbl-alive .rbl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--rabble-cyan,${FB.cyan}),var(--rabble-violet,${FB.violet}),var(--rabble-magenta,${FB.magenta}));box-shadow:0 0 12px var(--rabble-magenta,${FB.magenta})}
+.rbl-alive .rbl-pct{font-family:var(--rabble-font-mono,"Share Tech Mono",monospace);color:var(--rabble-muted,${FB.muted});font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.rbl-alive .rbl-pct b{color:var(--rabble-cyan,${FB.cyan});font-weight:400}
 `;
 function injectStyle(host) {
   if (typeof document === 'undefined') return;
@@ -914,7 +917,7 @@ function init3D(){
     const vc=color===null,blending=additive?T.AdditiveBlending:T.NormalBlending;
     if(FAT){
       const g=new T.LineSegmentsGeometry();g.setPositions(new Float32Array(max*6));if(vc)g.setColors(new Float32Array(max*6));
-      const m=new T.LineMaterial({linewidth:1,transparent:true,opacity:op,depthWrite:false,vertexColors:vc,color:vc?0xffffff:hx(color).getHex(),blending});
+      const m=new T.LineMaterial({linewidth:1,transparent:true,opacity:op,depthWrite:false,vertexColors:vc,color:vc?VC_NEUTRAL:hx(color).getHex(),blending});
       const L=add(new T.LineSegments2(g,m));L.frustumCulled=false;
       const P=g.attributes.instanceStart.data,Cd=vc?g.attributes.instanceColorStart.data:null;
       const o={m,pos:P.array,col:Cd?Cd.array:null,commit(n){g.instanceCount=n;P.needsUpdate=true;if(Cd)Cd.needsUpdate=true;},width(px){m.linewidth=px;}};
@@ -922,7 +925,7 @@ function init3D(){
     }
     const g=new T.BufferGeometry(),pa=new Float32Array(max*6);g.setAttribute("position",new T.BufferAttribute(pa,3));let ca=null;
     if(vc){ca=new Float32Array(max*6);g.setAttribute("color",new T.BufferAttribute(ca,3));}
-    const m=new T.LineBasicMaterial({transparent:true,opacity:op,depthWrite:false,vertexColors:vc,color:vc?0xffffff:hx(color),blending});
+    const m=new T.LineBasicMaterial({transparent:true,opacity:op,depthWrite:false,vertexColors:vc,color:vc?VC_NEUTRAL:hx(color),blending});
     const L=add(new T.LineSegments(g,m));L.frustumCulled=false;
     const o={m,pos:pa,col:ca,commit(n){g.setDrawRange(0,n*2);g.attributes.position.needsUpdate=true;if(ca)g.attributes.color.needsUpdate=true;},width(){}};
     fats.push(o);return o;

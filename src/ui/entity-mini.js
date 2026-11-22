@@ -1,5 +1,5 @@
 /**
- * entity-mini.js — SVG mini-entity renderer
+ * entity-mini.js: SVG mini-entity renderer
  *
  * Creates a scaled-down twin of <rabble-entity>: particle haze + twin orb-eyes
  * in opposing portal slits. Each Collective entity has its own palette so they
@@ -12,19 +12,37 @@
  */
 
 import { nextUid } from './shared.js';
+import { resolvePalette, mix } from '../effects/_palette.js';
+import { REGISTRY } from '../registry/entity.generated.js';
 
-/** Canonical entity color palettes. Left/right eye + haze + particle dots. */
-export const ENTITY_PALETTES = {
-  'e-rabble':   { left: '#ff2d78', right: '#00f5ff', haze: '#bf5fff', dots: ['#bf5fff', '#3377ee', '#ff79c6', '#ffffff'] },
-  'e-aether':   { left: '#ff79c6', right: '#ff2d78', haze: '#ff2d78', dots: ['#bf5fff', '#ff2d78', '#ff79c6', '#ffffff'] },
-  'e-nebula':   { left: '#bf5fff', right: '#00f5ff', haze: '#7744cc', dots: ['#7744cc', '#3377ee', '#aabbee', '#bf5fff'] },
-  'e-score':    { left: '#50fa7b', right: '#00f5ff', haze: '#1a4aaa', dots: ['#1a4aaa', '#00bbdd', '#50fa7b', '#00eeff'] },
-  'e-scribble': { left: '#ff79c6', right: '#bf5fff', haze: '#9944dd', dots: ['#9944dd', '#ff79c6', '#bf5fff', '#ffffff'] },
-  'e-os':       { left: '#bf5fff', right: '#00f5ff', haze: '#5533aa', dots: ['#5533aa', '#00eeff', '#aabbee', '#3377ee'] },
-};
+const EYE_FILL = REGISTRY.base.colour.eye_fill;
 
 /**
- * Deterministic dot layout — same seed produces the same particle field every
+ * Pole pair per organ, by Aether token name (magenta, cyan, violet, pink, green only).
+ * Hue, haze and dots all derive from the pair, so nothing here is a literal colour.
+ */
+const ORGAN_POLES = {
+  'e-rabble':   ['magenta', 'cyan'],
+  'e-aether':   ['pink', 'magenta'],
+  'e-nebula':   ['violet', 'cyan'],
+  'e-score':    ['green', 'cyan'],
+  'e-scribble': ['pink', 'violet'],
+  'e-os':       ['violet', 'cyan'],
+};
+
+function derive(poles, pal) {
+  const left = pal[poles[0]], right = pal[poles[1]];
+  const haze = mix(left, right, 0.5);
+  return { left, right, haze, dots: [left, right, mix(left, pal.bg, 0.5), mix(right, pal.bg, 0.5)] };
+}
+
+/** Canonical entity color palettes: left/right eye + haze + particle dots (snapshot at import). */
+export const ENTITY_PALETTES = Object.fromEntries(
+  Object.entries(ORGAN_POLES).map(([k, v]) => [k, derive(v, resolvePalette())]),
+);
+
+/**
+ * Deterministic dot layout: same seed produces the same particle field every
  * render, preventing layout thrash when the component re-mounts.
  */
 function buildDots(seed, count) {
@@ -47,17 +65,18 @@ function buildDots(seed, count) {
 }
 
 /**
- * @param {string} entityId   — e.g. 'e-aether', 'e-nebula'
+ * @param {string} entityId  : e.g. 'e-aether', 'e-nebula'
  * @param {object} [opts]
- * @param {number} [opts.size=34]          — width in px; height is size*(40/60)
- * @param {boolean} [opts.dense=false]     — 36 vs 14 particles
- * @param {boolean} [opts.holographic=false] — adds scanline overlay
- * @param {boolean} [opts.blinking=false]  — CSS blink animation on orbs
+ * @param {number} [opts.size=34]         : width in px; height is size*(40/60)
+ * @param {boolean} [opts.dense=false]    : 36 vs 14 particles
+ * @param {boolean} [opts.holographic=false]: adds scanline overlay
+ * @param {boolean} [opts.blinking=false] : CSS blink animation on orbs
  * @returns {{ el: HTMLElement, destroy: () => void }}
  */
 export function createEntityMini(entityId, opts = {}) {
   const { size = 34, dense = false, holographic = false, blinking = false } = opts;
-  const palette = ENTITY_PALETTES[entityId] || ENTITY_PALETTES['e-rabble'];
+  const pal0    = resolvePalette();
+  const palette = derive(ORGAN_POLES[entityId] || ORGAN_POLES['e-rabble'], pal0);
   const seed    = (entityId.charCodeAt(2) || 7);
   const count   = dense ? 36 : 14;
   const dots    = buildDots(seed, count);
@@ -93,9 +112,9 @@ export function createEntityMini(entityId, opts = {}) {
       <stop offset="100%" stop-color="${palette.haze}" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="${uid}-portal" cx="50%" cy="50%" r="50%">
-      <stop offset="0%"   stop-color="#010108"/>
-      <stop offset="65%"  stop-color="#05050e"/>
-      <stop offset="100%" stop-color="#010108" stop-opacity="0"/>
+      <stop offset="0%"   stop-color="${pal0.bg}"/>
+      <stop offset="65%"  stop-color="${pal0.bg}"/>
+      <stop offset="100%" stop-color="${pal0.bg}" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="${uid}-haloL" cx="50%" cy="50%" r="50%">
       <stop offset="0%"   stop-color="${palette.left}"  stop-opacity="0.30"/>
@@ -113,7 +132,7 @@ export function createEntityMini(entityId, opts = {}) {
   <!-- Particle field -->
   ${dotsSvg}
 
-  <!-- Portal slits — left below, right above (asymmetric offset) -->
+  <!-- Portal slits: left below, right above (asymmetric offset) -->
   <ellipse cx="${lx}" cy="${lPortalY}" rx="${portalRx}" ry="${portalRy}" fill="url(#${uid}-portal)"/>
   <ellipse cx="${rx}" cy="${rPortalY}" rx="${portalRx}" ry="${portalRy}" fill="url(#${uid}-portal)"/>
   <ellipse cx="${lx}" cy="${lPortalY}" rx="${portalRx}" ry="${portalRy}"
@@ -130,12 +149,12 @@ export function createEntityMini(entityId, opts = {}) {
   <!-- Eye orbs -->
   <g class="ec-orb-wrap ec-orb-wrap--left">
     <ellipse cx="${lx}" cy="${baseY}" rx="${eyeRx}" ry="${eyeRy}"
-      fill="#f8faff" stroke="${palette.left}" stroke-width="0.32"
+      fill="${EYE_FILL}" stroke="${palette.left}" stroke-width="0.32"
       style="filter:drop-shadow(0 0 1.4px ${palette.left}) drop-shadow(0 0 0.6px ${palette.left})"/>
   </g>
   <g class="ec-orb-wrap ec-orb-wrap--right">
     <ellipse cx="${rx}" cy="${baseY}" rx="${eyeRx}" ry="${eyeRy}"
-      fill="#f8faff" stroke="${palette.right}" stroke-width="0.32"
+      fill="${EYE_FILL}" stroke="${palette.right}" stroke-width="0.32"
       style="filter:drop-shadow(0 0 1.4px ${palette.right}) drop-shadow(0 0 0.6px ${palette.right})"/>
   </g>
 </svg>
