@@ -104,7 +104,7 @@ if (host) {
 // Real-device parity (S356): live `>orbit=view` JSON and the `>shot` taken with it (docked, pose rest), fixtures/device/orbit-<name>.{json,png}.
 // "mid" has no shot of its own here: the slide at the shot is unknown, so it is only checked for the best-matching slide when a png exists.
 const DEV = new URL('./fixtures/device/', import.meta.url).pathname;
-for (const name of ['home', 'value', 'applets']) {
+for (const name of ['home', 'value', 'applets', 'sound', 'sleep', 'system', 'wifi']) {
   const vp = `${DEV}orbit-${name}.json`, ip = `${DEV}orbit-${name}.png`;
   if (!existsSync(vp) || !existsSync(ip)) continue;
   const view = JSON.parse(readFileSync(vp)), png = 'data:image/png;base64,' + readFileSync(ip).toString('base64');
