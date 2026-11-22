@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeBuLA · Component gallery</title>
+<!-- Mounts one NeBuLA component per page load: gallery.html?c=<id>. Used by the 0.1.0 identity audit
+     (RaBbLE-Grimoire/RaBbLE-NeBuLA/RaBbLE-NeBuLA-Identity-Audit-0.1.0.md). Serve with dev-serve.sh, open http://localhost:8080/examples/gallery.html?c=pocket -->
+<link rel="stylesheet" href="/aether/v0.0.0.0/aether.css">
+<style>
+  html, body { margin: 0; height: 100%; background: var(--rabble-bg); color: var(--rabble-text); font-family: var(--rabble-font-ui); }
+  #stage { position: fixed; inset: 0; display: grid; place-items: center; }
+  .full { position: absolute !important; inset: 0; }
+  .row { display: flex; gap: 28px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 24px; }
+  .cell { text-align: center; font: 11px var(--rabble-font-mono); color: var(--rabble-muted); }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="/nebula/v0.0.0.0/nebula.iife.js"></script>
+<script>
+const N = window.NeBuLA, stage = document.getElementById('stage');
+const q = new URLSearchParams(location.search).get('c') || 'pocket';
+const full = (el) => { el.className = 'full'; stage.appendChild(el); return el; };
+const target = () => { const d = document.createElement('div'); d.className = 'full'; stage.appendChild(d); return d; };
+const row = (items) => { const r = document.createElement('div'); r.className = 'row'; for (const [label, el] of items) { const c = document.createElement('div'); c.className = 'cell'; c.appendChild(el); c.appendChild(document.createElement('br')); c.append(label); r.appendChild(c); } stage.appendChild(r); return r; };
+const DOCS = ['aether','nebula','score','os','pocket','world','grimoire','scribble'].map((n, i) => ({ id: n, name: n, owner: n, kind: 'doc' }));
+const MAKE = {
+  'entity-canvas': () => full(Object.assign(document.createElement('rabble-entity'), {})),
+  'entity-alive': () => { const e = document.createElement('rabble-entity'); e.setAttribute('backend', 'alive'); return full(e); },
+  'entity-threejs': () => { const e = document.createElement('rabble-entity'); e.setAttribute('backend', 'threejs'); return full(e); },
+  'floor': () => { const e = full(document.createElement('rabble-floor')); e.setData({ docs: DOCS, kinds: [{ id: 'doc', name: 'doc' }], seals: {}, memberUV: undefined }); return e; },
+  'graph': () => { const e = full(document.createElement('rabble-graph')); e.setData({ docs: DOCS, kinds: [{ id: 'doc', name: 'doc' }], seals: {} }); return e; },
+  'doors': () => { const e = full(document.createElement('rabble-doors')); e.setAttribute('count', '6'); return e; },
+  'pocket': () => { const e = document.createElement('nebula-pocket'); e.style.width = '560px'; e.style.height = '560px'; stage.appendChild(e); return e; },
+  'deck': () => { const e = document.createElement('nebula-deck'); e.style.width = 'min(1140px,96vw)'; stage.appendChild(e); const p = document.createElement('nebula-pocket'); p.setAttribute('slot', 'cradle'); e.appendChild(p); e.setAttribute('docked', ''); return e; },
+  'ui-mini': () => row(Object.keys(N.ui.ENTITY_PALETTES).map((k) => [k, N.ui.createEntityMini(k, { size: 96 }).el])),
+  'ui-eye': () => row([['createGrimoireEye', N.ui.createGrimoireEye({}).el], ['createAmbientEye', (N.ui.createAmbientEye().el || N.ui.createAmbientEye())], ['createGrimoireRing', N.ui.createGrimoireRing({}).el]]),
+  'fx-starfield': () => { const t = target(); N.effects.starfield(t, {}).start(); },
+  'fx-deepfield': () => { const t = target(); N.effects.starfield(t, {}).start(); N.effects.haze(t, {}).start(); N.effects.streaks(t, {}).start(); N.effects.constellation(t, {}).start(); },
+  'fx-ambient': () => { const a = new N.effects.ambientField({}); return a; },
+};
+const r = MAKE[q] && MAKE[q]();
+if (r && r.start) try { r.start(); } catch (_) {}
+window.__ready = true;
+</script>
+</body>
+</html>
