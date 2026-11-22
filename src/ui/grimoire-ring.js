@@ -1,10 +1,10 @@
 /**
  * grimoire-ring.js: animated SVG rune ring for the Grimoire applet
  *
- * Three concentric layers spinning at different speeds/directions, 12 unicode
- * runes around the perimeter, and a swappable center slot. Color is driven by
- * the CSS custom property --ring-color so a single setProperty() call updates
- * all SVG strokes, fills, and text shadows that reference var(--ring-color).
+ * Three concentric layers spinning at different speeds/directions, 12 neutral
+ * marks around the perimeter (rune glyphs wait for the shared kernel glyph set),
+ * and a swappable center slot. Colour is the CSS custom property --ring-color
+ * (default: the violet token); ticks use the muted token.
  *
  * Usage:
  *   const ring = createGrimoireRing();
@@ -15,18 +15,27 @@
  *   ring.destroy();
  */
 
-import { nextUid } from './shared.js';
-import { resolvePalette } from '../effects/_palette.js';
+import { nextUid, injectStyle } from './shared.js';
 
-const RUNES = ['◈', '∿', '⌬', '※', '◇', '◆', '⌘', '◉', '✸', '⬡', '◎', '▸'];
+const CSS = `
+.sc-ring{position:relative;width:240px;height:240px;--ring-color:var(--rabble-violet)}
+.sc-ring-svg{position:absolute;inset:0;width:100%;height:100%}
+.sc-ring-halo{display:none}
+.sc-ring-center{position:absolute;inset:0;display:grid;place-items:center}
+.sc-ring-rotate{transform-box:fill-box;transform-origin:center;animation:sc-ring-spin 90s linear infinite}
+.sc-ring-counter{transform-box:fill-box;transform-origin:center;animation:sc-ring-spin 140s linear infinite reverse}
+.sc-ring.is-summoning .sc-ring-rotate{animation-duration:18s}
+.sc-ring.is-summoning .sc-ring-counter{animation-duration:28s}
+@keyframes sc-ring-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.sc-ring-rotate,.sc-ring-counter{animation:none}}
+`;
 
-function buildRuneSpans() {
-  return RUNES.map((r, i) => {
-    const a = (i / RUNES.length) * 360;
-    return `<span class="sc-ring-rune"
-      style="transform:rotate(${a}deg) translateY(-118px) rotate(${-a}deg);
-             color:var(--ring-color);text-shadow:0 0 5px var(--ring-color)"
-      >${r}</span>`;
+// Twelve neutral square marks stand where the rune glyphs go. Glyphs wait for the shared 8x8 kernel set.
+function buildMarks() {
+  return Array.from({ length: 12 }, (_, i) => {
+    const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+    const x = (100 + Math.cos(a) * 76 - 1.5).toFixed(2), y = (100 + Math.sin(a) * 76 - 1.5).toFixed(2);
+    return `<rect x="${x}" y="${y}" width="3" height="3" style="fill:var(--ring-color)" opacity="${i % 3 === 0 ? 0.95 : 0.45}"/>`;
   }).join('');
 }
 
@@ -43,12 +52,13 @@ function buildRuneSpans() {
  * }}
  */
 export function createGrimoireRing(opts = {}) {
-  const { color = resolvePalette().violet } = opts;
+  const { color } = opts;
+  injectStyle('rbl-ui-ring-style', CSS);
   const uid = nextUid('gr');
 
   const el = document.createElement('div');
   el.className = 'sc-ring';
-  el.style.setProperty('--ring-color', color);
+  if (color) el.style.setProperty('--ring-color', color);
 
   // Tick marks around the outer ring
   const ticks = Array.from({ length: 24 }, (_, i) => {
@@ -60,7 +70,7 @@ export function createGrimoireRing(opts = {}) {
     const w  = i % 6 === 0 ? '0.9' : '0.3';
     const op = i % 6 === 0 ? '0.95' : '0.4';
     return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"
-      style="stroke:var(--ring-color)" stroke-width="${w}" opacity="${op}"/>`;
+      style="stroke:var(--rabble-muted)" stroke-width="${w}" opacity="${op}"/>`;
   }).join('');
 
   el.innerHTML = `
@@ -81,7 +91,7 @@ export function createGrimoireRing(opts = {}) {
   <!-- outer solid ring -->
   <circle cx="100" cy="100" r="92" fill="none"
     style="stroke:var(--ring-color);filter:drop-shadow(0 0 6px var(--ring-color))"
-    stroke-width="0.7" opacity="0.45"/>
+    stroke-width="0.9" opacity="0.8"/>
 
   <!-- counter-rotating dashed inner rings -->
   <g class="sc-ring-counter">
@@ -98,15 +108,15 @@ export function createGrimoireRing(opts = {}) {
     ${ticks}
   </g>
 
+  <!-- neutral marks -->
+  ${buildMarks()}
+
   <!-- axis crosshairs -->
   <line x1="100" y1="8"   x2="100" y2="22"  style="stroke:var(--ring-color)" stroke-width="0.6" opacity="0.7"/>
   <line x1="100" y1="178" x2="100" y2="192" style="stroke:var(--ring-color)" stroke-width="0.6" opacity="0.7"/>
   <line x1="8"   y1="100" x2="22"  y2="100" style="stroke:var(--ring-color)" stroke-width="0.6" opacity="0.7"/>
   <line x1="178" y1="100" x2="192" y2="100" style="stroke:var(--ring-color)" stroke-width="0.6" opacity="0.7"/>
 </svg>
-
-<!-- Rune perimeter -->
-<div class="sc-ring-runes">${buildRuneSpans()}</div>
 
 <!-- Center content slot (swapped by setCenter) -->
 <div class="sc-ring-center"></div>`;
@@ -115,9 +125,6 @@ export function createGrimoireRing(opts = {}) {
 
   function setColor(c) {
     el.style.setProperty('--ring-color', c);
-    // Update rune text-shadow (inline style) by re-stamping the rune spans
-    const runesWrap = el.querySelector('.sc-ring-runes');
-    if (runesWrap) runesWrap.innerHTML = buildRuneSpans();
   }
 
   function setSummoning(active) {

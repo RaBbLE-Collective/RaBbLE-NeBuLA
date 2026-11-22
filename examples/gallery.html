@@ -26,18 +26,20 @@ const q = new URLSearchParams(location.search).get('c') || 'pocket';
 const full = (el) => { el.className = 'full'; stage.appendChild(el); return el; };
 const target = () => { const d = document.createElement('div'); d.className = 'full'; stage.appendChild(d); return d; };
 const row = (items) => { const r = document.createElement('div'); r.className = 'row'; for (const [label, el] of items) { const c = document.createElement('div'); c.className = 'cell'; c.appendChild(el); c.appendChild(document.createElement('br')); c.append(label); r.appendChild(c); } stage.appendChild(r); return r; };
-const DOCS = ['aether','nebula','score','os','pocket','world','grimoire','scribble'].map((n, i) => ({ id: n, name: n, owner: n, kind: 'doc' }));
+const KINDS = [{ id: 'doc', name: 'doc' }, { id: 'spell', name: 'spell' }, { id: 'log', name: 'log' }];
+const OWNERS = ['aether','nebula','sCoRE','os','pocket','world','grimoire','self'];
+const DOCS = [5, 9, 3, 7, 2, 8, 4, 6, 3, 5, 2, 7].map((w, i) => ({ id: 'd' + i, name: OWNERS[i % 8] + (i > 7 ? '-' + i : ''), owner: OWNERS[i % 8], kind: KINDS[i % 3].id, weight: w }));
 const MAKE = {
   'entity-canvas': () => full(Object.assign(document.createElement('rabble-entity'), {})),
   'entity-alive': () => { const e = document.createElement('rabble-entity'); e.setAttribute('backend', 'alive'); return full(e); },
   'entity-threejs': () => { const e = document.createElement('rabble-entity'); e.setAttribute('backend', 'threejs'); return full(e); },
-  'floor': () => { const e = full(document.createElement('rabble-floor')); e.setData({ docs: DOCS, kinds: [{ id: 'doc', name: 'doc' }], seals: {}, memberUV: undefined }); return e; },
-  'graph': () => { const e = full(document.createElement('rabble-graph')); e.setData({ docs: DOCS, kinds: [{ id: 'doc', name: 'doc' }], seals: {} }); return e; },
+  'floor': () => { const e = full(document.createElement('rabble-floor')); e.setData({ docs: DOCS, kinds: KINDS, seals: {}, memberUV: undefined }); return e; },
+  'graph': () => { const e = full(document.createElement('rabble-graph')); e.setData({ docs: DOCS, kinds: KINDS, seals: {} }); return e; },
   'doors': () => { const e = full(document.createElement('rabble-doors')); e.setAttribute('count', '6'); return e; },
   'pocket': () => { const e = document.createElement('nebula-pocket'); e.style.width = '560px'; e.style.height = '560px'; stage.appendChild(e); return e; },
   'deck': () => { const e = document.createElement('nebula-deck'); e.style.width = 'min(1140px,96vw)'; stage.appendChild(e); const p = document.createElement('nebula-pocket'); p.setAttribute('slot', 'cradle'); e.appendChild(p); e.setAttribute('docked', ''); return e; },
   'ui-mini': () => row(Object.keys(N.ui.ENTITY_PALETTES).map((k) => [k, N.ui.createEntityMini(k, { size: 96 }).el])),
-  'ui-eye': () => row([['createGrimoireEye', N.ui.createGrimoireEye({}).el], ['createAmbientEye', (N.ui.createAmbientEye().el || N.ui.createAmbientEye())], ['createGrimoireRing', N.ui.createGrimoireRing({}).el]]),
+  'ui-eye': () => row([['createGrimoireEye left', N.ui.createGrimoireEye({}).el], ['createGrimoireEye right', N.ui.createGrimoireEye({ side: 'right' }).el], ['createAmbientEye', (N.ui.createAmbientEye().el || N.ui.createAmbientEye())], ['createGrimoireRing', N.ui.createGrimoireRing({}).el]]),
   'fx-starfield': () => { const t = target(); N.effects.starfield(t, {}).start(); },
   'fx-deepfield': () => { const t = target(); N.effects.starfield(t, {}).start(); N.effects.haze(t, {}).start(); N.effects.streaks(t, {}).start(); N.effects.constellation(t, {}).start(); },
   'fx-ambient': () => { const a = new N.effects.ambientField({}); return a; },

@@ -25,15 +25,9 @@
  */
 
 import { ensureThree } from '../utils/three-loader.js';
-import { resolvePalette } from '../effects/_palette.js';
-import { REGISTRY } from '../registry/entity.generated.js';
 
 // Bilinear color field: magenta→pink / cyan→violet
-const PAL = resolvePalette();
-const N = (hex) => parseInt(hex.slice(1), 16);
-const RGB = (hex) => [N(hex) >> 16, (N(hex) >> 8) & 255, N(hex) & 255];
-const EYE_FILL = N(REGISTRY.base.colour.eye_fill);
-const C00 = RGB(PAL.magenta), C10 = RGB(PAL.pink), C01 = RGB(PAL.cyan), C11 = RGB(PAL.violet);
+import { PAL, N, EYE_FILL, bilinearRGB, HALO_IDLE, degrees, makeNode, seededLayout, injectLabelStyle } from './_graph-shared.js';
 
 const DEFAULT_MEMBER_UV = {
   'self':       [0.50, 0.50],
@@ -70,12 +64,6 @@ const DEFAULT_GRAPH_EDGES = [
   ['s048','e-rabble'],
 ];
 
-function bilinearRGB(u, v) {
-  const r=Math.round(C00[0]*(1-u)*(1-v)+C10[0]*u*(1-v)+C01[0]*(1-u)*v+C11[0]*u*v);
-  const g=Math.round(C00[1]*(1-u)*(1-v)+C10[1]*u*(1-v)+C01[1]*(1-u)*v+C11[1]*u*v);
-  const b=Math.round(C00[2]*(1-u)*(1-v)+C10[2]*u*(1-v)+C01[2]*(1-u)*v+C11[2]*u*v);
-  return { hex:(r<<16)|(g<<8)|b, css:`rgb(${r},${g},${b})` };
-}
 
 function buildGraph(hostEl, THREE, data, dispatch) {
   const docs      = Array.isArray(data.docs)   ? data.docs   : [];
@@ -214,24 +202,23 @@ function buildGraph(hostEl, THREE, data, dispatch) {
   hostEl.appendChild(labelsEl);
 
   // Graph nodes
-  const NODE_R=10, HALO_R=20;
   const nodeMap={}, nodeList=[];
 
+  // Node size by weight (doc.weight, else its edge degree), shape by kind, seeded layout.
+  const deg = degrees(GRAPH_EDGES);
+  const weightOf = (d) => (d.weight != null ? d.weight : (deg[d.id] || 0) + 1);
+  const maxW = docs.reduce((m, d) => Math.max(m, weightOf(d)), 1);
+  const kindIds = Array.isArray(data.kinds) ? data.kinds.map((k) => k.id) : [];
+  const layoutCtx = { rnd: seededLayout(356), memberUV: MEMBER_UV, ownerColor, exclusion: EXCLUSION_R, weightOf, maxW,
+    kindIndex: (k) => Math.max(0, kindIds.indexOf(k)) };
+
+  injectLabelStyle('graph-label', 'label-visible', 'label-hover');
   docs.forEach(function(doc,i){
-    const angle=(i/docs.length)*Math.PI*2+Math.random()*0.4;
-    const spread=EXCLUSION_R+70+Math.random()*160;
-    const x=Math.cos(angle)*spread, y=Math.sin(angle)*spread;
-    const col=ownerColor(doc.owner);
-    const mesh=new THREE.Mesh(new THREE.CircleGeometry(NODE_R,20),
-      new THREE.MeshBasicMaterial({color:col.hex,transparent:true,opacity:0.92}));
-    mesh.position.set(x,y,0);mesh.renderOrder=1;scene.add(mesh);
-    const hMesh=new THREE.Mesh(new THREE.CircleGeometry(HALO_R,20),
-      new THREE.MeshBasicMaterial({color:col.hex,transparent:true,opacity:0.18,blending:THREE.AdditiveBlending,depthWrite:false}));
-    hMesh.position.set(x,y,0);hMesh.renderOrder=0;scene.add(hMesh);
+    const nd=makeNode(THREE,scene,doc,i,layoutCtx);
     const label=document.createElement('div');
     label.className='graph-label';label.textContent=doc.name;
     labelsEl.appendChild(label);
-    const node={i,x,y,vx:0,vy:0,pinned:false,mesh,hMesh,label,doc,col};
+    const node={i,x:nd.x,y:nd.y,r:nd.r,haloR:nd.haloR,vx:0,vy:0,pinned:false,mesh:nd.mesh,hMesh:nd.hMesh,label,doc,col:nd.col};
     nodeMap[doc.id]=node;nodeList.push(node);
   });
 
@@ -239,7 +226,7 @@ function buildGraph(hostEl, THREE, data, dispatch) {
   const validEdges=GRAPH_EDGES.filter(e=>nodeMap[e[0]]&&nodeMap[e[1]]);
   const eBuf=new Float32Array(validEdges.length*6);
   const eGeo=new THREE.BufferGeometry();eGeo.setAttribute('position',new THREE.BufferAttribute(eBuf,3));
-  const eLines=new THREE.LineSegments(eGeo,new THREE.LineBasicMaterial({color:N(PAL.border),transparent:true,opacity:0.5}));
+  const eLines=new THREE.LineSegments(eGeo,new THREE.LineBasicMaterial({color:N(PAL.border),transparent:true,opacity:1}));
   eLines.renderOrder=0;scene.add(eLines);
   const hEBuf=new Float32Array(validEdges.length*6);
   const hEGeo=new THREE.BufferGeometry();hEGeo.setAttribute('position',new THREE.BufferAttribute(hEBuf,3));
@@ -257,6 +244,7 @@ function buildGraph(hostEl, THREE, data, dispatch) {
   }
 
   function updateHighlightEdges(nodeId){
+    if (nodeId && nodeMap[nodeId]) hELines.material.color.setHex(nodeMap[nodeId].col.hex);
     if(!nodeId){hEGeo.setDrawRange(0,0);return;}
     let c=0;
     for(let ei=0;ei<validEdges.length;ei++){
@@ -367,10 +355,10 @@ function buildGraph(hostEl, THREE, data, dispatch) {
   }
 
   function updateLabels(){
-    const sr=NODE_R*camZoom;
+    
     for(let ni=0;ni<nodeList.length;ni++){
       const nn=nodeList[ni];const s=worldToScreen(nn.x,nn.y);
-      nn.label.style.left=s.sx+'px';nn.label.style.top=(s.sy+sr+5)+'px';
+      nn.label.style.left=s.sx+'px';nn.label.style.top=(s.sy+nn.r*camZoom+6)+'px';
     }
   }
 
@@ -383,7 +371,7 @@ function buildGraph(hostEl, THREE, data, dispatch) {
     const rect=renderer.domElement.getBoundingClientRect();
     const {x,y}=screenToWorld(clientX-rect.left,clientY-rect.top);
     let best=null,bestD=Infinity;
-    for(let ni=0;ni<nodeList.length;ni++){const nn=nodeList[ni];const d=Math.hypot(nn.x-x,nn.y-y);if(d<HALO_R&&d<bestD){bestD=d;best=nn;}}
+    for(let ni=0;ni<nodeList.length;ni++){const nn=nodeList[ni];const d=Math.hypot(nn.x-x,nn.y-y);if(d<nn.haloR&&d<bestD){bestD=d;best=nn;}}
     return best;
   }
 
@@ -402,7 +390,7 @@ function buildGraph(hostEl, THREE, data, dispatch) {
   function deselectNode(){selectedNode=null;updateHighlightEdges(null);if(dispatch)dispatch('deselect',{});}
 
   function onDoubleClick(node){
-    node.hMesh.material.opacity=0.75;setTimeout(()=>{node.hMesh.material.opacity=0.18;},320);
+    node.hMesh.material.opacity=0.75;setTimeout(()=>{node.hMesh.material.opacity=HALO_IDLE;},320);
     aimEyesAt(node.x,node.y);selectNode(node);
   }
 
@@ -421,7 +409,7 @@ function buildGraph(hostEl, THREE, data, dispatch) {
     if(isPanning){camX=panCamOrig.x-(e.clientX-panStart.x)/camZoom;camY=panCamOrig.y+(e.clientY-panStart.y)/camZoom;applyCam();return;}
     const node=pickNode(e.clientX,e.clientY);
     if(node!==hoveredNode){
-      if(hoveredNode){hoveredNode.hMesh.material.opacity=0.18;hoveredNode.label.classList.remove('label-hover');}
+      if(hoveredNode){hoveredNode.hMesh.material.opacity=HALO_IDLE;hoveredNode.label.classList.remove('label-hover');}
       hoveredNode=node;
       if(node){node.hMesh.material.opacity=0.55;node.label.classList.add('label-hover');canvas.style.cursor='grab';}
       else{canvas.style.cursor='';}
@@ -487,7 +475,7 @@ function buildGraph(hostEl, THREE, data, dispatch) {
     return ns.find(nn=>String(nn.doc.id).toLowerCase().indexOf(String(owner).toLowerCase())>=0)||ns[0];
   }
   function pulseOwner(owner){
-    ownerNodes(owner).forEach(nn=>{nn.hMesh.material.opacity=0.8;setTimeout(()=>{nn.hMesh.material.opacity=0.18;},520);});
+    ownerNodes(owner).forEach(nn=>{nn.hMesh.material.opacity=0.8;setTimeout(()=>{nn.hMesh.material.opacity=HALO_IDLE;},520);});
   }
 
   return {

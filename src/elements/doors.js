@@ -48,6 +48,9 @@ function defaultDoors(n) {
   return out;
 }
 
+import { REGISTRY } from '../registry/entity.generated.js';
+const EYE_FILL = REGISTRY.base.colour.eye_fill;
+
 class RaBbLEDoorsElement extends HTMLElement {
   static get observedAttributes() { return ['count', 'speed']; }
 
@@ -81,6 +84,7 @@ class RaBbLEDoorsElement extends HTMLElement {
     this._running = false;
     if (this._rafId) cancelAnimationFrame(this._rafId);
     this._connected = false;
+    if (this._core) { this._core.remove(); this._core = null; }
   }
 
   attributeChangedCallback(name, _old, val) {
@@ -100,6 +104,7 @@ class RaBbLEDoorsElement extends HTMLElement {
     this._visited = {};
     this._traced  = false;
 
+    if (!this._core) this._core = this._buildCore();
     const N = portals.length;
     portals.forEach((p, i) => {
       const a = document.createElement('a');
@@ -112,17 +117,23 @@ class RaBbLEDoorsElement extends HTMLElement {
         'align-items:center;gap:6px;text-decoration:none;will-change:transform,opacity;';
       const accent = 'var(' + (p.accent || '--rabble-magenta') + ')';
       a.style.setProperty('--rabble-door-accent', accent);
+      // A door is a portal slit like the entity's: flat ellipse, void fill, pole outline. No glyph, no glow at rest.
       a.innerHTML =
-        '<span class="rabble-door-orb" aria-hidden="true" style="display:flex;align-items:center;' +
-        'justify-content:center;width:46px;height:46px;border-radius:50%;font-size:20px;' +
-        'color:' + accent + ';border:1px solid ' + accent + ';' +
-        'background:color-mix(in srgb, ' + accent + ' 12%, transparent);' +
-        'box-shadow:0 0 18px color-mix(in srgb, ' + accent + ' 45%, transparent);">' +
-        (p.glyph || '') + '</span>' +
-        '<span class="rabble-door-label" style="font-size:11px;color:' + accent + ';' +
-        'white-space:nowrap;font-family:var(--rc-font-mono,monospace);">' + (p.name || '') + '</span>';
+        '<span class="rabble-door-orb" aria-hidden="true" style="display:block;width:54px;height:18px;' +
+        'border-radius:50%;box-sizing:border-box;border:1.5px solid ' + accent + ';' +
+        'background:var(--rabble-bg);transition:border-color .2s,box-shadow .2s;"></span>' +
+        '<span class="rabble-door-label" style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;' +
+        'color:var(--rabble-text);white-space:nowrap;font-family:var(--rabble-font-mono,ui-monospace,monospace);">' +
+        (p.name || '') + '</span>';
+      const orb = a.firstChild;
+      const light = (on) => {
+        // Violet marks the active door; the glow exists only while it is active.
+        orb.style.borderColor = on ? 'var(--rabble-violet)' : accent;
+        orb.style.boxShadow = on ? '0 0 14px color-mix(in srgb, var(--rabble-violet) 55%, transparent)' : 'none';
+      };
 
       const onIn = () => {
+        light(true);
         this._slowTarget = 0.08;
         this.dispatchEvent(new CustomEvent('rabble-doors-enter', {
           bubbles: true, composed: true, detail: { id: p.id, name: p.name, url: p.url },
@@ -130,6 +141,7 @@ class RaBbLEDoorsElement extends HTMLElement {
         if (!this._visited[p.id]) { this._visited[p.id] = true; this._checkTrace(N); }
       };
       const onOut = () => {
+        light(false);
         this._slowTarget = parseFloat(this.getAttribute('speed'));
         if (isNaN(this._slowTarget)) this._slowTarget = 1;
         this.dispatchEvent(new CustomEvent('rabble-doors-leave', { bubbles: true, composed: true }));
@@ -149,6 +161,22 @@ class RaBbLEDoorsElement extends HTMLElement {
         _zi: null, _op: null,
       });
     });
+  }
+
+  // The core is the entity's portal pair: cyan portal above the left eye, magenta below the right, white eyes, no pupils.
+  _buildCore() {
+    const c = document.createElement('div');
+    c.setAttribute('aria-hidden', 'true');
+    c.style.cssText = 'position:absolute;left:50%;top:50%;width:144px;height:96px;transform:translate(-50%,-50%);z-index:20;pointer-events:none;';
+    c.innerHTML =
+      '<svg viewBox="0 0 96 64" width="144" height="96">' +
+      '<ellipse cx="38" cy="14" rx="17" ry="4.5" style="fill:var(--rabble-bg);stroke:var(--rabble-cyan)" stroke-width="1.2"/>' +
+      '<ellipse cx="58" cy="50" rx="17" ry="4.5" style="fill:var(--rabble-bg);stroke:var(--rabble-magenta)" stroke-width="1.2"/>' +
+      '<ellipse cx="38" cy="32" rx="6" ry="16" fill="' + EYE_FILL + '" style="stroke:var(--rabble-cyan)" stroke-width="1.4"/>' +
+      '<ellipse cx="58" cy="32" rx="6" ry="16" fill="' + EYE_FILL + '" style="stroke:var(--rabble-magenta)" stroke-width="1.4"/>' +
+      '</svg>';
+    this.appendChild(c);
+    return c;
   }
 
   _checkTrace(N) {

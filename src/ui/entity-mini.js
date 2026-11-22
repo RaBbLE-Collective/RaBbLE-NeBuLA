@@ -30,6 +30,19 @@ const ORGAN_POLES = {
   'e-os':       ['violet', 'cyan'],
 };
 
+/**
+ * Silhouette per organ so the beings differ by form, not only hue: eye gap, eye height, portal width
+ * and a tilt of the whole pair. Portals stay on a diagonal for every one.
+ */
+const ORGAN_FORMS = {
+  'e-rabble':   { gap: 4.8, eyeRy: 3.55, portalRx: 4.0, tilt: 0 },
+  'e-aether':   { gap: 5.6, eyeRy: 2.9,  portalRx: 5.2, tilt: 0 },
+  'e-nebula':   { gap: 4.2, eyeRy: 4.2,  portalRx: 3.4, tilt: 0 },
+  'e-score':    { gap: 4.8, eyeRy: 3.55, portalRx: 4.0, tilt: -9 },
+  'e-scribble': { gap: 3.6, eyeRy: 3.2,  portalRx: 3.4, tilt: 7 },
+  'e-os':       { gap: 6.4, eyeRy: 3.0,  portalRx: 4.6, tilt: 0 },
+};
+
 function derive(poles, pal) {
   const left = pal[poles[0]], right = pal[poles[1]];
   const haze = mix(left, right, 0.5);
@@ -74,7 +87,7 @@ function buildDots(seed, count) {
  * @returns {{ el: HTMLElement, destroy: () => void }}
  */
 export function createEntityMini(entityId, opts = {}) {
-  const { size = 34, dense = false, holographic = false, blinking = false } = opts;
+  const { size = 34, dense = false, holographic = false, blinking = false, active = false } = opts;
   const pal0    = resolvePalette();
   const palette = derive(ORGAN_POLES[entityId] || ORGAN_POLES['e-rabble'], pal0);
   const seed    = (entityId.charCodeAt(2) || 7);
@@ -86,29 +99,32 @@ export function createEntityMini(entityId, opts = {}) {
 
   // Geometry mirrors Canvas2D backend proportions (scaled to 60×40 viewBox)
   const cx       = 30, baseY = 19;
-  const eyeGap   = 4.8, eyeRx = 1.95, eyeRy = 3.55;
-  const portalRx = 4.0, portalRy = 1.25, portalDY = 3.2;
+  const form     = ORGAN_FORMS[entityId] || ORGAN_FORMS['e-rabble'];
+  const eyeGap   = form.gap, eyeRx = 1.95, eyeRy = form.eyeRy;
+  const portalRx = form.portalRx, portalRy = 1.25, portalDY = 3.2;
+  const glow     = (c) => active ? `style="filter:drop-shadow(0 0 1.2px ${c})"` : '';
   const haloR    = 5.8;
   const lx = cx - eyeGap, rx = cx + eyeGap;
   const lPortalY = baseY + portalDY, rPortalY = baseY - portalDY;
 
   const dotsSvg = dots.map((d, i) => {
     const fill = palette.dots[i % palette.dots.length];
-    return `<circle cx="${d.x.toFixed(2)}" cy="${d.y.toFixed(2)}" r="${d.r.toFixed(2)}"
+    const sz = (d.r * 1.6).toFixed(2);
+    return `<rect x="${(d.x - d.r * 0.8).toFixed(2)}" y="${(d.y - d.r * 0.8).toFixed(2)}" width="${sz}" height="${sz}"
       fill="${fill}" class="ec-dot"
       style="animation-delay:-${d.delay.toFixed(2)}s;animation-duration:${d.dur.toFixed(2)}s"/>`;
   }).join('');
 
   const el = document.createElement('span');
   el.className = 'entity-creature' + (holographic ? ' is-holo' : '') + (blinking ? ' is-blink' : '');
-  el.style.cssText = `width:${w}px;height:${h}px;--ec-left:${palette.left};--ec-right:${palette.right}`;
+  el.style.cssText = `display:inline-block;width:${w}px;height:${h}px;--ec-left:${palette.left};--ec-right:${palette.right}`;
 
   el.innerHTML = `
 <svg viewBox="0 0 60 40" class="ec-svg" aria-hidden="true">
   <defs>
     <radialGradient id="${uid}-haze" cx="50%" cy="55%" r="50%">
-      <stop offset="0%"   stop-color="${palette.haze}" stop-opacity="0.50"/>
-      <stop offset="55%"  stop-color="${palette.haze}" stop-opacity="0.14"/>
+      <stop offset="0%"   stop-color="${palette.haze}" stop-opacity="0.22"/>
+      <stop offset="55%"  stop-color="${palette.haze}" stop-opacity="0.06"/>
       <stop offset="100%" stop-color="${palette.haze}" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="${uid}-portal" cx="50%" cy="50%" r="50%">
@@ -132,30 +148,31 @@ export function createEntityMini(entityId, opts = {}) {
   <!-- Particle field -->
   ${dotsSvg}
 
+  <g transform="rotate(${form.tilt} 30 ${baseY})">
   <!-- Portal slits: left below, right above (asymmetric offset) -->
   <ellipse cx="${lx}" cy="${lPortalY}" rx="${portalRx}" ry="${portalRy}" fill="url(#${uid}-portal)"/>
   <ellipse cx="${rx}" cy="${rPortalY}" rx="${portalRx}" ry="${portalRy}" fill="url(#${uid}-portal)"/>
   <ellipse cx="${lx}" cy="${lPortalY}" rx="${portalRx}" ry="${portalRy}"
-    fill="none" stroke="${palette.left}" stroke-width="0.25" opacity="0.7"
-    style="filter:drop-shadow(0 0 0.8px ${palette.left})"/>
+    fill="none" stroke="${palette.left}" stroke-width="0.4" opacity="1"
+    ${glow(palette.left)}/>
   <ellipse cx="${rx}" cy="${rPortalY}" rx="${portalRx}" ry="${portalRy}"
-    fill="none" stroke="${palette.right}" stroke-width="0.25" opacity="0.7"
-    style="filter:drop-shadow(0 0 0.8px ${palette.right})"/>
+    fill="none" stroke="${palette.right}" stroke-width="0.4" opacity="1"
+    ${glow(palette.right)}/>
 
-  <!-- Outer halos -->
-  <circle cx="${lx}" cy="${baseY}" r="${haloR}" fill="url(#${uid}-haloL)"/>
-  <circle cx="${rx}" cy="${baseY}" r="${haloR}" fill="url(#${uid}-haloR)"/>
+  ${active ? `<circle cx="${lx}" cy="${baseY}" r="${haloR}" fill="url(#${uid}-haloL)"/>
+  <circle cx="${rx}" cy="${baseY}" r="${haloR}" fill="url(#${uid}-haloR)"/>` : ''}
 
   <!-- Eye orbs -->
   <g class="ec-orb-wrap ec-orb-wrap--left">
     <ellipse cx="${lx}" cy="${baseY}" rx="${eyeRx}" ry="${eyeRy}"
       fill="${EYE_FILL}" stroke="${palette.left}" stroke-width="0.32"
-      style="filter:drop-shadow(0 0 1.4px ${palette.left}) drop-shadow(0 0 0.6px ${palette.left})"/>
+      ${glow(palette.left)}/>
   </g>
   <g class="ec-orb-wrap ec-orb-wrap--right">
     <ellipse cx="${rx}" cy="${baseY}" rx="${eyeRx}" ry="${eyeRy}"
       fill="${EYE_FILL}" stroke="${palette.right}" stroke-width="0.32"
-      style="filter:drop-shadow(0 0 1.4px ${palette.right}) drop-shadow(0 0 0.6px ${palette.right})"/>
+      ${glow(palette.right)}/>
+  </g>
   </g>
 </svg>
 ${holographic ? '<span class="ec-scanlines" aria-hidden="true"></span>' : ''}`;

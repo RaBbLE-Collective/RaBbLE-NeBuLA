@@ -19,12 +19,9 @@ const EYE_FILL_HEX = parseInt(REGISTRY.base.colour.eye_fill.slice(1), 16);
 
 const num = (hex) => parseInt(hex.slice(1), 16);
 const MAX_INSTANCES = 4096;
-// S190: re-densified from the 650/220 low tuned for the old bloom-heavy pass -
-// with additive-only blending (no postprocessing bloom pass) more particles
-// read as depth rather than a blob, closer to the Canvas2D nebula's dense
-// bokeh feel. Verify with getPerformanceMetrics() if this needs to come back down.
-const BODY_COUNT = 900;
-const AURA_COUNT = 320;
+// Capped near the Canvas2D density; entropy decides how many of these are live (calm is sparse).
+const BODY_COUNT = 240;
+const AURA_COUNT = 90;
 
 // Converts EyeBehavior's DOM-pixel-equivalent gaze offset (MAX_OFF-scaled,
 // up to ~MAX_OFF*2.5 during a jolt) into Three.js world units. Tuned so a
@@ -69,10 +66,8 @@ export class ThreeJsBackend extends Renderer {
     this._camera = new THREE.PerspectiveCamera(
       65, canvas.clientWidth / canvas.clientHeight, 0.1, 1000
     );
-    // 4.6 (was 6): brings the face to ~1/3 of frame height like the
-    // Canvas2D reference; the nebula fills the frame instead of floating
-    // as a distant ball (WS-B parity).
-    this._camera.position.set(0, 0.3, 4.6);
+    // Distance is set by _fitCamera() so the face matches the Canvas2D size.
+    this._camera.position.set(0, 0.3, 12);
 
     // Renderer
     this._renderer = new THREE.WebGLRenderer({
@@ -84,7 +79,8 @@ export class ThreeJsBackend extends Renderer {
     // Orbit state (manual implementation: no OrbitControls dependency)
     this._orbitTheta = 0;
     this._orbitPhi = Math.PI / 2;
-    this._orbitRadius = 4.6;
+    this._orbitRadius = 12;
+    this._userZoomed = false;
     this._orbitTarget = new THREE.Vector3(0, 0.3, 0);
     this._isDragging = false;
     this._lastPointerX = 0;
@@ -115,6 +111,8 @@ export class ThreeJsBackend extends Renderer {
 
     this._onWindowResize = () => this.resize();
     window.addEventListener('resize', this._onWindowResize);
+    this._rectW = canvas.clientWidth; this._rectH = canvas.clientHeight;
+    this._fitCamera();
     this._startLoop();
   }
 
@@ -148,7 +146,8 @@ export class ThreeJsBackend extends Renderer {
 
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
-      this._orbitRadius = Math.max(3, Math.min(20, this._orbitRadius + e.deltaY * 0.005));
+      this._userZoomed = true;
+      this._orbitRadius = Math.max(3, Math.min(40, this._orbitRadius + e.deltaY * 0.02));
     }, { passive: false });
   }
 
@@ -175,13 +174,14 @@ export class ThreeJsBackend extends Renderer {
     const THREE = this._THREE;
 
     // Body particles: instanced spheres
-    const bodyGeom = new THREE.SphereGeometry(0.5, 8, 8);
+    const bodyGeom = new THREE.PlaneGeometry(1, 1);
     // Additive blending: overlapping particles add light (glowing gas) instead of
     // stacking as opaque plastic spheres. This is what makes the cloud read as a
     // nebula rather than a solid mass.
     const bodyMat = new THREE.MeshBasicMaterial({
       transparent: true,
-      opacity: 0.46,
+      side: THREE.DoubleSide,
+      opacity: 0.7,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -191,13 +191,11 @@ export class ThreeJsBackend extends Renderer {
     this._bodyMesh.count = BODY_COUNT;
 
     // Per-instance color: driven by the RaBbLE palette (no raw hex).
-    // Core is violet, fading to electric cyan at the rim, with hot-magenta and
-    // white-spark accents. This is the signature neon identity, not the old
-    // muted purple→blue ramp.
+    // Core is violet, fading to electric cyan at the rim, with magenta and pink accents.
     const violet = hexToNormalizedRgb(palette.violet);
     const cyan   = hexToNormalizedRgb(palette.cyan);
     const magenta = hexToNormalizedRgb(palette.magenta);
-    const spark  = { r: 0.86, g: 0.92, b: 1.0 };          // white-blue highlight
+    const pink   = hexToNormalizedRgb(palette.pink);
 
     const bodyColors = new Float32Array(BODY_COUNT * 3);
     this._bodyData = [];
@@ -224,12 +222,12 @@ export class ThreeJsBackend extends Renderer {
       let cb = violet.b + (cyan.b - violet.b) * mix;
 
       const rnd = Math.random();
-      if (rnd < 0.08)      { cr = spark.r;   cg = spark.g;   cb = spark.b; }
+      if (rnd < 0.08)      { cr = pink.r;    cg = pink.g;    cb = pink.b; }
       else if (rnd < 0.22) { cr = magenta.r; cg = magenta.g; cb = magenta.b; }
 
       // Smaller than the pre-parity 0.035–0.135 range: with the camera at
       // 4.6 and the higher count, big bright spheres washed the face out.
-      const s = 0.028 + Math.random() * 0.075;
+      const s = 0.03 + Math.random() * 0.05;
       const opacity = 0.7 - normDist * 0.3;
 
       bodyColors[i * 3] = cr;
@@ -243,10 +241,11 @@ export class ThreeJsBackend extends Renderer {
     this._entityGroup.add(this._bodyMesh);
 
     // Aura particles
-    const auraGeom = new THREE.SphereGeometry(0.5, 6, 6);
+    const auraGeom = new THREE.PlaneGeometry(1, 1);
     const auraMat = new THREE.MeshBasicMaterial({
       transparent: true,
-      opacity: 0.35,
+      side: THREE.DoubleSide,
+      opacity: 0.5,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -258,12 +257,12 @@ export class ThreeJsBackend extends Renderer {
     const auraColors = new Float32Array(AURA_COUNT * 3);
     this._auraData = [];
 
-    // Palette-driven aura tints: violet / cyan / magenta / white spark.
+    // Aura tints: the four neons, nothing white or grey.
     const auraColorOptions = [
       [violet.r,  violet.g,  violet.b],
       [cyan.r,    cyan.g,    cyan.b],
       [magenta.r, magenta.g, magenta.b],
-      [0.86,      0.92,      1.0],
+      [pink.r,    pink.g,    pink.b],
     ];
 
     for (let i = 0; i < AURA_COUNT; i++) {
@@ -281,7 +280,7 @@ export class ThreeJsBackend extends Renderer {
       // but the space between the face (z 1.6) and the camera stays clear.
       if (z > 2.0) z = -z;
 
-      const s = 0.025 + Math.random() * 0.07;
+      const s = 0.03 + Math.random() * 0.05;
       const opacity = 0.2 + Math.random() * 0.4;
       const color = auraColorOptions[Math.floor(Math.random() * auraColorOptions.length)];
 
@@ -302,8 +301,12 @@ export class ThreeJsBackend extends Renderer {
     const THREE = this._THREE;
     const matrix = new THREE.Matrix4();
     const t = this._time;
+    const q = this._camera.quaternion, pos = this._tmpPos || (this._tmpPos = new THREE.Vector3()), sc = this._tmpScale || (this._tmpScale = new THREE.Vector3());
+    const live = (n) => Math.ceil(n * (0.45 + 0.55 * this._entropy));
+    this._bodyMesh.count = live(BODY_COUNT);
+    this._auraMesh.count = live(AURA_COUNT);
 
-    for (let i = 0; i < BODY_COUNT; i++) {
+    for (let i = 0; i < this._bodyMesh.count; i++) {
       const d = this._bodyData[i];
       const entropyMul = 1 + this._entropy * 0.5;
       const drift = 0.15 * entropyMul;
@@ -320,13 +323,12 @@ export class ThreeJsBackend extends Renderer {
       }
 
       const s = d.s;
-      matrix.makeScale(s, s, s);
-      matrix.setPosition(px, py, pz);
+      matrix.compose(pos.set(px, py, pz), q, sc.set(s, s, s));
       this._bodyMesh.setMatrixAt(i, matrix);
     }
     this._bodyMesh.instanceMatrix.needsUpdate = true;
 
-    for (let i = 0; i < AURA_COUNT; i++) {
+    for (let i = 0; i < this._auraMesh.count; i++) {
       const d = this._auraData[i];
       const entropyMul = 1 + this._entropy * 0.8;
       const drift = 0.3 * entropyMul;
@@ -343,8 +345,7 @@ export class ThreeJsBackend extends Renderer {
       }
 
       const s = d.s;
-      matrix.makeScale(s, s, s);
-      matrix.setPosition(px, py, pz);
+      matrix.compose(pos.set(px, py, pz), q, sc.set(s, s, s));
       this._auraMesh.setMatrixAt(i, matrix);
     }
     this._auraMesh.instanceMatrix.needsUpdate = true;
@@ -751,8 +752,7 @@ export class ThreeJsBackend extends Renderer {
       // Gaze physics + blink FSM (shared EyeBehavior): cx/cy approximate the
       // entity's on-screen center as canvas-local pixels, matching the
       // coordinate space setupMouseTracking() reads mouse events in.
-      const rect = this._canvas.getBoundingClientRect();
-      this._behavior.update(this._frameT, { inBoot: this._inBoot, bootSeq: this._bootSeq }, rect.width / 2, rect.height / 2);
+      this._behavior.update(this._frameT, { inBoot: this._inBoot, bootSeq: this._bootSeq }, this._rectW / 2, this._rectH / 2);
 
       // Update systems
       this._updateCamera();
@@ -848,6 +848,22 @@ export class ThreeJsBackend extends Renderer {
     this._camera.aspect = w / h;
     this._camera.updateProjectionMatrix();
     this._renderer.setSize(w, h);
+    this._rectW = w; this._rectH = h;   // cached: the frame loop never reads layout
+    this._fitCamera();
+  }
+
+  // The host draws this canvas overscanned (2.35x) so 2D particles can bleed past the host box.
+  // Back the camera off by the same factor so the face is about 15 percent of the HOST height,
+  // the size of the Canvas2D entity, instead of filling the oversized canvas.
+  _fitCamera() {
+    if (this._userZoomed) return;
+    const host = this._canvas.parentElement;
+    const hostH = host && host.clientHeight;
+    const over = hostH ? Math.max(1, this._canvas.clientHeight / hostH) : 2.35;
+    const faceH = this._eyeConfig ? this._eyeConfig.yRadius * 2 : 1.1;
+    const fov = this._camera.fov * Math.PI / 180;
+    const dFace = faceH / ((0.15 / over) * 2 * Math.tan(fov / 2));
+    this._orbitRadius = 1.6 + dFace;
   }
 
   pause() {
