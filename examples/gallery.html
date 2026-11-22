@@ -17,8 +17,10 @@
 </head>
 <body>
 <div id="stage"></div>
+<p id="need" style="display:none;font:14px monospace;padding:24px;color:#e8e6f0;background:#0a0010;margin:0;min-height:100vh">Needs the dev server: run <b>bash RaBbLE-Grimoire/spells/dev-serve.sh</b>, then open <b>http://localhost:8080/examples/gallery.html?c=pocket</b>. Opened as a file, the Aether and NeBuLA bundles cannot load.</p>
 <script src="/nebula/v0.0.0.0/nebula.iife.js"></script>
 <script>
+if (!window.NeBuLA) { document.getElementById('need').style.display = 'block'; throw new Error('NeBuLA bundle not loaded'); }
 const N = window.NeBuLA, stage = document.getElementById('stage');
 const q = new URLSearchParams(location.search).get('c') || 'pocket';
 const full = (el) => { el.className = 'full'; stage.appendChild(el); return el; };
