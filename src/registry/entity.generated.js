@@ -2,7 +2,7 @@
 // Source:   RaBbLE-Grimoire/registry/entity/rabble.entity.json
 // Registry: v0.1.0 (rabble-entity-registry/1)
 // Palette:  RaBbLE-Grimoire/RaBbLE-Agent/RaBbLE-Palette.md (colour names resolved to hex; "pole" stays symbolic)
-// Content hash (sha256, registry + resolved palette): 1bb9eb5554dcf819
+// Content hash (sha256, registry + resolved palette): b5682304ff9d970a
 // Regenerate: RaBbLE-Grimoire/registry/entity/.venv/bin/python RaBbLE-Grimoire/registry/entity/gen/js.py
 // Edit the registry (or the Palette), then regenerate. Never hand-edit this file.
 
@@ -36,7 +36,7 @@ export const PALETTE = deepFreeze({
   "muted": "#6b6880",
   "pink": "#ff79c6",
   "raised": "#1a1b2e",
-  "red": "#ff2d4d",
+  "red": "#ff2d6a",
   "surface": "#12132a",
   "text": "#e8e6f0",
   "violet": "#bf5fff",
