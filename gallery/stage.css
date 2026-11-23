@@ -39,6 +39,14 @@ html, body { height: 100%; }
 .g-e-panel { border-color: color-mix(in srgb, var(--ec) calc(var(--e) * 80%), var(--rabble-border)); }
 .g-e-word { color: var(--ec); }
 
+.g-family { display: grid; grid-template-columns: 340px 320px; gap: 24px; align-items: center; margin-bottom: 6px; }
+.g-print { width: min(620px, 90vw); background: var(--rabble-text); }
+.g-print[data-paper="void"] { background: var(--rabble-bg); }
+.g-print svg { display: block; width: 100%; }
+#pc { fill: var(--rabble-cyan); } #pm { fill: var(--rabble-magenta); }
+#pc, #pm { mix-blend-mode: multiply; }
+.g-print[data-paper="void"] :is(#pc, #pm) { mix-blend-mode: screen; }
+
 /* Screens: entity off-axis, controls on the other side */
 .g-console { position: absolute; inset: 0; display: grid; grid: auto 1fr / minmax(0, 1fr) 340px; }
 .g-console > .rabble-statusbar { grid-column: 1 / -1; position: static; }

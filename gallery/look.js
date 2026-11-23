@@ -6,6 +6,7 @@
  * a colour role points at a palette token, because RaBbLE-Palette.md is locked.
  */
 import EFFECTS from './effects.js';
+import { REDS, polarityCSS } from './trial.js';
 
 const KEY = 'rabble.gallery.look', SAVED = 'rabble.gallery.saved', STYLE_ID = 'rabble-look';
 
@@ -100,7 +101,7 @@ const NAME = /^--(rabble|aether)-[a-z0-9-]+$/, VALUE = /^(-?[\d.]+(px|em|ms|%)?|
 export function cleanLook(o) {
   const tokens = {};
   for (const [k, v] of Object.entries(o?.tokens || {})) if (NAME.test(k) && typeof v === 'string' && VALUE.test(v)) tokens[k] = v;
-  return { theme: o?.theme === 'muted' ? 'muted' : '', tokens };
+  return { theme: ['muted', 'polarity'].includes(o?.theme) ? o.theme : '', tokens, ...(REDS.includes(o?.red) && { red: o.red }) };
 }
 
 export const loadLook = () => cleanLook(read(KEY, {}));
@@ -120,9 +121,9 @@ export function applyLook(doc, look) {
   let st = doc.getElementById(STYLE_ID);
   if (!st) { st = doc.createElement('style'); st.id = STYLE_ID; doc.head.appendChild(st); }
   // doubled :root outranks the theme scopes and whatever sheet the page loads later
-  st.textContent = toCSS(look, ':root:root');
+  st.textContent = (look.theme === 'polarity' ? polarityCSS(look.red || REDS[1]) : '') + toCSS(look, ':root:root');
   const root = doc.documentElement;
-  if (look.theme) root.dataset.aether = look.theme;
+  if (look.theme === 'muted') root.dataset.aether = 'muted';
   else if (root.dataset.aether === 'muted') delete root.dataset.aether;
 }
 

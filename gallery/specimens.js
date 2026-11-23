@@ -165,7 +165,7 @@ const NEBULA = [
     const crew = Object.fromEntries(N.ui.CREW.map((c) => [c.name, c]));
     return { knobs: [dial('elevation', 'angle', 45, -90, 90, 1, (v) => b.setElevation(v)),
       pick('move', 'move', ['rest', 'swap', 'turn'], (v) => v !== 'rest' && b[v]()),
-      pick('crew', 'colours', Object.keys(crew), (v) => b.setPoles(crew[v].pole, crew[v].base))] };
+      pick('crew', 'colours', Object.keys(crew), (v) => b.setPoles(...crew[v].face))] };
   } },
   { id: 'entity-nimbus', title: 'Entity: nimbus', code: '<rabble-entity backend="nimbus" elevation="0"></rabble-entity>', full: true, mount: (s) => ({ knobs: nimbusKnobs(nimbus(s)) }) },
   { id: 'entity-canvas', title: 'Entity: canvas2d', code: '<rabble-entity></rabble-entity>', full: true, mount: (s) => ({ knobs: pairKnobs(fullEl(s, 'rabble-entity')) }) },
@@ -184,13 +184,33 @@ const NEBULA = [
   } },
   { id: 'crew', title: 'Crew', code: "NeBuLA.ui.createEntityMini('quibble', { size: 48 }).el", mount: (s, N) => {
     let angle = 0, live = false, minis = [];
+    const FAM = { lead: 'RaBbLE: cyan and magenta ink', knowing: 'Paper and black: GoBbLE spills into every ink, the Archivist keeps none', critic: 'Magenta and yellow make orange', making: 'Yellow and cyan make green', entropy: 'Magenta and cyan make violet' };
     const draw = () => {
-      minis.forEach((m) => m.destroy()); s.replaceChildren();
-      minis = N.ui.CREW.map((c) => N.ui.createEntityMini(c.slug, { size: 140, active: live, elevation: angle }));
-      items(s, minis.map((m) => [`${m.member.name}: ${m.member.organ}`, m.el]));
+      minis.forEach((m) => m.destroy()); s.replaceChildren(); minis = [];
+      for (const [pair, why] of Object.entries(FAM)) {
+        const row = document.createElement('div'); row.className = 'g-family';
+        const h = document.createElement('div'); h.className = 'rabble-card-body'; h.textContent = why;
+        const line = document.createElement('div'); line.className = 'g-items';
+        for (const c of N.ui.CREW.filter((x) => x.pair === pair)) {
+          const m = N.ui.createEntityMini(c.slug, { size: 120, active: live, elevation: angle }), it = document.createElement('div'), l = document.createElement('span');
+          it.className = 'g-item'; l.className = 'g-lab'; l.textContent = c.name; it.append(m.el, l); line.append(it); minis.push(m);
+        }
+        row.append(line, h); s.append(row);
+      }
     };
     draw();
-    return { knobs: [pick('active', 'active', ['no', 'yes'], (v) => { live = v === 'yes'; draw(); }), dial('elevation', 'angle', 0, -90, 90, 1, (v) => { angle = v; draw(); })] };
+    const move = (k) => { if (!live) { live = true; draw(); } setTimeout(() => minis.forEach((m) => m[k]()), 60); };
+    return { knobs: [pick('active', 'awake', ['no', 'yes'], (v) => { live = v === 'yes'; draw(); }),
+      pick('flip', 'flip', ['rest', 'swap', 'turn'], (v) => v !== 'rest' && move(v)),
+      dial('elevation', 'angle', 0, -90, 90, 1, (v) => { angle = v; draw(); })] };
+  } },
+  { id: 'print', title: 'RaBbLE in print', tier: 'progress', mount: (s) => {
+    // two plates on paper, overprinting as ink does (multiply). The plates can slip, as a cheap press or 3D glasses do.
+    s.innerHTML = `<div class="g-print"><svg viewBox="-260 -190 520 380" role="img" aria-label="RaBbLE printed in two inks"><g id="pc"><ellipse cx="-92" cy="-136" rx="117" ry="35"/><ellipse cx="-92" cy="0" rx="44" ry="136"/></g><g id="pm"><ellipse cx="92" cy="136" rx="117" ry="35"/><ellipse cx="92" cy="0" rx="44" ry="136"/></g></svg></div><p class="g-lab">cyan plate and magenta plate on paper. Where they overlap the inks make deep blue. Slide slip to misregister the plates like 3D glasses</p>`;
+    const c = s.querySelector('#pc'), m = s.querySelector('#pm');
+    const set = (v) => { c.setAttribute('transform', `translate(${v},0)`); m.setAttribute('transform', `translate(${-v},0)`); };
+    set(0);
+    return { knobs: [dial('slip', 'slip', 0, -20, 92, 1, set), pick('paper', 'paper', ['white', 'void'], (v) => { s.querySelector('.g-print').dataset.paper = v; })] };
   } },
   { id: 'ui-eye', title: 'Eyes', code: 'NeBuLA.ui.createGrimoireEye({ size: 80 }).el', mount: (s, N) => {
     const l = N.ui.createGrimoireEye({}), r = N.ui.createGrimoireEye({ side: 'right' }), a = N.ui.createAmbientEye();
