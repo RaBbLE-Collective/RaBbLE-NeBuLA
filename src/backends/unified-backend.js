@@ -27,11 +27,11 @@ export function createUnified(host, opts = {}) {
   const pocket = pname.startsWith('pocket');
   const imu = opts.imu || (pocket ? 'dock' : 'live');
   const base = createNimbus(host, {
-    autoboot: pocket ? opts.boot !== true : opts.autoboot, autonomous: !pocket && opts.autonomous !== false, interactive: !pocket && opts.interactive !== false,
+    autoboot: pocket ? opts.boot === true : opts.autoboot, autonomous: !pocket && opts.autonomous !== false, interactive: !pocket && opts.interactive !== false,
     trackWindow: !pocket && opts.trackWindow !== false, holdToListen: false, skippable: true, renderer: 'webgl',
     preserveDrawingBuffer: true, ...opts, profile: pname, imu,
   });
-  if (pocket && opts.boot !== true) base.skip(); // a mirror shows the entity at once (opts.boot: true plays the registry boot)
+  if (pocket && opts.boot !== true) base.wake(); // a mirror shows the entity at once (opts.boot: true plays the registry boot)
   const fixed = resolveProfile(pname).camera.fixed_elevation_deg;
   let prev = { swap: false, turn: false }, clockT = null;
   const rect = () => host.getBoundingClientRect();

@@ -785,6 +785,13 @@ function finishBoot(){
   if(opts.dimension==="3d")setMode("3d");
   if(bootResolve){const r=bootResolve;bootResolve=null;r();}
 }
+// no boot at all: awake, centred and full size on the first frame (a mirror of a device that is already running)
+function wakeNow(){
+  if(boot.done)return;
+  boot.dormant=false;boot.t=BOOT.idle;boot.pf=boot.lf=boot.sf=1;boot.readyFired=true;eye.burstDone=true;logShown=RENDER_LOG.length;
+  for(const n of nodes)n.pop=1;
+  finishBoot();
+}
 // tap during boot: jump the visuals forward, but never past the hold while steps are pending
 function skipBoot(){
   if(!boot.on)return;
@@ -1124,7 +1131,7 @@ function stepInner(dt,raw){
     else{const floor=1;if(dprCap>floor+.01){dprCap=Math.max(floor,Math.min(dprCap,window.devicePixelRatio||1)-.5);resize();}}}}else slowT=0;}
   stepStyle(dt);wellStep();ltime+=dt*sty.tempo;travel+=dt*420*(1+energy*.8)*(boot.done?1:seg(boot.t,.5,3));orbitAng+=dt*(sty.orbit+energy*1.5);
   energy=Math.max(sty.energy,energy-dt*.45);
-  bootStep(dt);bootUI();if(boot.done){const k=1-Math.pow(.05,dt);cam.ox+=(camT.ox-cam.ox)*k;cam.oy+=(camT.oy-cam.oy)*k;if(mode==="2d")E.s+=(finalS()-E.s)*k;}autoTick();updateEyes(dt);stepSprings(dt);heartbeat(dt);events(dt);
+  bootStep(dt);bootUI();if(boot.done){const k=1-Math.pow(.05,dt);cam.ox+=(camT.ox-cam.ox)*k;cam.oy+=(camT.oy-cam.oy)*k;if(mode==="2d")E.s=FRAMED?finalS():E.s+(finalS()-E.s)*k;}autoTick();updateEyes(dt);stepSprings(dt);heartbeat(dt);events(dt);
   if(mode==="3d"&&T3.ready){
     E.x=800;E.y=450;E.s=1;E.w=1;
     drawMesh(dt,false);drawSphere(dt,false);drawLens(dt,false);drawPulses(dt,false);drawFx(dt,false);
@@ -1233,6 +1240,8 @@ const api = {
   failStep(id, reason) { return settleStep(id, false, reason); },
   /** Fast-forward the visuals (never past a pending hold). */
   skip() { skipBoot(); },
+  /** Awake on the first frame: no boot, no slide, no zoom. */
+  wake() { wakeNow(); },
   setState,
   setMood(name, o = {}) { const hold = o.hold != null ? o.hold : name === 'insight' ? null : Infinity; if (name === 'idle' && o.hold == null) { enterMood('idle'); return; } enterMood(name, hold); },
   setEmotion(name, o = {}) { setEmotion(name, o.hold != null ? o.hold : 8); },
