@@ -31,16 +31,26 @@ for (const s of SPECIMENS.filter((x) => !x.src)) {
 
 const p = await page();
 await p.goto(`${BASE}/gallery/#buttons`);
-const frame = () => p.frames().find((f) => f !== p.mainFrame());
+const frame = () => p.frames().find((f) => f !== p.mainFrame() && f.name() !== 'before' && !/about:blank|[?&]plain/.test(f.url()) ) || p.frames()[1];
 const ready = async () => { await p.waitForTimeout(300); await frame().waitForFunction('window.__ready || !location.pathname.startsWith("/gallery")'); await p.waitForTimeout(200); };
 const tok = (n) => frame().evaluate((k) => getComputedStyle(document.documentElement).getPropertyValue(k).trim(), n);
 const slide = (name, v) => p.evaluate(([n, x]) => { const i = document.querySelector(`.gal-ctl[title^="${n}:"] input`); i.value = x; i.dispatchEvent(new Event('input')); }, [name, v]);
 await ready();
-check('panel lists the tokens it found', (await p.locator('#controls .gal-ctl').count()) > 30, String(await p.locator('#controls .gal-ctl').count()));
+check('panel lists the measured controls', (await p.locator('#controls .gal-ctl').count()) >= 20, String(await p.locator('#controls .gal-ctl').count()));
 const radius = () => frame().evaluate(() => getComputedStyle(document.querySelector('.rabble-btn')).borderTopLeftRadius);
 const r0 = await radius();
 await slide('--rabble-radius-edge', '12');
 check('a token change reaches the specimen', r0 === '2px' && (await radius()) === '12px', `${r0} -> ${await radius()}`);
+check('a change says what it changed and outlines it', /changed \d+ part/.test(await p.locator('#note').textContent()) && (await frame().locator('.rabble-flash').count()) > 5, await p.locator('#note').textContent());
+await slide('--rabble-radius-md', '20');
+check('a change with no effect here says where it shows', /shows on Terminal/.test(await p.locator('#note').textContent()), await p.locator('#note').textContent());
+await slide('--rabble-radius-md', '8');
+check('every control explains itself', (await p.locator('.gal-help').count()) === (await p.locator('#controls .gal-ctl').count()));
+await p.click('#compare'); await p.waitForTimeout(1500);
+const radii = await Promise.all(p.frames().slice(1).map((f) => f.evaluate(() => getComputedStyle(document.querySelector('.rabble-btn')).borderTopLeftRadius)));
+check('Compare shows source and yours side by side', radii.sort().join() === '12px,2px', radii.join());
+if (shots) await p.screenshot({ path: `${shots}/_compare.png` });
+await p.click('#compare'); await p.waitForTimeout(800); await ready();
 check('the shell keeps the source look', (await p.evaluate(() => getComputedStyle(document.querySelector('#save')).borderTopLeftRadius)) === '2px');
 await p.click('#source'); check('Source shows the original', (await radius()) === '2px');
 await p.click('#source'); check('and back again', (await radius()) === '12px');

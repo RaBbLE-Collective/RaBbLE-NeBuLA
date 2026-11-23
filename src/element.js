@@ -160,7 +160,7 @@ class RaBbLEEntityElement extends HTMLElement {
       this._exposeInstance(particleCount, glowScale, perfDpr, 'Canvas2D');
     };
 
-    if ((this.getAttribute('backend') || '').toLowerCase() === 'threejs') console.warn('[rabble-entity] backend="threejs" was retired (S358); drawing Canvas2D. Use backend="nimbus".');
+    if ((this.getAttribute('backend') || '').toLowerCase() === 'threejs') console.warn('[rabble-entity] backend="threejs" was retired (S358); drawing Canvas2D. Use backend="nimbus".'); // design-lint: ok
     mountCanvas2d();
 
     requestAnimationFrame(this._resize);

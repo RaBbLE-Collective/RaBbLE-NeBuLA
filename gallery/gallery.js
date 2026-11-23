@@ -3,13 +3,13 @@
  * Deep link: /gallery/#<id>. Docs: RaBbLE-Grimoire/RaBbLE-NeBuLA/RaBbLE-NeBuLA-Gallery.md
  */
 import { SPECIMENS, TIER_LABEL, byId } from './specimens.js';
-import { readControls, loadLook, storeLook, savedLooks, saveLook, deleteLook, cleanLook, toCSS, applyLook } from './look.js';
+import { readControls, effectsOf, loadLook, storeLook, savedLooks, saveLook, deleteLook, cleanLook, toCSS, applyLook, snapshot, changedSince } from './look.js';
 
 const $ = (id) => document.getElementById(id);
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const frame = $('frame');
 const EMPTY = { theme: '', tokens: {} };
-let look = loadLook(), current = null, showSource = false;
+let look = loadLook(), current = null, showSource = false, comparing = false;
 
 const say = (t) => { $('note').textContent = t; };
 const changed = () => Object.keys(look.tokens).length + (look.theme ? 1 : 0);
@@ -45,7 +45,9 @@ function mount() {
   const url = current.src || `stage.html?c=${current.id}${showSource ? '&plain' : ''}`;
   // replace() so Back walks specimens, not frame loads
   try { frame.contentWindow.location.replace(new URL(url, location.href)); } catch { frame.src = url; }
+  if (comparing) $('frame-before').contentWindow.location.replace(new URL(current.src || `stage.html?c=${current.id}&plain`, location.href));
 }
+$('frame-before').addEventListener('load', () => { try { applyLook($('frame-before').contentDocument, EMPTY); } catch { /* cross-origin */ } });
 frame.addEventListener('load', async () => {
   const win = frame.contentWindow;
   if (!win || win.location.href === 'about:blank') return;
@@ -60,9 +62,26 @@ frame.addEventListener('load', async () => {
 function paint() {
   try { applyLook(frame.contentDocument, showSource ? EMPTY : look); } catch { say('This page cannot be reached by the look panel.'); }
 }
-function setToken(name, value) {
-  if (value === null) delete look.tokens[name]; else look.tokens[name] = value;
+let flashTimer = 0;
+/** Outline what a change touched, and say how much of this page it touched. */
+function showChange(c, before) {
+  const doc = frame.contentDocument;
+  const hits = changedSince(doc, before);
+  if (!doc.getElementById('rabble-flash')) doc.head.appendChild(Object.assign(doc.createElement('style'), { id: 'rabble-flash', textContent: '.rabble-flash{outline:2px dashed var(--rabble-cyan)!important;outline-offset:3px!important}' }));
+  doc.querySelectorAll('.rabble-flash').forEach((e) => e.classList.remove('rabble-flash'));
+  hits.forEach((e) => e.classList.add('rabble-flash'));
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => hits.forEach((e) => e.classList.remove('rabble-flash')), 900);
+  if (hits.length) return say(`${c.label}: changed ${hits.length} part${hits.length > 1 ? 's' : ''} here`);
+  const on = effectsOf(c.name).map(byId).filter((s) => s && s.id !== current.id);
+  say(on.length ? `${c.label} shows on ${on.slice(0, 3).map((s) => s.title).join(', ')}, not on this page` : `${c.label}: nothing on this page uses it`);
+}
+function setToken(c, value) {
+  let before = null;
+  try { before = snapshot(frame.contentDocument); } catch { /* a page that cannot be read */ }
+  if (value === null) delete look.tokens[c.name]; else look.tokens[c.name] = value;
   commit();
+  if (before) showChange(c, before);
 }
 function commit(remount = false) {
   storeLook(look);
@@ -81,13 +100,13 @@ function drawControls() {
 }
 function controlRow(c) {
   const own = look.tokens[c.name];
-  const rowEl = make('label', { className: 'gal-ctl' + (c.unread ? ' is-unread' : ''), title: `${c.name}: ${c.source}${c.unread ? ' (no Aether rule reads this)' : ''}` }, make('span', { textContent: c.label }));
+  const rowEl = make('label', { className: 'gal-ctl', title: `${c.name}: ${c.source}` }, make('span', { textContent: c.label }));
   const mark = () => rowEl.classList.toggle('is-changed', c.name in look.tokens);
   if (c.kind === 'pick') {
-    const sel = make('select', { className: 'rabble-input' }, make('option', { value: '', textContent: 'source' }),
+    const sel = make('select', { className: 'rabble-input' }, make('option', { value: '', textContent: 'as designed' }),
       ...c.options.map(([t, v]) => make('option', { value: v, textContent: t })));
     sel.value = own || '';
-    sel.onchange = () => { setToken(c.name, sel.value || null); mark(); };
+    sel.onchange = () => { setToken(c, sel.value || null); mark(); };
     rowEl.append(sel);
   } else {
     const out = make('output', { textContent: own || c.source });
@@ -95,12 +114,16 @@ function controlRow(c) {
     r.oninput = () => {
       const v = r.value + c.unit, same = parseFloat(r.value) === parseFloat(c.source);
       out.textContent = v;
-      setToken(c.name, same ? null : v); mark();
+      setToken(c, same ? null : v); mark();
     };
     rowEl.append(r, out);
   }
   mark();
-  return rowEl;
+  const see = byId(effectsOf(c.name)[0]);
+  const help = make('span', { className: 'gal-help', textContent: c.help + '. ' });
+  if (see) help.append(make('button', { type: 'button', textContent: 'See it on ' + see.title, onclick: () => { location.hash = see.id; } }));
+  const box = make('div', {}, rowEl, help);
+  return box;
 }
 
 function drawKnobs(knobs) {
@@ -152,6 +175,12 @@ $('source').onclick = () => {
   showSource = !showSource;
   $('source').setAttribute('aria-pressed', String(showSource));
   if (current.html || current.src) paint(); else mount();
+};
+$('compare').onclick = () => {
+  comparing = !comparing;
+  $('compare').setAttribute('aria-pressed', String(comparing));
+  $('before').hidden = $('tag-after').hidden = !comparing;
+  mount();
 };
 $('reload').onclick = mount;
 

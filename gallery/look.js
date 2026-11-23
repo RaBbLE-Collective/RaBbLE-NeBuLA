@@ -1,29 +1,64 @@
 /**
- * gallery/look.js: a "look" is a set of Aether token overrides plus the theme. Reads the tokens from the loaded
- * stylesheet, so a token added to rabble-palette.css shows up here with no edit.
+ * gallery/look.js: a "look" is a set of Aether token overrides plus the theme.
  *
- * Colour values are never typed in: a colour role points at a palette token (RaBbLE-Palette.md is locked).
+ * A control is offered only if it has a plain-language entry in META and a measured effect in effects.json
+ * (written by test/gallery-effects.mjs). Values are read from the loaded stylesheet. Colour values are never typed in:
+ * a colour role points at a palette token, because RaBbLE-Palette.md is locked.
  */
+import EFFECTS from './effects.js';
 
 const KEY = 'rabble.gallery.look', SAVED = 'rabble.gallery.saved', STYLE_ID = 'rabble-look';
 
-/** Groups in panel order: [title, test]. The first match wins; anything unmatched is not a look control. */
-const GROUPS = [
-  ['Neon and poles', /^--aether-|^--rabble-accent$/],
-  ['Shape', /^--rabble-(radius|edge)-/],
-  ['Type', /^--rabble-(font|fs|tracking|lh)-/],
-  ['Space', /^--rabble-space-/],
-  ['Motion', /^--rabble-t-/],
-];
-const ROLES = /^--(aether-grad-(a|b|mid)|rabble-accent)$/;
-const COLOURS = ['magenta', 'cyan', 'violet', 'pink', 'green', 'yellow', 'red', 'text', 'muted', 'raised', 'bg'];
-const FACES = ['font-mono', 'font-ui', 'font-hero'];
-const SPAN = { px: [0, 24, 1], em: [-0.05, 0.5, 0.01], ms: [0, 1200, 20], '%': [0, 48, 1], '': [0, 2, 0.05] };
-const NEON = [0, 1, 0.05];
+/** group -> { token: [label, what you will see, min?, max?, step?] }. Order is panel order. */
+const META = {
+  'Glow and colour': {
+    '--aether-neon': ['Glow strength', 'How far active things glow. 0 turns glow off', 0, 1, 0.05],
+    '--rabble-accent': ['Default accent', 'Colour of hover edges, the active key and card markers when nothing else is set'],
+    '--aether-grad-b': ['Wordmark start', 'Left end of the RaBbLE wordmark'],
+    '--aether-grad-a': ['Wordmark end', 'Right end of the RaBbLE wordmark'],
+  },
+  'Corners': {
+    '--rabble-radius-edge': ['Keys, cards, fields', 'The corner almost every control uses', 0, 20, 1],
+    '--rabble-radius-sm': ['Panels and soft keys', 'Panels, glass and -soft keys', 0, 20, 1],
+    '--rabble-radius-md': ['Terminal', 'Terminal and code blocks', 0, 24, 1],
+    '--rabble-radius-lg': ['Round keys', 'The -round key shape', 0, 28, 1],
+  },
+  'Edges': {
+    '--rabble-edge-w': ['Outline width', 'Border around keys, cards, fields and chips', 0, 6, 0.5],
+    '--rabble-edge-press': ['Key depth', 'The thick bottom edge of a key', 1, 10, 1],
+  },
+  'Text size': {
+    '--rabble-fs-body': ['Body text', 'Paragraphs, navigation and panel text', 12, 24, 1],
+    '--rabble-fs-small': ['Key labels', 'Key and tab labels', 10, 22, 1],
+    '--rabble-fs-micro': ['Small labels', 'Field labels, table heads, small keys', 9, 18, 1],
+    '--rabble-fs-nano': ['Chips', 'Tags, badges and status chips', 8, 16, 1],
+    '--rabble-fs-h4': ['Smallest heading', 'The h4 step of the type scale', 14, 32, 1],
+    '--rabble-lh-body': ['Line height', 'Space between lines of body text', 1, 2.2, 0.05],
+  },
+  'Letter spacing': {
+    '--rabble-tracking-ui': ['Labels', 'Keys, tabs, chips', 0, 0.3, 0.01],
+    '--rabble-tracking-display': ['Display titles', 'Large capital titles and the tagline', 0, 0.5, 0.01],
+    '--rabble-tracking-mono': ['Field values', 'Text typed into fields', 0, 0.2, 0.01],
+  },
+  'Typefaces': {
+    '--rabble-font-ui': ['Interface', 'Everything that is not a label or a lockup'],
+    '--rabble-font-mono': ['Labels and logs', 'Field labels, chips, terminal'],
+    '--rabble-font-hero': ['Wordmark', 'The RaBbLE wordmark and tagline'],
+  },
+  'Spacing': {
+    '--rabble-space-2': ['Tight', 'Small gaps inside panels, forms and tabs', 0, 24, 1],
+    '--rabble-space-3': ['Inside tabs', 'Padding of tabs', 0, 32, 1],
+    '--rabble-space-4': ['Inside panels', 'Panel and field padding', 0, 48, 1],
+    '--rabble-space-5': ['Inside cards', 'Card padding', 0, 64, 1],
+  },
+};
+const COLOURS = ['magenta', 'cyan', 'violet', 'pink', 'green', 'yellow', 'red', 'text', 'muted'];
+const FACES = [['Exo 2', 'font-ui'], ['Share Tech Mono', 'font-mono'], ['Orbitron', 'font-hero']];
 
-/** `unread`: no Aether rule uses the token, so only pages that read it themselves will change.
- *  @returns {{title, controls:[{name, label, kind:'range'|'pick', source, unread, min?, max?, step?, unit?, options?}]}[]} */
-export function readControls(doc = document) {
+export const effectsOf = (name) => EFFECTS[name] || [];
+
+/** Token values declared on :root, from every readable stylesheet. */
+function sources(doc) {
   const src = new Map();
   for (const sheet of doc.styleSheets) {
     let rules;
@@ -33,25 +68,28 @@ export function readControls(doc = document) {
       for (const p of r.style) if (p.startsWith('--')) src.set(p, r.style.getPropertyValue(p).trim());
     }
   }
-  const all = [...doc.styleSheets].map((s) => { try { return [...s.cssRules].map((r) => r.cssText).join('\n'); } catch { return ''; } }).join('\n');
-  const groups = GROUPS.map(([title]) => ({ title, controls: [] }));
-  for (const [name, source] of src) {
-    const g = GROUPS.findIndex(([, re]) => re.test(name));
-    const c = g >= 0 && control(name, source);
-    if (c) groups[g].controls.push({ ...c, unread: !all.includes(`var(${name})`) && !all.includes(`var(${name},`) });
-  }
-  return groups.filter((g) => g.controls.length);
+  return src;
 }
 
-function control(name, source) {
-  const label = name.replace(/^--(rabble|aether)-/, '');
-  if (ROLES.test(name)) return { name, label, source, kind: 'pick', options: COLOURS.map((c) => [c, `var(--rabble-${c})`]) };
-  if (name.startsWith('--rabble-font-')) return { name, label, source, kind: 'pick', options: FACES.filter((f) => !name.endsWith(f)).map((f) => [f.slice(5), `var(--rabble-${f})`]) };
-  const m = /^(-?[\d.]+)(px|em|ms|%)?$/.exec(source);
-  if (!m || +m[1] > 1500) return null;                    // clamp(), gradients, the pill radius
-  const unit = m[2] || '', v = +m[1];
-  const [min, max, step] = name === '--aether-neon' ? NEON : SPAN[unit];
-  return { name, label, source, kind: 'range', unit, min: Math.min(min, v), max: Math.max(max, v * 2 || 0, name === '--aether-neon' ? 1 : 0), step, ...(name === '--aether-neon' && { max: 1 }) };
+/** @param {{all?:boolean}} o  all: also the controls with no measured effect (the measuring script uses this) */
+export function readControls(doc = document, o = {}) {
+  const src = sources(doc), groups = [];
+  for (const [title, set] of Object.entries(META)) {
+    const controls = [];
+    for (const [name, [label, help, min, max, step]] of Object.entries(set)) {
+      const source = src.get(name);
+      if (source === undefined || (!o.all && !effectsOf(name).length)) continue;
+      if (min === undefined) {
+        const options = name.includes('-font-') ? FACES.filter(([, f]) => !name.endsWith(f)).map(([t, f]) => [t, `var(--rabble-${f})`]) : COLOURS.map((c) => [c, `var(--rabble-${c})`]);
+        controls.push({ name, label, help, source, kind: 'pick', options });
+      } else {
+        const unit = (/^-?[\d.]+(px|em|ms|%)$/.exec(source) || [])[1] || '';
+        controls.push({ name, label, help, source, kind: 'range', unit, min, max, step });
+      }
+    }
+    if (controls.length) groups.push({ title, controls });
+  }
+  return groups;
 }
 
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -86,4 +124,23 @@ export function applyLook(doc, look) {
   const root = doc.documentElement;
   if (look.theme) root.dataset.aether = look.theme;
   else if (root.dataset.aether === 'muted') delete root.dataset.aether;
+}
+
+const PROPS = ['borderTopLeftRadius', 'borderTopWidth', 'borderBottomWidth', 'borderBottomColor', 'borderTopColor', 'fontSize', 'fontFamily', 'letterSpacing', 'lineHeight', 'paddingTop', 'paddingLeft', 'columnGap', 'color', 'backgroundColor', 'backgroundImage', 'boxShadow', 'textShadow', 'textDecorationColor'];
+/** What every visible element looks like now, for changedSince(). */
+export function snapshot(doc) {
+  const out = new Map();
+  for (const el of doc.body.querySelectorAll('*')) {
+    if (el.matches('script,style,canvas,.g-lab,.g-cell,.g-row,.g-inline,.g-box,#stage')) continue;
+    const c = doc.defaultView.getComputedStyle(el);
+    out.set(el, PROPS.map((p) => c[p]).join('|'));
+    if (out.size > 1500) break;
+  }
+  return out;
+}
+/** Outermost elements whose look differs from the snapshot. */
+export function changedSince(doc, before) {
+  const now = snapshot(doc), hit = new Set();
+  for (const [el, v] of now) if (before.has(el) && before.get(el) !== v) hit.add(el);
+  return [...hit].filter((el) => { for (let p = el.parentElement; p; p = p.parentElement) if (hit.has(p)) return false; return el.getClientRects().length; });
 }
