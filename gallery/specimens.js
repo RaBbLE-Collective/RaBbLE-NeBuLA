@@ -1,0 +1,215 @@
+/**
+ * gallery/specimens.js: the one list of everything the gallery shows.
+ *
+ * Aether specimens are markup. NeBuLA specimens mount live and may return knobs. App entries are real pages.
+ *   { id, group, title, html }                        Aether markup
+ *   { id, group, title, full?, mount(stage, N) }      returns { knobs?: Knob[] }
+ *   { id, group, title, src, note? }                  a real page in the preview frame
+ * Knob: { id, label, value, options:[...] } or { id, label, value, min, max, step }, plus set(v).
+ */
+
+const cell = (label, body, w) => `<div class="g-cell"${w ? ` style="width:${w}px"` : ''}><span class="g-lab">${label}</span>${body}</div>`;
+const row = (...cells) => `<div class="g-row">${cells.join('')}</div>`;
+const inline = (body) => `<div class="g-inline">${body}</div>`;
+const btn = (cls, text, attrs = '') => `<button class="rabble-btn ${cls}" ${attrs}>${text}</button>`;
+const card = (cls, title, body = '') => `<div class="rabble-card ${cls}"><div class="rabble-card-title">${title}</div>${body && `<div class="rabble-card-body">${body}</div>`}</div>`;
+const field = (label, control) => `<div class="g-cell" style="width:280px"><label class="rabble-field-label">${label}</label>${control}</div>`;
+const box = (inner, cls = '') => `<div class="g-box ${cls}">${inner}</div>`;
+
+const AETHER = [
+  { id: 'buttons', title: 'Keys', html:
+    row(cell('.rabble-btn, -cyan, -magenta, -ghost, .is-secondary, -pill', inline(btn('', 'Flash') + btn('rabble-btn-cyan', 'Connect') + btn('rabble-btn-magenta', 'Listen') + btn('rabble-btn-ghost', 'Cancel') + btn('is-secondary', 'Later') + btn('rabble-btn-pill', 'Pill')))) +
+    row(cell('-sm, default, -lg', inline(btn('rabble-btn-sm', 'Small') + btn('', 'Default') + btn('rabble-btn-lg', 'Large'))),
+      cell('pressed', inline(btn('is-pressed', 'Pressed') + btn('rabble-btn-cyan is-pressed', 'Pressed')))) +
+    row(cell('active: the only glow', inline(btn('is-active', 'Armed') + btn('rabble-btn-cyan is-active', 'Linked') + btn('', 'Listening', 'aria-pressed="true"'))),
+      cell('accent on active', inline(['cyan', 'violet', 'green', 'red'].map((a) => btn(`rabble-accent-${a} is-active`, a)).join('')))) +
+    row(cell('disabled', inline(btn('', 'Off', 'disabled') + btn('rabble-btn-cyan', 'Off', 'disabled') + btn('rabble-btn-ghost', 'Off', 'disabled'))),
+      cell('invalid', inline(btn('is-invalid', 'Port busy'))),
+      cell('link as key', '<a class="rabble-btn rabble-btn-cyan" href="#">Open Deck</a>')) },
+  { id: 'cards', title: 'Plates', html: row(
+    cell('.rabble-card', card('', 'Aether', 'Tokens, components, motion.'), 280),
+    cell('-magenta, -cyan, -violet', card('rabble-card-magenta', 'NeBuLA', 'Effects.') + card('rabble-card-cyan', 'sCoRE', 'Engine.') + card('rabble-card-violet', 'World', 'App.'), 280),
+    cell('.is-flat, .is-raised, .is-active', card('rabble-accent-cyan is-flat', 'Flat') + card('rabble-accent-cyan is-raised', 'Raised') + card('rabble-accent-cyan is-active', 'Active'), 280)) },
+  { id: 'inputs', title: 'Fields', html: row(
+    field('rest', '<input class="rabble-input" placeholder="placeholder">'),
+    field('filled', '<input class="rabble-input" value="calm">'),
+    field('.typing', '<input class="rabble-input typing" value="typing">'),
+    field('disabled', '<input class="rabble-input" disabled value="disabled">'),
+    field('invalid', '<input class="rabble-input" aria-invalid="true" value="bad value">'),
+    field('select', '<select class="rabble-input"><option>calm</option><option>curious</option></select>'),
+    field('textarea', '<textarea class="rabble-input" rows="2">text</textarea>'),
+    field('check, radio', inline('<input type="checkbox" class="rabble-check"><input type="checkbox" class="rabble-check" checked><input type="checkbox" class="rabble-check" disabled checked><input type="checkbox" class="rabble-check" aria-invalid="true"><input type="radio" name="r" class="rabble-radio"><input type="radio" name="r" class="rabble-radio rabble-accent-cyan" checked>'))) },
+  { id: 'tabs', title: 'Tabs and table', html:
+    row(cell('.rabble-tabs', '<div class="rabble-tabs rabble-accent-cyan" role="tablist"><button class="rabble-tab" role="tab" aria-selected="true">Apps</button><button class="rabble-tab" role="tab">Captures</button><button class="rabble-tab" role="tab" disabled>Mesh</button></div>', 420)) +
+    row(cell('.rabble-table', '<table class="rabble-table rabble-accent-cyan"><thead><tr><th>Organ</th><th>State</th><th class="is-num">Lag ms</th></tr></thead><tbody><tr><td>NeBuLA</td><td>calm</td><td class="is-num">12</td></tr><tr class="is-selected"><td>Pocket</td><td>curious</td><td class="is-num">240</td></tr><tr><td>sCoRE</td><td>calm</td><td class="is-num">38</td></tr></tbody></table>', 620)) },
+  { id: 'status', title: 'Status', html:
+    row(cell('.rabble-status-pill', inline('<span class="rabble-status-pill"><span class="rabble-status-dot"></span>online</span><span class="rabble-status-pill"><span class="rabble-status-dot magenta"></span>busy</span><span class="rabble-status-pill"><span class="rabble-status-dot violet"></span>idle</span><span class="rabble-status-pill"><span class="rabble-status-dot offline"></span>offline</span>'))) +
+    row(cell('.rabble-tag', inline(['', 'cyan', 'violet', 'green', 'red', 'yellow', 'pink'].map((t) => `<span class="rabble-tag ${t && 'rabble-tag-' + t}">${t || 'magenta'}</span>`).join(''))),
+      cell('.rabble-badge', inline(['magenta', 'cyan', 'violet'].map((t) => `<span class="rabble-badge rabble-accent-${t}">${t}</span>`).join('')))) +
+    row(cell('.rabble-progress', '<div class="rabble-progress" style="width:100%"><div class="rabble-progress-fill" style="width:60%"></div></div>', 300),
+      cell('.rabble-rail', '<div class="rabble-rail" style="width:100%"><div class="rabble-rail-fill" style="width:40%"></div></div>', 300),
+      cell('.rabble-stat-row', '<div style="width:300px"><div class="rabble-stat-row"><span class="rabble-stat-row-label">uptime</span><span class="rabble-stat-row-value">04:12:09</span></div><div class="rabble-stat-row"><span class="rabble-stat-row-label">state</span><span class="rabble-stat-row-value">calm</span></div></div>')) },
+  { id: 'nav', title: 'Navigation', html:
+    cell('.rabble-nav', '<nav class="rabble-nav" style="width:100%"><span class="rabble-brand-text-2">RaBbLE</span><ul class="rabble-nav-links"><li><a class="active" href="#">World</a></li><li><a href="#">Grimoire</a></li><li><a href="#">Pocket</a></li></ul></nav>') +
+    cell('.rabble-statusbar', '<div class="rabble-statusbar" style="width:100%"><div class="rabble-statusbar-zone"><span class="brandmark">RaBbLE</span><span class="sb-sep">/</span><span class="sb-workspace">main</span></div><div class="rabble-statusbar-zone"><span class="sb-entity-state">calm</span></div><div class="rabble-statusbar-zone"><span class="sb-pulse">pulse <span class="sb-val">72</span></span><span class="sb-uptime">up <span class="sb-val">4h</span></span></div></div>') +
+    cell('.rabble-dock, .is-open', '<div class="rabble-dock is-open" style="width:100%;max-height:96px"><div class="rabble-dock-item"><span class="rabble-mono-label">dock</span><span class="rabble-transmission">transmission line</span></div></div>') },
+  { id: 'panels', title: 'Panels', html:
+    row(cell('.rabble-panel', '<div class="rabble-panel"><div class="rabble-section-header">Section</div><div class="rabble-harmony-line"></div><div class="rabble-card-body">Panel body text.</div></div>', 320),
+      cell('.rabble-border-harmony (opt-in)', '<div class="rabble-panel rabble-border-harmony"><div class="rabble-section-header">Ring</div></div>', 320),
+      cell('.rabble-glass, -heavy', '<div class="rabble-glass" style="padding:16px">glass</div><div class="rabble-glass-heavy" style="padding:16px">glass heavy</div>', 320)) +
+    row(cell('.rabble-overlay-login', box('<div class="rabble-overlay" style="position:absolute"><div class="rabble-overlay-login rabble-accent-cyan"><div style="padding:20px"><div class="rabble-section-header">Sign in</div><input class="rabble-input" placeholder="email"><div style="margin-top:12px"><button class="rabble-btn rabble-btn-sm">Enter</button></div></div></div></div>', 'is-wide')),
+      cell('.rabble-whisper', box('<div class="rabble-whisper is-active rabble-accent-violet" style="position:absolute;right:16px"><div class="rabble-whisper-head"><span class="rabble-whisper-name">Grimoire</span></div><div class="rabble-whisper-body">Knowledge layer. Docs, spells, registry.</div></div>', 'is-mid'))) },
+  { id: 'chat', title: 'Chat and log', html: row(
+    cell('.rabble-chat, .rabble-askbox', '<div class="rabble-chat rabble-accent-magenta"><div class="rabble-chat-bubble is-entity">The build failed twice.</div><div class="rabble-chat-bubble is-user">retry with the cache off</div><div class="rabble-chat-bubble is-entity">Running.</div></div><div class="rabble-askbox rabble-accent-cyan"><label class="rabble-field-label">ask</label><div class="rabble-askbox-input"><input placeholder="say something"><button class="rabble-btn rabble-btn-sm">Send</button></div></div>', 520),
+    cell('.rabble-log', '<div class="rabble-log" style="border:1px solid var(--rabble-border);padding:12px"><div class="rabble-log-line is-system"><span class="rabble-log-who">sys</span> boot ok</div><div class="rabble-log-line is-entity"><span class="rabble-log-who">rabble</span> calm</div><div class="rabble-log-line is-user"><span class="rabble-log-who">user</span> status</div></div>', 420)) },
+  { id: 'terminal', title: 'Terminal and prose', html: row(
+    cell('.rabble-terminal', '<div class="rabble-terminal">' + [['04', 'ok', 'OK', 'flashed <span class="hi-c">pocket</span> in <span class="hi-g">11s</span>'], ['09', 'warn', 'WARN', 'staged <span class="hi-y">3</span> files'], ['10', 'err', 'ERR', '<span class="hi-m">serial busy</span>'], ['11', 'info', 'INFO', 'retry'], ['12', 'rbl', 'RBL', 'calm <span class="rabble-cursor"></span>']].map(([s, c, l, m]) => `<div class="rabble-log-line"><span class="rabble-log-ts">12:01:${s}</span> <span class="rabble-log-tag ${c}">${l}</span> <span class="rabble-log-msg">${m}</span></div>`).join('') + '</div>', 640),
+    cell('prose', '<p>Body text with <a href="#">a link</a> and <code>code</code>.</p><pre><code>npm run build</code></pre><hr>', 360)) },
+  { id: 'type', title: 'Type', html:
+    row(cell('.rabble-brand-text', '<div class="rabble-brand-text" style="font-size:44px">RaBbLE</div>'), cell('.rabble-brand-flow', '<div class="rabble-brand-flow" style="font-size:44px">RaBbLE</div>')) +
+    row(cell('voices', '<div class="rabble-eyebrow">Eyebrow</div><div class="rabble-section-header">Section header</div><div class="rabble-tagline">Tagline</div><div class="rabble-mono-label">Mono label</div><div class="rabble-display" style="font-size:32px">Display</div>'),
+      cell('scale', ['hero', 'h1', 'h2', 'h3', 'h4', 'body', 'small', 'micro', 'nano'].map((n) => `<div style="font-size:var(--rabble-fs-${n});line-height:1.15">${n}</div>`).join('')),
+      cell('faces', '<div style="font-family:var(--rabble-font-hero)">Orbitron: lockups</div><div style="font-family:var(--rabble-font-ui)">Exo 2: interface</div><div style="font-family:var(--rabble-font-mono)">Share Tech Mono: 0123</div>')) },
+  { id: 'backgrounds', title: 'Backgrounds', html: row(
+    cell('.rabble-scanlines', box('RaBbLE<div class="rabble-scanlines"></div>')),
+    cell('.rabble-vignette', box('<div class="rabble-vignette"></div>', 'is-raised-bg')),
+    cell('.rabble-grid-bg', box('', 'rabble-grid-bg')),
+    cell('.rabble-floor + .rabble-horizon', box('<div class="rabble-floor"></div><div class="rabble-horizon"></div>')),
+    cell('.rabble-tint-radial', box('', 'rabble-tint-radial')),
+    cell('.rabble-crt-sweep', box('', 'rabble-crt-sweep')),
+    cell('.rabble-horizon-glow', box('<div class="rabble-horizon-glow"></div>'))) },
+  { id: 'tokens', title: 'Tokens', html:
+    row(...['magenta', 'cyan', 'violet', 'pink', 'bg', 'surface', 'raised', 'border', 'text', 'muted', 'dimmer', 'red', 'green', 'yellow'].map((n) => cell(n, `<div class="g-sw" style="background:var(--rabble-${n})"></div>`))) +
+    row(...['magenta-sm', 'magenta-md', 'magenta-lg', 'cyan-sm', 'cyan-md', 'cyan-lg', 'violet-sm', 'violet-md'].map((n) => cell('glow ' + n, `<div class="g-sw is-raised-bg" style="box-shadow:var(--rabble-glow-${n})"></div>`))) +
+    row(...['hard', 'edge', 'sm', 'md', 'lg', 'xl', 'pill'].map((n) => cell('radius ' + n, `<div class="g-sw is-raised-bg" style="border:1px solid var(--rabble-muted);border-radius:var(--rabble-radius-${n})"></div>`))) +
+    row(...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => cell('space ' + n, `<div style="height:10px;width:var(--rabble-space-${n});background:var(--rabble-magenta)"></div>`))) +
+    row(...['primary', 'scan', 'holo'].map((n) => cell('gradient ' + n, `<div class="g-sw" style="width:200px;background:var(--rabble-gradient-${n})"></div>`))) },
+  { id: 'themes', title: 'Themes side by side', html: row(...[['default', '', ''], ['neon 0.5', '', '--aether-neon:.5;'], ['muted', 'data-aether="muted"', ''], ['pole a = violet', '', '--aether-grad-a:var(--rabble-violet);']].map(([l, a, v]) =>
+    `<div class="g-cell g-theme" ${a} style="${v}"><span class="g-lab">${l}</span><div class="rabble-brand-flow" style="font-size:26px">RaBbLE</div>${inline(btn('rabble-btn-sm is-active', 'Armed') + btn('rabble-btn-sm rabble-btn-cyan', 'Link'))}${card('rabble-accent-cyan', 'Card', 'body text')}${inline('<span class="rabble-tag">tag</span><span class="rabble-status-pill"><span class="rabble-status-dot"></span>online</span>')}</div>`)) },
+].map((s) => ({ group: 'Aether', ...s }));
+
+// ---- NeBuLA: live mounts
+
+const OWNERS = ['aether', 'nebula', 'sCoRE', 'os', 'pocket', 'world', 'grimoire', 'self'];
+const GRAPH = {
+  kinds: ['doc', 'spell', 'log'].map((id) => ({ id, name: id })), seals: {},
+  docs: [5, 9, 3, 7, 2, 8, 4, 6, 3, 5, 2, 7].map((weight, i) => ({ id: 'd' + i, name: OWNERS[i % 8] + (i > 7 ? '-' + i : ''), owner: OWNERS[i % 8], kind: ['doc', 'spell', 'log'][i % 3], weight })),
+  edges: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => ['d' + i, 'd' + ((i * 5 + 3) % 12)]),
+};
+const el = (stage, tag, attrs = {}) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  stage.appendChild(e);
+  return e;
+};
+const fullEl = (stage, tag, attrs) => { const e = el(stage, tag, attrs); e.classList.add('g-full'); return e; };
+const pick = (id, label, options, set) => ({ id, label, options, value: options[0], set });
+const dial = (id, label, value, min, max, step, set) => ({ id, label, value, min, max, step, set });
+const attrPick = (e, name, options) => pick(name, name, options, (v) => e.setAttribute(name, v));
+const call = (fn) => (v) => { try { fn(v); } catch (err) { console.warn('[gallery] knob', err); } };
+const items = (stage, list) => {
+  const r = document.createElement('div'); r.className = 'g-items';
+  for (const [label, node] of list) {
+    const c = document.createElement('div'); c.className = 'g-item';
+    const l = document.createElement('span'); l.className = 'g-lab'; l.textContent = label;
+    c.append(node, l); r.appendChild(c);
+  }
+  stage.appendChild(r);
+};
+const fx = (name) => (stage, N, opts) => { const h = N.effects[name](stage, opts || {}); h.start(); return h; };
+
+/** A bare alive entity is dormant until boot(); skip() lands it awake. */
+function wake(e) { setTimeout(() => { try { e.boot(); e.skip(); } catch (err) { console.warn('[gallery] wake', err); } }, 600); }
+function alive(stage, attrs = {}) {
+  const e = fullEl(stage, 'rabble-entity', { backend: 'alive', ...attrs });
+  wake(e);
+  return e;
+}
+const aliveKnobs = (e) => [
+  attrPick(e, 'state', ['idle', 'listening', 'speaking']),
+  attrPick(e, 'mood', ['idle', 'ponder', 'process', 'insight', 'curious']),
+  attrPick(e, 'emotion', ['calm', 'joy', 'sad', 'angry']),
+  attrPick(e, 'dimension', ['2d', '3d']),
+  attrPick(e, 'portal-a', ['cyan', 'magenta', 'violet', 'pink']),
+  attrPick(e, 'portal-b', ['magenta', 'cyan', 'violet', 'pink']),
+];
+const pairKnobs = (e) => [
+  pick('state', 'state', ['idle', 'thinking', 'speaking'], call((v) => e.setEntityState(v))),
+  dial('entropy', 'entropy', 0.3, 0, 1, 0.05, call((v) => e.setEntropy(v))),
+];
+
+const NEBULA = [
+  { id: 'entity-alive', title: 'Entity: alive', full: true, mount: (s) => ({ knobs: aliveKnobs(alive(s)) }) },
+  { id: 'entity-canvas', title: 'Entity: canvas2d', full: true, mount: (s) => ({ knobs: pairKnobs(fullEl(s, 'rabble-entity')) }) },
+  { id: 'entity-threejs', title: 'Entity: threejs', full: true, mount: (s) => ({ knobs: pairKnobs(fullEl(s, 'rabble-entity', { backend: 'threejs' })) }) },
+  { id: 'pocket', title: 'Pocket', mount: (s) => {
+    const e = el(s, 'nebula-pocket'); e.classList.add('g-pocket');
+    return { knobs: [attrPick(e, 'imu', ['dock', 'live']), dial('elev', 'elevation', 0, -30, 30, 1, call((v) => e.setElevation(v)))] };
+  } },
+  { id: 'deck', title: 'Deck', mount: (s) => {
+    const e = el(s, 'nebula-deck'); e.classList.add('g-deck');
+    const p = document.createElement('nebula-pocket'); p.slot = 'cradle'; e.appendChild(p); e.setAttribute('docked', '');
+    return { knobs: [pick('docked', 'docked', ['yes', 'no'], (v) => e.toggleAttribute('docked', v === 'yes'))] };
+  } },
+  { id: 'floor', title: 'Floor', full: true, mount: (s) => {
+    const e = fullEl(s, 'rabble-floor'); e.setData(GRAPH);
+    return { knobs: [dial('zoom', 'zoom', 1, 0.25, 4, 0.05, (v) => e.setAttribute('zoom', v)), pick('focus', 'focus', ['none', ...OWNERS], call((v) => (v === 'none' ? e.resetView() : e.focusOwner(v))))] };
+  } },
+  { id: 'graph', title: 'Graph', full: true, mount: (s) => {
+    const e = fullEl(s, 'rabble-graph'); e.setData(GRAPH);
+    return { knobs: [pick('focus', 'focus', ['none', ...OWNERS], call((v) => (v === 'none' ? e.resetView() : e.focusOwner(v))))] };
+  } },
+  { id: 'doors', title: 'Doors', full: true, mount: (s) => {
+    const e = fullEl(s, 'rabble-doors', { count: '6' });
+    return { knobs: [pick('state', 'state', ['idle', 'resonant', 'glitch'], call((v) => e.setEntityState(v))), dial('speed', 'speed', 1, 0, 3, 0.1, call((v) => e.setSpeed(v)))] };
+  } },
+  { id: 'ui-mini', title: 'Organ minis', mount: (s, N) => {
+    const draw = (active) => { s.replaceChildren(); items(s, Object.keys(N.ui.ENTITY_PALETTES).map((k) => [k, N.ui.createEntityMini(k, { size: 96, active }).el])); };
+    draw(false);
+    return { knobs: [pick('active', 'active', ['no', 'yes'], (v) => draw(v === 'yes'))] };
+  } },
+  { id: 'ui-eye', title: 'Eyes and ring', mount: (s, N) => {
+    const l = N.ui.createGrimoireEye({}), r = N.ui.createGrimoireEye({ side: 'right' }), a = N.ui.createAmbientEye(), g = N.ui.createGrimoireRing({});
+    items(s, [['createGrimoireEye left', l.el], ['createGrimoireEye right', r.el], ['createAmbientEye', a.el], ['createGrimoireRing', g.el]]);
+    return { knobs: [pick('state', 'state', ['calm', 'curious', 'idle'], call((v) => { l.setState(v); r.setState(v); a.setEntityState(v); }))] };
+  } },
+  { id: 'fx-starfield', title: 'Collective sky', full: true, mount: (s, N) => {
+    const h = fx('starfield')(s, N);
+    return { knobs: [dial('activity', 'activity', 0.4, 0, 1, 0.05, (v) => h.setParams({ activity: v }))] };
+  } },
+  { id: 'fx-deepfield', title: 'Deep field', full: true, mount: (s, N) => {
+    const hs = ['starfield', 'haze', 'streaks', 'constellation'].map((n) => fx(n)(s, N));
+    return { knobs: [pick('glitch', 'glitch', ['off', 'on'], (v) => hs.slice(1).forEach((h) => h.setParams({ glitch: v === 'on' })))] };
+  } },
+  { id: 'fx-ambient', title: 'Horizon field', full: true, mount: (s, N) => { const a = new N.effects.ambientField({}); a.start?.(); return {}; } },
+].map((s) => ({ group: 'NeBuLA', ...s }));
+
+// ---- Aether and NeBuLA on one screen
+
+const SCREENS = [
+  { id: 'screen-console', title: 'Console', full: true, mount: (s) => {
+    s.innerHTML = `<div class="g-console"><div class="rabble-statusbar"><div class="rabble-statusbar-zone"><span class="brandmark">RaBbLE</span></div><div class="rabble-statusbar-zone"><span class="sb-entity-state">calm</span></div><div class="rabble-statusbar-zone"><span class="sb-uptime">up <span class="sb-val">4h</span></span></div></div>
+      <div class="g-console-entity"></div>
+      <aside class="g-console-side">${card('rabble-accent-cyan is-active', 'Pocket', 'Linked, 1.75C')}${card('rabble-accent-violet', 'sCoRE', 'Two sessions open')}<div class="rabble-tabs rabble-accent-cyan" role="tablist"><button class="rabble-tab" role="tab" aria-selected="true">Apps</button><button class="rabble-tab" role="tab">Captures</button></div>
+      <div class="rabble-log"><div class="rabble-log-line is-system"><span class="rabble-log-who">sys</span> boot ok</div><div class="rabble-log-line is-entity"><span class="rabble-log-who">rabble</span> calm</div></div>
+      <div class="rabble-askbox rabble-accent-cyan"><div class="rabble-askbox-input"><input placeholder="say something"><button class="rabble-btn rabble-btn-sm">Send</button></div></div></aside></div>`;
+    return { knobs: aliveKnobs(alive(s.querySelector('.g-console-entity'))) };
+  } },
+  { id: 'screen-signin', title: 'Sign in', full: true, mount: (s, N) => {
+    const h = fx('starfield')(s, N);
+    s.insertAdjacentHTML('beforeend', `<div class="g-signin"><div class="rabble-brand-flow" style="font-size:44px">RaBbLE</div><div class="rabble-panel"><div class="rabble-section-header">Sign in</div><label class="rabble-field-label">email</label><input class="rabble-input"><label class="rabble-field-label">password</label><input class="rabble-input" type="password"><div class="g-inline" style="margin-top:16px">${btn('rabble-btn-cyan', 'Enter')}${btn('rabble-btn-ghost', 'Invite')}</div></div></div>`);
+    return { knobs: [dial('activity', 'activity', 0.4, 0, 1, 0.05, (v) => h.setParams({ activity: v }))] };
+  } },
+].map((s) => ({ group: 'Screens', ...s }));
+
+const APPS = [
+  { id: 'app-world', title: 'World', src: '/' },
+  { id: 'app-account', title: 'World: account', src: '/world/account.html' },
+  { id: 'app-os', title: 'World: OS', src: '/world/os.html' },
+  { id: 'app-catalog', title: 'World: catalog', src: '/world/RaBbLE-Catalog.html' },
+  { id: 'app-pocket', title: 'Pocket companion', src: '/apps/pocket/index.html?nebula=local&aether=local' },
+  { id: 'app-studio', title: 'NeBuLA Studio', src: '/studio/index.html' },
+].map((s) => ({ group: 'Apps', ...s }));
+
+export const SPECIMENS = [...SCREENS, ...AETHER, ...NEBULA, ...APPS];
+export const byId = (id) => SPECIMENS.find((s) => s.id === id);

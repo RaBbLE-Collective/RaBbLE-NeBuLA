@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RaBbLE gallery stage</title>
+<!-- One specimen per load: stage.html?c=<id>, with the current look applied (add &plain for the source look).
+     The gallery frames this page; screenshots and audits open it directly. window.__ready is set when it has mounted. -->
+<link rel="stylesheet" href="/aether/v0.0.0.0/aether.css">
+<link rel="stylesheet" href="stage.css">
+<script src="/nebula/v0.0.0.0/nebula.iife.js"></script>
+</head>
+<body>
+<main id="stage"></main>
+<p id="need" hidden>Aether or NeBuLA did not load. Run bash RaBbLE-Grimoire/spells/dev-serve.sh, then open http://localhost:8080/gallery/.</p>
+<script type="module">
+import { byId } from './specimens.js';
+import { applyLook, loadLook } from './look.js';
+
+const q = new URLSearchParams(location.search);
+const spec = byId(q.get('c')) || byId('buttons');
+const stage = document.getElementById('stage');
+const ok = window.NeBuLA && getComputedStyle(document.documentElement).getPropertyValue('--rabble-magenta').trim();
+if (!ok) document.getElementById('need').hidden = false;
+else {
+  if (!q.has('plain')) applyLook(document, loadLook());   // before the mount: NeBuLA reads its tokens once
+  stage.className = spec.full ? 'is-full' : spec.html ? 'is-doc' : 'is-centre';
+  if (spec.html) stage.innerHTML = spec.html;
+  else window.__knobs = (await spec.mount(stage, window.NeBuLA))?.knobs || [];
+}
+window.__ready = true;
+</script>
+</body>
+</html>
