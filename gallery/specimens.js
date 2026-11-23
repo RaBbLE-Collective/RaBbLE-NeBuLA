@@ -92,6 +92,17 @@ const AETHER = [
     cell('.rabble-tint-radial', box('', 'rabble-tint-radial')),
     cell('.rabble-crt-sweep', box('', 'rabble-crt-sweep')),
     cell('.rabble-horizon-glow', box('<div class="rabble-horizon-glow"></div>'))) },
+  { id: 'colour-roles', title: 'Colour roles (proposal)', html: [
+    ['magenta', 'RaBbLE', 'It speaks, acts, or is on. The active key, the entity\'s words, the wordmark end', 'Active'],
+    ['cyan', 'You and the link', 'What you touch or connect to. Links, focus, your words, a live connection', 'Connect'],
+    ['violet', 'In between', 'Thinking, memory, moving from one to the other', 'Thinking'],
+    ['pink', 'The horizon', 'Scenery only: grid, horizon, ambient entropy. Never a state', 'Horizon'],
+    ['green', 'Proven', 'A check passed. Never just online', 'Holds'],
+    ['yellow', 'Unfinished', 'Caution, staged, not yet proven', 'Staged'],
+    ['red', 'Broken', 'It failed, or it destroys something', 'Failed'],
+    ['text', 'Signal', 'What must be read', 'Read'],
+    ['muted', 'At rest', 'Context you may skip', 'Rest'],
+  ].map(([c, name, why, eg]) => `<div class="g-role"><div class="g-sw" style="background:var(--rabble-${c})"></div><div><div class="rabble-card-title">${name}</div><div class="rabble-card-body">${c}: ${why}</div></div><span class="rabble-tag" style="--rabble-chip:var(--rabble-${c})">${eg}</span></div>`).join('') },
   { id: 'tokens', title: 'Tokens', html:
     row(...['magenta', 'cyan', 'violet', 'pink', 'bg', 'surface', 'raised', 'border', 'text', 'muted', 'dimmer', 'red', 'green', 'yellow'].map((n) => cell(n, `<div class="g-sw" style="background:var(--rabble-${n})"></div>`))) +
     row(...['magenta-sm', 'magenta-md', 'magenta-lg', 'cyan-sm', 'cyan-md', 'cyan-lg', 'violet-sm', 'violet-md'].map((n) => cell('glow ' + n, `<div class="g-sw is-raised-bg" style="box-shadow:var(--rabble-glow-${n})"></div>`))) +
@@ -191,6 +202,26 @@ const NEBULA = [
     };
     draw();
     return { knobs: [pick('active', 'active', ['no', 'yes'], (v) => { live = v === 'yes'; draw(); }), dial('elevation', 'angle', 0, -90, 90, 1, (v) => { angle = v; draw(); })] };
+  } },
+  { id: 'crew-options', title: 'Crew colour options (proposal)', tier: 'progress', mount: (s, N) => {
+    const C = Object.fromEntries(N.ui.CREW.map((c) => [c.slug, c])), css = getComputedStyle(document.documentElement);
+    const tok = (n) => css.getPropertyValue('--rabble-' + n).trim();
+    const MATE = { gobble: 'archivist', archivist: 'gobble', quibble: 'nibble', nibble: 'quibble', cobble: 'crumble', crumble: 'cobble', babble: 'dabble', dabble: 'babble' };
+    const row = (title, why, pole) => {
+      const h = document.createElement('div'); h.className = 'g-cell g-option';
+      h.innerHTML = `<div class="rabble-section-header">${title}</div><div class="rabble-card-body">${why}</div>`;
+      const line = document.createElement('div'); line.className = 'g-inline';
+      for (const c of N.ui.CREW) {
+        const b = N.ui.createEntityBody({ size: 104, frame: 'mark', poles: [pole(c), c.base] }), it = document.createElement('div');
+        it.className = 'g-item'; const l = document.createElement('span'); l.className = 'g-lab'; l.textContent = c.name; it.append(b.el, l); line.append(it);
+      }
+      h.append(line); s.append(h);
+    };
+    const lead = (c, v) => (c.slug === 'rabble' ? tok('cyan') : v);
+    row('A. Partner', 'Right: what this organ does. Left: its partner\'s colour. A pair mirror each other, as RaBbLE\'s own two poles do', (c) => lead(c, C[MATE[c.slug]]?.base));
+    row('B. Thread', 'Right: what this organ does. Left: cyan on everyone, the strand of RaBbLE in each organ', (c) => lead(c, tok('cyan')));
+    row('C. Opposite (today)', 'Left: the colour most opposed by hue. Distinct, but the second colour means nothing', (c) => c.pole);
+    return {};
   } },
   { id: 'ui-eye', title: 'Eyes', code: 'NeBuLA.ui.createGrimoireEye({ size: 80 }).el', mount: (s, N) => {
     const l = N.ui.createGrimoireEye({}), r = N.ui.createGrimoireEye({ side: 'right' }), a = N.ui.createAmbientEye();

@@ -27,6 +27,9 @@ html, body { height: 100%; }
 .g-items { display: flex; flex-wrap: wrap; gap: 32px; justify-content: center; }
 .g-item { display: flex; flex-direction: column; gap: 8px; align-items: center; }
 
+.g-role { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 16px; align-items: center; max-width: 760px; padding: 10px 0; border-bottom: 1px solid var(--rabble-border); }
+.g-option { margin-bottom: 28px; }
+
 /* Screens: entity off-axis, controls on the other side */
 .g-console { position: absolute; inset: 0; display: grid; grid: auto 1fr / minmax(0, 1fr) 340px; }
 .g-console > .rabble-statusbar { grid-column: 1 / -1; position: static; }

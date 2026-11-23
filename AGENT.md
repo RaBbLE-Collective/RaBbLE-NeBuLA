@@ -70,6 +70,7 @@ bash ../RaBbLE-Grimoire/spells/end-session.sh <feature-slug> "<note>"
 
 ## Rules
 
+- **UI or visual work:** read `../RaBbLE-Grimoire/RaBbLE-Agent/RaBbLE-Design-System.md` first; `python3 ../RaBbLE-Grimoire/spells/design-lint.py` must stay at 0 errors
 - **Colors:** `../RaBbLE-Grimoire/RaBbLE-Agent/RaBbLE-Palette.md` only — never raw hex
 - **Naming:** Clean TypeScript — no RBCNS prefixes (`q_`, `e_`, `f_`) in new code
 - **Entity API is a contract** — `setEntityState()`, `injectEyeJolt()` and the live attributes are what World drives; change them only with World alongside (`RaBbLE-NeBuLA-API.md`)
