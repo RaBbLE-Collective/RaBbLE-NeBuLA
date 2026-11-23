@@ -4,7 +4,6 @@
  */
 import { SPECIMENS, TIER_LABEL, byId } from './specimens.js';
 import { readControls, effectsOf, loadLook, storeLook, savedLooks, saveLook, deleteLook, cleanLook, toCSS, applyLook, snapshot, changedSince } from './look.js';
-import { REDS } from './trial.js';
 
 const $ = (id) => document.getElementById(id);
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -93,9 +92,6 @@ function commit(remount = false) {
 const groupsOfControls = readControls();
 function drawControls() {
   $('theme').value = look.theme;
-  $('reds').hidden = look.theme !== 'polarity';
-  $('red').replaceChildren(...REDS.map((r) => make('option', { value: r, textContent: r })));
-  $('red').value = look.red || REDS[1];
   $('controls').replaceChildren(...groupsOfControls.map((g, i) => {
     const d = make('details', { open: i < 2 }, make('summary', { textContent: g.title }));
     for (const c of g.controls) d.append(controlRow(c));
@@ -154,8 +150,7 @@ function drawSaved(sel = '') {
 }
 function use(next) { look = cleanLook(next); drawControls(); commit(true); }
 
-$('theme').onchange = (e) => { look.theme = e.target.value; $('reds').hidden = look.theme !== 'polarity'; commit(true); };
-$('red').onchange = (e) => { look.red = e.target.value; commit(); };
+$('theme').onchange = (e) => { look.theme = e.target.value; commit(true); };
 $('saved').onchange = (e) => { const l = savedLooks()[e.target.value]; if (l) use(structuredClone(l)); };
 $('save').onclick = () => { const n = prompt('Name this look', $('saved').value || 'look-1')?.trim(); if (n) { saveLook(n, look); drawSaved(n); say(`Saved ${n}`); } };
 $('del').onclick = () => { const n = $('saved').value; if (n) { deleteLook(n); drawSaved(); say(`Deleted ${n}`); } };

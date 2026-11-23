@@ -6,7 +6,6 @@
  * a colour role points at a palette token, because RaBbLE-Palette.md is locked.
  */
 import EFFECTS from './effects.js';
-import { REDS, polarityCSS } from './trial.js';
 
 const KEY = 'rabble.gallery.look', SAVED = 'rabble.gallery.saved', STYLE_ID = 'rabble-look';
 
@@ -14,7 +13,9 @@ const KEY = 'rabble.gallery.look', SAVED = 'rabble.gallery.saved', STYLE_ID = 'r
 const META = {
   'Glow and colour': {
     '--aether-neon': ['Glow strength', 'How far active things glow. 0 turns glow off', 0, 1, 0.05],
-    '--rabble-accent': ['Default accent', 'Colour of hover edges, the active key and card markers when nothing else is set'],
+    '--rabble-rung-hover': ['Hover strength', 'How much accent a hovered row or key takes', 0, 40, 1],
+    '--rabble-rung-selected': ['Selected strength', 'How much accent a selected row takes', 0, 60, 1],
+    '--rabble-accent': ['Active accent', 'Colour of everything active: focus, pressed, selected, progress'],
     '--aether-grad-b': ['Wordmark start', 'Left end of the RaBbLE wordmark'],
     '--aether-grad-a': ['Wordmark end', 'Right end of the RaBbLE wordmark'],
   },
@@ -101,7 +102,7 @@ const NAME = /^--(rabble|aether)-[a-z0-9-]+$/, VALUE = /^(-?[\d.]+(px|em|ms|%)?|
 export function cleanLook(o) {
   const tokens = {};
   for (const [k, v] of Object.entries(o?.tokens || {})) if (NAME.test(k) && typeof v === 'string' && VALUE.test(v)) tokens[k] = v;
-  return { theme: ['muted', 'polarity'].includes(o?.theme) ? o.theme : '', tokens, ...(REDS.includes(o?.red) && { red: o.red }) };
+  return { theme: o?.theme === 'muted' ? 'muted' : '', tokens };
 }
 
 export const loadLook = () => cleanLook(read(KEY, {}));
@@ -121,9 +122,9 @@ export function applyLook(doc, look) {
   let st = doc.getElementById(STYLE_ID);
   if (!st) { st = doc.createElement('style'); st.id = STYLE_ID; doc.head.appendChild(st); }
   // doubled :root outranks the theme scopes and whatever sheet the page loads later
-  st.textContent = (look.theme === 'polarity' ? polarityCSS(look.red || REDS[1]) : '') + toCSS(look, ':root:root');
+  st.textContent = toCSS(look, ':root:root');
   const root = doc.documentElement;
-  if (look.theme === 'muted') root.dataset.aether = 'muted';
+  if (look.theme) root.dataset.aether = look.theme;
   else if (root.dataset.aether === 'muted') delete root.dataset.aether;
 }
 

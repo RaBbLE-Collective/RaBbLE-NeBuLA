@@ -19,7 +19,7 @@ const box = (inner, cls = '') => `<div class="g-box ${cls}">${inner}</div>`;
 
 const AETHER = [
   { id: 'buttons', title: 'Keys', html:
-    row(cell('.rabble-btn, -cyan, -magenta, -ghost, .is-secondary', inline(btn('', 'Flash') + btn('rabble-btn-cyan', 'Connect') + btn('rabble-btn-magenta', 'Listen') + btn('rabble-btn-ghost', 'Cancel') + btn('is-secondary', 'Later')))) + row(cell('shapes: default, -soft, -round, -pill', inline(btn('rabble-btn-cyan', 'Square') + btn('rabble-btn-cyan rabble-btn-soft', 'Soft') + btn('rabble-btn-cyan rabble-btn-round', 'Round') + btn('rabble-btn-cyan rabble-btn-pill', 'Pill'))),
+    row(cell('.rabble-btn-primary (one per view), .rabble-btn, -cyan (goes somewhere), -magenta, -ghost, .is-secondary', inline(btn('rabble-btn-primary', 'Flash') + btn('', 'Verify') + btn('rabble-btn-cyan', 'Connect') + btn('rabble-btn-magenta', 'Listen') + btn('rabble-btn-ghost', 'Cancel') + btn('is-secondary', 'Later')))) + row(cell('shapes: default, -soft, -round, -pill', inline(btn('rabble-btn-cyan', 'Square') + btn('rabble-btn-cyan rabble-btn-soft', 'Soft') + btn('rabble-btn-cyan rabble-btn-round', 'Round') + btn('rabble-btn-cyan rabble-btn-pill', 'Pill'))),
       cell('-circle: -sm, default, -lg, active', inline(btn('rabble-btn-circle rabble-btn-sm', 'A', 'aria-label="A"') + btn('rabble-btn-circle rabble-btn-cyan', 'B', 'aria-label="B"') + btn('rabble-btn-circle rabble-btn-lg rabble-btn-magenta', 'X', 'aria-label="X"') + btn('rabble-btn-circle is-active', 'Y', 'aria-label="Y"'))),
       cell('rounded and active', inline(btn('rabble-btn-round is-active', 'Armed') + btn('rabble-btn-pill rabble-btn-cyan is-active', 'Linked')))) +
     row(cell('-sm, default, -lg', inline(btn('rabble-btn-sm', 'Small') + btn('', 'Default') + btn('rabble-btn-lg', 'Large'))),
@@ -32,7 +32,7 @@ const AETHER = [
   { id: 'cards', title: 'Plates', html: row(
     cell('.rabble-card', card('', 'Aether', 'Tokens, components, motion.'), 280),
     cell('-magenta, -cyan, -violet', card('rabble-card-magenta', 'NeBuLA', 'Effects.') + card('rabble-card-cyan', 'sCoRE', 'Engine.') + card('rabble-card-violet', 'World', 'App.'), 280),
-    cell('.is-flat, .is-raised, .is-active', card('rabble-accent-cyan is-flat', 'Flat') + card('rabble-accent-cyan is-raised', 'Raised') + card('rabble-accent-cyan is-active', 'Active'), 280)) },
+    cell('.is-flat, .is-raised, .is-active', card('is-flat', 'Flat') + card('is-raised', 'Raised') + card('is-active', 'Active'), 280)) },
   { id: 'inputs', title: 'Fields', html: row(
     field('rest', '<input class="rabble-input" placeholder="placeholder">'),
     field('filled', '<input class="rabble-input" value="calm">'),
@@ -41,13 +41,13 @@ const AETHER = [
     field('invalid', '<input class="rabble-input" aria-invalid="true" value="bad value">'),
     field('select', '<select class="rabble-input"><option>calm</option><option>curious</option></select>'),
     field('textarea', '<textarea class="rabble-input" rows="2">text</textarea>'),
-    field('check, radio', inline('<input type="checkbox" class="rabble-check"><input type="checkbox" class="rabble-check" checked><input type="checkbox" class="rabble-check" disabled checked><input type="checkbox" class="rabble-check" aria-invalid="true"><input type="radio" name="r" class="rabble-radio"><input type="radio" name="r" class="rabble-radio rabble-accent-cyan" checked>'))) },
+    field('check, radio', inline('<input type="checkbox" class="rabble-check"><input type="checkbox" class="rabble-check" checked><input type="checkbox" class="rabble-check" disabled checked><input type="checkbox" class="rabble-check" aria-invalid="true"><input type="radio" name="r" class="rabble-radio"><input type="radio" name="r" class="rabble-radio" checked>'))) },
   { id: 'tabs', title: 'Tabs and table', html:
-    row(cell('.rabble-tabs', '<div class="rabble-tabs rabble-accent-cyan" role="tablist"><button class="rabble-tab" role="tab" aria-selected="true">Apps</button><button class="rabble-tab" role="tab">Captures</button><button class="rabble-tab" role="tab" disabled>Mesh</button></div>', 420)) +
-    row(cell('.rabble-table', '<table class="rabble-table rabble-accent-cyan"><thead><tr><th>Organ</th><th>State</th><th class="is-num">Lag ms</th></tr></thead><tbody><tr><td>NeBuLA</td><td>calm</td><td class="is-num">12</td></tr><tr class="is-selected"><td>Pocket</td><td>curious</td><td class="is-num">240</td></tr><tr><td>sCoRE</td><td>calm</td><td class="is-num">38</td></tr></tbody></table>', 620)) },
+    row(cell('.rabble-tabs', '<div class="rabble-tabs" role="tablist"><button class="rabble-tab" role="tab" aria-selected="true">Apps</button><button class="rabble-tab" role="tab">Captures</button><button class="rabble-tab" role="tab" disabled>Mesh</button></div>', 420)) +
+    row(cell('.rabble-table', '<table class="rabble-table"><thead><tr><th>Organ</th><th>State</th><th class="is-num">Lag ms</th></tr></thead><tbody><tr><td>NeBuLA</td><td>calm</td><td class="is-num">12</td></tr><tr class="is-selected"><td>Pocket</td><td>curious</td><td class="is-num">240</td></tr><tr><td>sCoRE</td><td>calm</td><td class="is-num">38</td></tr></tbody></table>', 620)) },
   { id: 'status', title: 'Status', html:
-    row(cell('.rabble-status-pill', inline('<span class="rabble-status-pill"><span class="rabble-status-dot"></span>online</span><span class="rabble-status-pill"><span class="rabble-status-dot magenta"></span>busy</span><span class="rabble-status-pill"><span class="rabble-status-dot violet"></span>idle</span><span class="rabble-status-pill"><span class="rabble-status-dot offline"></span>offline</span>'))) +
-    row(cell('.rabble-tag', inline(['', 'cyan', 'violet', 'green', 'red', 'yellow', 'pink'].map((t) => `<span class="rabble-tag ${t && 'rabble-tag-' + t}">${t || 'magenta'}</span>`).join(''))),
+    row(cell('.rabble-status-pill', inline('<span class="rabble-status-pill"><span class="rabble-status-dot"></span>online</span><span class="rabble-status-pill"><span class="rabble-status-dot magenta"></span>busy</span><span class="rabble-status-pill"><span class="rabble-status-dot violet"></span>thinking</span><span class="rabble-status-pill"><span class="rabble-status-dot offline"></span>offline</span>'))) +
+    row(cell('.rabble-tag', inline(['', 'magenta', 'cyan', 'violet', 'green', 'red', 'yellow', 'pink'].map((t) => `<span class="rabble-tag ${t && 'rabble-tag-' + t}">${t || 'label'}</span>`).join(''))),
       cell('.rabble-badge', inline(['magenta', 'cyan', 'violet', 'pink', 'green', 'yellow', 'red'].map((t) => `<span class="rabble-badge rabble-accent-${t}">${t}</span>`).join('')))) +
     row(cell('.rabble-progress', '<div class="rabble-progress" style="width:100%"><div class="rabble-progress-fill" style="width:60%"></div></div>', 300),
       cell('.rabble-rail', '<div class="rabble-rail" style="width:100%"><div class="rabble-rail-fill" style="width:40%"></div></div>', 300),
@@ -61,7 +61,7 @@ const AETHER = [
       cell('.rabble-border-harmony, .slow, .fast', ['', 'slow', 'fast'].map((s) => `<div class="rabble-panel rabble-border-harmony ${s}"><div class="rabble-section-header">Ring ${s}</div></div>`).join(''), 320),
       cell('.rabble-harmony-line, .slow, .fast', ['', 'slow', 'fast'].map((s) => `<div class="rabble-harmony-line ${s}" style="width:100%"></div>`).join(''), 320),
       cell('.rabble-glass, -heavy', '<div class="rabble-glass" style="padding:16px">glass</div><div class="rabble-glass-heavy" style="padding:16px">glass heavy</div>', 320)) +
-    row(cell('.rabble-overlay-login', box('<div class="rabble-overlay" style="position:absolute"><div class="rabble-overlay-login rabble-accent-cyan"><div style="padding:20px"><div class="rabble-section-header">Sign in</div><input class="rabble-input" placeholder="email"><div style="margin-top:12px"><button class="rabble-btn rabble-btn-sm">Enter</button></div></div></div></div>', 'is-wide')),
+    row(cell('.rabble-overlay-login', box('<div class="rabble-overlay" style="position:absolute"><div class="rabble-overlay-login"><div style="padding:20px"><div class="rabble-section-header">Sign in</div><input class="rabble-input" placeholder="email"><div style="margin-top:12px"><button class="rabble-btn rabble-btn-sm">Enter</button></div></div></div></div>', 'is-wide')),
       cell('.rabble-whisper', box('<div class="rabble-whisper is-active rabble-accent-violet" style="position:absolute;right:16px"><div class="rabble-whisper-head"><span class="rabble-whisper-name">Grimoire</span></div><div class="rabble-whisper-body">Knowledge layer. Docs, spells, registry.</div></div>', 'is-mid')),
       ...['nav', 'log', 'ios'].map((k) => cell('.rabble-overlay-' + k, box(`<div class="rabble-overlay rabble-overlay-${k}" style="position:absolute"><div style="padding:16px"><div class="rabble-section-header">${k}</div><div class="rabble-transmission">Grimoire, Pocket, World</div></div></div>`, 'is-mid')))) },
   { id: 'motion', title: 'Motion', html: row(
@@ -72,10 +72,10 @@ const AETHER = [
     cell('.rabble-transmission', '<div style="width:220px"><span class="rabble-transmission" style="display:block">a long line from the entity that truncates at its edge</span></div>'),
     cell('.rabble-cursor', '<span class="rabble-mono-label">ready<span class="rabble-cursor"></span></span>')) },
   { id: 'chat', title: 'Chat and log', html: row(
-    cell('.rabble-chat, .rabble-askbox', '<div class="rabble-chat rabble-accent-magenta"><div class="rabble-chat-bubble is-entity">The build failed twice.</div><div class="rabble-chat-bubble is-user">retry with the cache off</div><div class="rabble-chat-bubble is-entity">Running.</div></div><div class="rabble-askbox rabble-accent-cyan"><label class="rabble-field-label">ask</label><div class="rabble-askbox-input"><input placeholder="say something"><button class="rabble-btn rabble-btn-sm">Send</button></div></div>', 520),
+    cell('.rabble-chat, .rabble-askbox', '<div class="rabble-chat rabble-accent-magenta"><div class="rabble-chat-bubble is-entity">The build failed twice.</div><div class="rabble-chat-bubble is-user">retry with the cache off</div><div class="rabble-chat-bubble is-entity">Running.</div></div><div class="rabble-askbox"><label class="rabble-field-label">ask</label><div class="rabble-askbox-input"><input placeholder="say something"><button class="rabble-btn rabble-btn-sm">Send</button></div></div>', 520),
     cell('.rabble-log', '<div class="rabble-log" style="border:1px solid var(--rabble-border);padding:12px"><div class="rabble-log-line is-system"><span class="rabble-log-who">sys</span> boot ok</div><div class="rabble-log-line is-entity"><span class="rabble-log-who">rabble</span> calm</div><div class="rabble-log-line is-user"><span class="rabble-log-who">user</span> status</div></div>', 420)) },
   { id: 'terminal', title: 'Terminal and prose', html: row(
-    cell('.rabble-terminal', '<div class="rabble-terminal">' + [['04', 'ok', 'OK', 'flashed <span class="hi-c">pocket</span> in <span class="hi-g">11s</span>'], ['09', 'warn', 'WARN', 'staged <span class="hi-y">3</span> files'], ['10', 'err', 'ERR', '<span class="hi-m">serial busy</span>'], ['11', 'info', 'INFO', 'retry'], ['12', 'rbl', 'RBL', 'calm <span class="rabble-cursor"></span>']].map(([s, c, l, m]) => `<div class="rabble-log-line"><span class="rabble-log-ts">12:01:${s}</span> <span class="rabble-log-tag ${c}">${l}</span> <span class="rabble-log-msg">${m}</span></div>`).join('') + '</div>', 640),
+    cell('.rabble-terminal', '<div class="rabble-terminal">' + [['04', 'ok', 'OK', 'flashed <span class="hi-c">pocket</span> in <span class="hi-g">11s</span>'], ['09', 'warn', 'WARN', 'staged <span class="hi-y">3</span> files'], ['10', 'err', 'ERR', 'serial busy'], ['11', 'info', 'INFO', 'retry'], ['12', 'rbl', 'RBL', 'calm <span class="rabble-cursor"></span>']].map(([s, c, l, m]) => `<div class="rabble-log-line"><span class="rabble-log-ts">12:01:${s}</span> <span class="rabble-log-tag ${c}">${l}</span> <span class="rabble-log-msg">${m}</span></div>`).join('') + '</div>', 640),
     cell('prose', '<p>Body text with <a href="#">a link</a> and <code>code</code>.</p><pre><code>npm run build</code></pre><hr>', 360)) },
   { id: 'type', title: 'Type', html:
     row(cell('.rabble-brand-text', '<div class="rabble-brand-text" style="font-size:44px">RaBbLE</div>'), cell('.rabble-brand-flow', '<div class="rabble-brand-flow" style="font-size:44px">RaBbLE</div>')) +
@@ -92,6 +92,10 @@ const AETHER = [
     cell('.rabble-tint-radial', box('', 'rabble-tint-radial')),
     cell('.rabble-crt-sweep', box('', 'rabble-crt-sweep')),
     cell('.rabble-horizon-glow', box('<div class="rabble-horizon-glow"></div>'))) },
+  { id: 'colour-use', title: 'How colour is used', html:
+    cell('the ladder: one accent, more of it as it matters more', '<div class="g-ladder">' + [['rest', '0%'], ['hover', 'var(--rabble-rung-hover)'], ['selected', 'var(--rabble-rung-selected)'], ['focus', 'var(--rabble-rung-focus)'], ['active', '100%']].map(([n, v]) => `<div style="background:color-mix(in srgb, var(--rabble-accent) ${v}, var(--rabble-raised));color:var(--rabble-${n === 'active' ? 'bg' : 'text'})">${n}</div>`).join('') + '</div>') +
+    cell('what each colour says', '<table class="rabble-table"><tbody>' + [['magenta', 'active: where you are, what is on, the one thing to do'], ['cyan', 'names and points: links, titles, info'], ['violet', 'kinds and selected text'], ['green', 'added, passed, running'], ['yellow', 'changed, caution'], ['red', 'removed, failed'], ['pink', 'hover of a filled magenta; scenery'], ['muted', 'everything at rest']].map(([c, w]) => `<tr><td><span class="rabble-tag" style="--rabble-chip:var(--rabble-${c})">${c}</span></td><td>${w}</td></tr>`).join('') + '</tbody></table>') +
+    cell('in code, the same', '<pre class="rabble-terminal g-code"><i class="m">export</i> <i class="v">class</i> <i class="v">Pocket</i> {\n  <i class="c">flash</i>(<i class="p">board</i>) {            <i class="d">// where it lives</i>\n    <i class="m">return</i> <i class="m">this</i>.<i class="c">write</i>(<i class="g">\'1.75C\'</i>, <i class="y">466</i>);\n  }\n}</pre>') },
   { id: 'tokens', title: 'Tokens', html:
     row(...['magenta', 'cyan', 'violet', 'pink', 'bg', 'surface', 'raised', 'border', 'text', 'muted', 'dimmer', 'red', 'green', 'yellow'].map((n) => cell(n, `<div class="g-sw" style="background:var(--rabble-${n})"></div>`))) +
     row(...['magenta-sm', 'magenta-md', 'magenta-lg', 'cyan-sm', 'cyan-md', 'cyan-lg', 'violet-sm', 'violet-md'].map((n) => cell('glow ' + n, `<div class="g-sw is-raised-bg" style="box-shadow:var(--rabble-glow-${n})"></div>`))) +
@@ -231,30 +235,17 @@ const NEBULA = [
 // ---- Aether and NeBuLA on one screen
 
 const SCREENS = [
-  { id: 'energy', title: 'Energy axis (proposal)', mount: (s) => {
-    s.innerHTML = `<div class="g-energy"><div class="g-axis"></div><div class="g-axis-ends"><span>low: rest, ready, listening</span><span>equilibrium: flow, thinking</span><span>high: acting, speaking, on</span></div>
-      <div class="g-inline"><button class="rabble-btn g-e-key">Key</button><span class="rabble-tag g-e-chip">state</span><span class="rabble-status-pill g-e-chip"><span class="rabble-status-dot g-e-dot"></span>signal</span></div>
-      <div class="rabble-progress" style="width:100%;height:6px"><div class="g-e-fill"></div></div><div class="rabble-panel g-e-panel"><div class="rabble-card-title g-e-word">RaBbLE</div><p class="rabble-card-body">Colour follows energy; so do glow, edge and motion. Verdicts (green, yellow, red) are not energy, so they never move with it.</p></div></div>`;
-    const set = (e) => {
-      const [x, y, k] = e < 0.5 ? ['cyan', 'violet', e * 2] : ['violet', 'magenta', e * 2 - 1];
-      const r = s.querySelector('.g-energy');
-      r.style.setProperty('--e', e);
-      r.style.setProperty('--ec', `color-mix(in oklch, var(--rabble-${y}) ${Math.round(k * 100)}%, var(--rabble-${x}))`);
-    };
-    set(0.5);
-    return { knobs: [dial('energy', 'energy', 0.5, 0, 1, 0.01, set)] };
-  } },
   { id: 'screen-console', tier: 'high', title: 'Console', full: true, mount: (s) => {
     s.innerHTML = `<div class="g-console"><div class="rabble-statusbar"><div class="rabble-statusbar-zone"><span class="brandmark">RaBbLE</span></div><div class="rabble-statusbar-zone"><span class="sb-entity-state">calm</span></div><div class="rabble-statusbar-zone"><span class="sb-uptime">up <span class="sb-val">4h</span></span></div></div>
       <div class="g-console-entity"></div>
-      <aside class="g-console-side">${card('rabble-accent-cyan is-active', 'Pocket', 'Linked, 1.75C')}${card('rabble-accent-violet', 'sCoRE', 'Two sessions open')}<div class="rabble-tabs rabble-accent-cyan" role="tablist"><button class="rabble-tab" role="tab" aria-selected="true">Apps</button><button class="rabble-tab" role="tab">Captures</button></div>
+      <aside class="g-console-side">${card('is-active', 'Pocket', 'Linked, 1.75C')}${card('rabble-accent-violet', 'sCoRE', 'Two sessions open')}<div class="rabble-tabs" role="tablist"><button class="rabble-tab" role="tab" aria-selected="true">Apps</button><button class="rabble-tab" role="tab">Captures</button></div>
       <div class="rabble-log"><div class="rabble-log-line is-system"><span class="rabble-log-who">sys</span> boot ok</div><div class="rabble-log-line is-entity"><span class="rabble-log-who">rabble</span> calm</div></div>
-      <div class="rabble-askbox rabble-accent-cyan"><div class="rabble-askbox-input"><input placeholder="say something"><button class="rabble-btn rabble-btn-sm">Send</button></div></div></aside></div>`;
+      <div class="rabble-askbox"><div class="rabble-askbox-input"><input placeholder="say something"><button class="rabble-btn rabble-btn-sm">Send</button></div></div></aside></div>`;
     return { knobs: nimbusKnobs(nimbus(s.querySelector('.g-console-entity'))) };
   } },
   { id: 'screen-signin', title: 'Sign in', full: true, mount: (s, N) => {
     const h = fx('starfield')(s, N);
-    s.insertAdjacentHTML('beforeend', `<div class="g-signin"><div class="rabble-brand-flow" style="font-size:44px">RaBbLE</div><div class="rabble-panel"><div class="rabble-section-header">Sign in</div><label class="rabble-field-label">email</label><input class="rabble-input"><label class="rabble-field-label">password</label><input class="rabble-input" type="password"><div class="g-inline" style="margin-top:16px">${btn('rabble-btn-cyan', 'Enter')}${btn('rabble-btn-ghost', 'Invite')}</div></div></div>`);
+    s.insertAdjacentHTML('beforeend', `<div class="g-signin"><div class="rabble-brand-flow" style="font-size:44px">RaBbLE</div><div class="rabble-panel"><div class="rabble-section-header">Sign in</div><label class="rabble-field-label">email</label><input class="rabble-input"><label class="rabble-field-label">password</label><input class="rabble-input" type="password"><div class="g-inline" style="margin-top:16px">${btn('rabble-btn-primary', 'Enter')}${btn('rabble-btn-ghost', 'Invite')}</div></div></div>`);
     return { knobs: [dial('activity', 'activity', 0.4, 0, 1, 0.05, (v) => h.setParams({ activity: v }))] };
   } },
 ].map((s) => ({ group: 'Screens', ...s }));
