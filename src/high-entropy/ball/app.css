@@ -4,10 +4,10 @@
   --ink: #e9eaf2;
   --dim: #8a8ea3;
   --line: rgba(233, 234, 242, 0.45);
-  --cyan: #5cc8ec;
-  --magenta: #ea4f9b;
+  --cyan: var(--rabble-cyan);
+  --magenta: var(--rabble-magenta);
   --chip: rgba(255, 255, 255, 0.06);
-  --chip-on: rgba(92, 200, 236, 0.16);
+  --chip-on: color-mix(in srgb, var(--rabble-magenta) 16%, var(--rabble-raised));
   --logo: "Orbitron", "Eurostile", "Bank Gothic", ui-sans-serif, sans-serif;
   --hand: "Caveat", "Comic Sans MS", "Segoe Print", cursive;
   --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;

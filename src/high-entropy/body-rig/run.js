@@ -1,5 +1,5 @@
 /**
- * high-entropy/body-rig/run.js: moved from RaBbLE-Xperimental (drop 20261013-entity-rig), body unchanged (S358).
+ * high-entropy/body-rig/run.js: moved from RaBbLE-Xperimental (drop 20261013-entity-rig), body unchanged (S358), poles on the palette (S359).
  * `env` stands in for the page: document is the element's shadow root, and timers, listeners and audio stop with it.
  */
 export function run({ document, window, requestAnimationFrame, cancelAnimationFrame, addEventListener, removeEventListener, setTimeout, setInterval, clearTimeout, clearInterval, THREE, AudioContext, ResizeObserver, IntersectionObserver, MutationObserver }) {
@@ -17,7 +17,7 @@ const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(32,1,0.1,200);
 
 /* ---------- palette ---------- */
-const CYAN=new THREE.Color('#4fe3f0'), MAG=new THREE.Color('#ec4c96');
+const CYAN=new THREE.Color('#00f5ff'), MAG=new THREE.Color('#ff2d9b');
 const colA=CYAN.clone(), colB=MAG.clone();
 const inkU={value:new THREE.Color('#17161b')};
 const SKY={paper:new THREE.Color('#f6f6f4'), void:new THREE.Color('#0b0b10')};
@@ -200,7 +200,7 @@ function drawFace(t){
   portalEye(c,PR,-1,P.recedeR,glide,cb,cb,ca);
   portalEye(c,PL, 1,P.recedeL,glide,ca,ca,cb);
   c.save(); c.globalCompositeOperation='lighter'; c.lineCap='round';
-  [[ca,0,1],[cb,2.2,1],['#9b7bf0',4.1,0.6]].forEach(([col,ph,k])=>{
+  [[ca,0,1],[cb,2.2,1],['#bf5fff',4.1,0.6]].forEach(([col,ph,k])=>{
     c.beginPath(); for(let i=0;i<=80;i++){ const u=i/80, x=150+u*212, e=Math.sin(u*Math.PI);
       const w=Math.sin(u*14+t*6+ph)*0.6+Math.sin(u*27-t*9.5+ph*2)*0.4; const y=452+w*e*P.wave*430*k;
       if(i) c.lineTo(x,y); else c.moveTo(x,y); }
@@ -394,7 +394,7 @@ const groundMat=new THREE.ShaderMaterial({
 scene.add(new THREE.Mesh(new THREE.PlaneGeometry(120,120).rotateX(-Math.PI/2),groundMat));
 
 /* ================= GIZMOS ================= */
-const GZ={hand:'#ff9f1c', aim:'#ffd166', pole:'#8b6cff', ball:'#ffb44d', body:'#2fb866', look:'#2e9bff'};
+const GZ={hand:'#ff9f1c', aim:'#ffd166', pole:'#bf5fff', ball:'#ffb44d', body:'#2fb866', look:'#2e9bff'};
 const gizmoLayer=G(); scene.add(gizmoLayer);
 const overMat=(c,o)=>new THREE.MeshBasicMaterial({color:new THREE.Color(c),transparent:true,opacity:o,depthTest:false,depthWrite:false});
 const pickMat=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthTest:false,depthWrite:false});

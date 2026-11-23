@@ -2,7 +2,7 @@
 :host{
   --bg:#07070b; --fg:#ecebf2; --muted:#8e8c99; --line:#25242e; --panel:#0f0f15;
   --chip:#15141c; --chip-on:#ecebf2; --chip-on-fg:#0c0c11;
-  --cyan:#4fe3f0; --mag:#ec4c96; --violet:#9b7bf0;
+  --cyan:var(--rabble-cyan); --mag:var(--rabble-magenta); --violet:var(--rabble-violet);
   --font-display:"Kalam","Comic Neue",cursive;
   --font-ui:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
   color-scheme:dark;

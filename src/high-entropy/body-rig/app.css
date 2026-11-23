@@ -2,7 +2,7 @@
 :host{
   --bg:#f1f1ef; --stage:#f6f6f4; --fg:#1d1c21; --muted:#6c6a72; --line:#d6d4d9; --panel:#ebeae8;
   --chip:#ffffff; --chip-on:#1d1c21; --chip-on-fg:#f4f4f2;
-  --cyan:#4fe3f0; --mag:#ec4c96; --amber:#ff9f1c; --violet:#8b6cff; --green:#2fb866; --blue:#2e9bff;
+  --cyan:var(--rabble-cyan); --mag:var(--rabble-magenta); --amber:#ff9f1c; --violet:var(--rabble-violet); --green:#2fb866; --blue:#2e9bff;
   --font-display:"Kalam", "Comic Neue", cursive;
   --font-ui:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }

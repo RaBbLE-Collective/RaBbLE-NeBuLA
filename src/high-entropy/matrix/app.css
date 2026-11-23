@@ -5,7 +5,7 @@
   --ink: #14161C;
   --muted: #565C6E;
   --line: #D3D7E1;
-  --focus: #C2255F;
+  --focus: var(--rabble-magenta);
   --warn: #A84A00;
   --pole-cyan: var(--rabble-cyan); /* rabble_color_cyan */
   --pole-mag: var(--rabble-magenta);  /* rabble_color_magenta */
@@ -20,7 +20,7 @@
     --ink: #ECEEF5;
     --muted: #9EA4B8;
     --line: #2A2F3D;
-    --focus: #FF6B9D;
+    --focus: var(--rabble-magenta);
     --warn: #F2A33A;
     color-scheme: dark;
   }
@@ -31,7 +31,7 @@
   --ink: #ECEEF5;
   --muted: #9EA4B8;
   --line: #2A2F3D;
-  --focus: #FF6B9D;
+  --focus: var(--rabble-magenta);
   --warn: #F2A33A;
   color-scheme: dark;
 }

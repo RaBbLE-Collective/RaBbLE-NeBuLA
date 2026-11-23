@@ -2,9 +2,9 @@
 export default {
   "--rabble-accent": [
     "tabs",
+    "buttons",
     "colour-use",
     "windows",
-    "buttons",
     "screen-signin",
     "themes",
     "backgrounds",
@@ -54,12 +54,12 @@ export default {
     "terminal"
   ],
   "--rabble-edge-w": [
-    "windows",
     "buttons",
+    "windows",
     "colour-use",
     "themes",
-    "tabs",
     "screen-signin",
+    "tabs",
     "inputs",
     "panels",
     "chat"
@@ -82,8 +82,8 @@ export default {
     "type"
   ],
   "--rabble-lh-body": [
-    "windows",
     "buttons",
+    "windows",
     "panels",
     "themes",
     "nav",
@@ -103,8 +103,8 @@ export default {
     "windows",
     "buttons",
     "themes",
-    "status",
     "colour-use",
+    "status",
     "tabs",
     "screen-signin",
     "panels",
@@ -176,9 +176,9 @@ export default {
     "buttons"
   ],
   "--rabble-fs-body": [
-    "buttons",
     "nav",
     "panels",
+    "buttons",
     "windows",
     "type",
     "terminal",
@@ -222,13 +222,14 @@ export default {
     "colour-use",
     "tabs"
   ],
+  "--rabble-rung-hover": [
+    "chat",
+    "colour-use"
+  ],
   "--rabble-fs-h4": [
     "type"
   ],
   "--rabble-tracking-display": [
     "type"
-  ],
-  "--rabble-rung-hover": [
-    "colour-use"
   ]
 };

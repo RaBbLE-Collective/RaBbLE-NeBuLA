@@ -1,5 +1,5 @@
 /**
- * high-entropy/matrix/run.js: moved from RaBbLE-Xperimental (drop 20261106-rabble-matrix-builder), body unchanged (S358).
+ * high-entropy/matrix/run.js: moved from RaBbLE-Xperimental (drop 20261106-rabble-matrix-builder), body unchanged (S358), poles on the palette (S359).
  * `env` stands in for the page: document is the element's shadow root, and timers, listeners and audio stop with it.
  */
 export function run({ document, window, requestAnimationFrame, cancelAnimationFrame, addEventListener, removeEventListener, setTimeout, setInterval, clearTimeout, clearInterval, THREE, AudioContext, ResizeObserver, IntersectionObserver, MutationObserver }) {
@@ -186,12 +186,12 @@ export function run({ document, window, requestAnimationFrame, cancelAnimationFr
     }
     var inset = 10 / 230 * cw, lw = Math.max(1.5, cw * 0.026);
     var sc = sel % cols, sr = Math.floor(sel / cols);
-    dashedRect(ctx, vw.ox + sc * cw + inset, vw.oy + sr * ch + inset, cw - 2 * inset, ch - 2 * inset, '#D72C6B', lw);
+    dashedRect(ctx, vw.ox + sc * cw + inset, vw.oy + sr * ch + inset, cw - 2 * inset, ch - 2 * inset, '#ff2d9b', lw);
     if (hud) {
       var hc = hud.i % cols, hr = Math.floor(hud.i / cols), hx = vw.ox + hc * cw + inset, hw = cw - 2 * inset;
       if (hud.scope === 'left') hw = hw / 2;
       if (hud.scope === 'right') { hw = hw / 2; hx += hw; }
-      dashedRect(ctx, hx, vw.oy + hr * ch + inset, hw, ch - 2 * inset, hud.color, lw * 1.4, 'rgba(215,44,107,0.08)');
+      dashedRect(ctx, hx, vw.oy + hr * ch + inset, hw, ch - 2 * inset, hud.color, lw * 1.4, 'rgba(255,45,155,0.08)');
     }
   }
   function buildGrid() {
@@ -514,7 +514,7 @@ export function run({ document, window, requestAnimationFrame, cancelAnimationFr
 
   /* ---------- gestures ---------- */
   var SHORT = 14, LONG = 80, HOLD_MS = 420, SLOP = 10;
-  var PINK = '#D72C6B', AMBER = '#A84A00';
+  var PINK = '#ff2d9b', AMBER = '#A84A00';
   function classify(dx, dy, fx) {
     var ax = Math.abs(dx), ay = Math.abs(dy), d = Math.hypot(dx, dy);
     if (d < SHORT) return { kind: 'tap', mask: S, scope: 'cell', color: PINK, label: 'Release to switch the bracket', done: '' };

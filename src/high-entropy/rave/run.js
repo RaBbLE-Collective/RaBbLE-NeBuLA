@@ -1,5 +1,5 @@
 /**
- * high-entropy/rave/run.js: moved from RaBbLE-Xperimental (drop 20261013-rabble-rave), body unchanged (S358).
+ * high-entropy/rave/run.js: moved from RaBbLE-Xperimental (drop 20261013-rabble-rave), body unchanged (S358), poles on the palette (S359).
  * `env` stands in for the page: document is the element's shadow root, and timers, listeners and audio stop with it.
  */
 export function run({ document, window, requestAnimationFrame, cancelAnimationFrame, addEventListener, removeEventListener, setTimeout, setInterval, clearTimeout, clearInterval, THREE, AudioContext, ResizeObserver, IntersectionObserver, MutationObserver }) {
@@ -23,7 +23,7 @@ const sm=x=>{ x=clamp(x,0,1); return x*x*(3-2*x); };
 const n1=t=>Math.sin(t)*0.6+Math.sin(t*2.3+1.7)*0.3+Math.sin(t*5.1+0.4)*0.1;
 
 /* ================= PALETTE (entity spec section 2) ================= */
-const CYAN=new THREE.Color('#4fe3f0'), MAG=new THREE.Color('#ec4c96'), VIO=new THREE.Color('#9b7bf0'), BLUE=new THREE.Color('#3d5cff'), WHITE=new THREE.Color('#f2f1ff');
+const CYAN=new THREE.Color('#00f5ff'), MAG=new THREE.Color('#ff2d9b'), VIO=new THREE.Color('#bf5fff'), BLUE=new THREE.Color('#3d5cff'), WHITE=new THREE.Color('#f2f1ff');
 const colA=CYAN.clone(), colB=MAG.clone();
 const inkU={value:new THREE.Color('#17161b')};
 const hex=c=>'#'+c.getHexString();
@@ -98,10 +98,10 @@ const addBasic=(o)=>new THREE.MeshBasicMaterial(Object.assign({transparent:true,
 function matcapTex(){
   const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d');
   const lg=g.createLinearGradient(0,0,0,256);
-  lg.addColorStop(0,'#f6f7ff'); lg.addColorStop(0.4,'#8a90a6'); lg.addColorStop(0.5,'#15141b'); lg.addColorStop(0.64,'#3b3448'); lg.addColorStop(1,'#a24a7e');
+  lg.addColorStop(0,'#f6f7ff'); lg.addColorStop(0.4,'#8a90a6'); lg.addColorStop(0.5,'#15141b'); lg.addColorStop(0.64,'#3b3448'); lg.addColorStop(1,'#ff2d9b');
   g.fillStyle=lg; g.fillRect(0,0,256,256);
   const blob=(x,y,r,col)=>{ const rg=g.createRadialGradient(x,y,0,x,y,r); rg.addColorStop(0,col); rg.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=rg; g.fillRect(0,0,256,256); };
-  blob(52,128,92,'rgba(79,227,240,.85)'); blob(206,150,80,'rgba(236,76,150,.7)'); blob(96,66,42,'rgba(255,255,255,.95)');
+  blob(52,128,92,'rgba(0,245,255,.85)'); blob(206,150,80,'rgba(255,45,155,.7)'); blob(96,66,42,'rgba(255,255,255,.95)');
   g.globalCompositeOperation='destination-in'; g.beginPath(); g.arc(128,128,128,0,Math.PI*2); g.fill();
   const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; return t;
 }
@@ -380,7 +380,7 @@ function drawFace(t,P){
   portalEye(c,PR,-1,P.recedeR,glide,cb,cb,ca);
   portalEye(c,PL, 1,P.recedeL,glide,ca,ca,cb);
   c.save(); c.globalCompositeOperation='lighter'; c.lineCap='round';
-  [[ca,0,1],[cb,2.2,1],['#9b7bf0',4.1,0.6]].forEach(([col,ph,k])=>{
+  [[ca,0,1],[cb,2.2,1],['#bf5fff',4.1,0.6]].forEach(([col,ph,k])=>{
     c.beginPath(); for(let i=0;i<=80;i++){ const u=i/80, x=150+u*212, e=Math.sin(u*Math.PI);
       const w=Math.sin(u*14+t*6+ph)*0.6+Math.sin(u*27-t*9.5+ph*2)*0.4; const y=452+w*e*P.wave*430*k;
       if(i) c.lineTo(x,y); else c.moveTo(x,y); }
@@ -422,9 +422,9 @@ const hero=crew[0];
 /* ================= LIGHTS ================= */
 scene.add(new THREE.HemisphereLight(0xffffff,0x2a2836,0.45));
 const key=new THREE.DirectionalLight(0xffffff,0.55); key.position.set(3,9,8); scene.add(key);
-const washL=new THREE.DirectionalLight(0x4fe3f0,0.5); washL.position.set(-8,4,6); scene.add(washL);
-const washR=new THREE.DirectionalLight(0xec4c96,0.5); washR.position.set(8,4,6); scene.add(washR);
-const backL=new THREE.DirectionalLight(0x9b7bf0,0.4); backL.position.set(0,5,-8); scene.add(backL);
+const washL=new THREE.DirectionalLight(0x00f5ff,0.5); washL.position.set(-8,4,6); scene.add(washL);
+const washR=new THREE.DirectionalLight(0xff2d9b,0.5); washR.position.set(8,4,6); scene.add(washR);
+const backL=new THREE.DirectionalLight(0xbf5fff,0.4); backL.position.set(0,5,-8); scene.add(backL);
 
 /* ================= GROUND (spec section 9, plus dance-floor tiles, spot pools and kick shockwave) ================= */
 const NS=8;

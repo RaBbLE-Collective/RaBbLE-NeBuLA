@@ -1,5 +1,5 @@
 /**
- * high-entropy/ball/run.js: moved from RaBbLE-Xperimental (drop 20261020-rabble-ball), body unchanged (S358).
+ * high-entropy/ball/run.js: moved from RaBbLE-Xperimental (drop 20261020-rabble-ball), body unchanged (S358), poles on the palette (S359).
  * `env` stands in for the page: document is the element's shadow root, and timers, listeners and audio stop with it.
  */
 export function run({ document, window, requestAnimationFrame, cancelAnimationFrame, addEventListener, removeEventListener, setTimeout, setInterval, clearTimeout, clearInterval, THREE, AudioContext, ResizeObserver, IntersectionObserver, MutationObserver }) {
@@ -36,8 +36,8 @@ export function run({ document, window, requestAnimationFrame, cancelAnimationFr
   scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x2a2030, 0.75));
   const key = new THREE.DirectionalLight(0xffffff, 0.7); key.position.set(3, 5, 4); scene.add(key);
   const rim = new THREE.DirectionalLight(0x9fdcff, 0.5); rim.position.set(-4, 2, -3); scene.add(rim);
-  const glowC = new THREE.PointLight(0x5cc8ec, 0.9, 2.2); glowC.position.set(0.6, -0.75, 0.4); scene.add(glowC);
-  const glowM = new THREE.PointLight(0xea4f9b, 0.9, 2.2); glowM.position.set(-0.6, -0.75, -0.4); scene.add(glowM);
+  const glowC = new THREE.PointLight(0x00f5ff, 0.9, 2.2); glowC.position.set(0.6, -0.75, 0.4); scene.add(glowC);
+  const glowM = new THREE.PointLight(0xff2d9b, 0.9, 2.2); glowM.position.set(-0.6, -0.75, -0.4); scene.add(glowM);
 
   // Fresnel shader (shell + dome)
   function fresnelMat(color, power, intensity, opts) {

@@ -18,17 +18,23 @@ const card = (cls, title, body = '') => `<div class="rabble-card ${cls}"><div cl
 const field = (label, control) => `<div class="g-cell" style="width:280px"><label class="rabble-field-label">${label}</label>${control}</div>`;
 const box = (inner, cls = '') => `<div class="g-box ${cls}">${inner}</div>`;
 
+const POLES = [['rabble-btn-magenta-cyan', 'Summon'], ['rabble-btn-cyan-magenta', 'Resonate']];
+
 const AETHER = [
   { id: 'buttons', title: 'Keys', html:
-    row(cell('.rabble-btn-primary (one per view), .rabble-btn, -cyan (goes somewhere), -magenta, -ghost, .is-secondary', inline(btn('rabble-btn-primary', 'Flash') + btn('', 'Verify') + btn('rabble-btn-cyan', 'Connect') + btn('rabble-btn-magenta', 'Listen') + btn('rabble-btn-ghost', 'Cancel') + btn('is-secondary', 'Later')))) + row(cell('shapes: default, -soft, -round, -pill', inline(btn('rabble-btn-cyan', 'Square') + btn('rabble-btn-cyan rabble-btn-soft', 'Soft') + btn('rabble-btn-cyan rabble-btn-round', 'Round') + btn('rabble-btn-cyan rabble-btn-pill', 'Pill'))),
-      cell('-circle: -sm, default, -lg, active', inline(btn('rabble-btn-circle rabble-btn-sm', 'A', 'aria-label="A"') + btn('rabble-btn-circle rabble-btn-cyan', 'B', 'aria-label="B"') + btn('rabble-btn-circle rabble-btn-lg rabble-btn-magenta', 'X', 'aria-label="X"') + btn('rabble-btn-circle is-active', 'Y', 'aria-label="Y"'))),
-      cell('rounded and active', inline(btn('rabble-btn-round is-active', 'Armed') + btn('rabble-btn-pill rabble-btn-cyan is-active', 'Linked')))) +
+    row(cell('rest: .rabble-btn-primary (one per view), .rabble-btn, -magenta, -cyan (goes somewhere), -ghost, .is-secondary', inline(btn('rabble-btn-primary', 'Flash') + btn('', 'Verify') + btn('rabble-btn-magenta', 'Listen') + btn('rabble-btn-cyan', 'Connect') + btn('rabble-btn-ghost', 'Cancel') + btn('is-secondary', 'Later')))) +
+    row(cell('both poles: -magenta-cyan, -cyan-magenta', inline(POLES.map(([c, l]) => btn(c, l)).join(''))),
+      cell('active', inline(POLES.map(([c, l]) => btn(c + ' is-active', l)).join(''))),
+      cell('filled: with -primary', inline(POLES.map(([c, l]) => btn('rabble-btn-primary ' + c, l)).join('')))) +
+    row(cell('active: the only glow, magenta unless an accent says what it is', inline(btn('is-active', 'Armed') + btn('', 'Listening', 'aria-pressed="true"') + btn('rabble-btn-cyan is-active', 'Linked') + btn('rabble-btn-primary is-active', 'Flashing')))) +
+    row(cell('every accent, active', inline(['magenta', 'cyan', 'violet', 'pink', 'green', 'yellow'].map((a) => btn(`rabble-accent-${a} is-active`, a)).join('')))) +
+    row(cell('broken: red is a verdict, never active', inline(btn('is-invalid', 'Port busy') + btn('rabble-btn-magenta-cyan is-invalid', 'Port busy') + btn('rabble-accent-red', 'Erase'))),
+      cell('disabled', inline(btn('', 'Off', 'disabled') + btn('rabble-btn-primary', 'Off', 'disabled') + btn('rabble-btn-magenta-cyan', 'Off', 'disabled') + btn('rabble-btn-ghost', 'Off', 'disabled')))) +
+    row(cell('shapes: default, -soft, -round, -pill', inline(btn('', 'Square') + btn('rabble-btn-magenta rabble-btn-soft', 'Soft') + btn('rabble-btn-cyan rabble-btn-round', 'Round') + btn('rabble-btn-magenta-cyan rabble-btn-pill', 'Pill'))),
+      cell('-circle: -sm, default, -lg, active', inline(btn('rabble-btn-circle rabble-btn-sm', 'A', 'aria-label="A"') + btn('rabble-btn-circle rabble-btn-cyan-magenta', 'B', 'aria-label="B"') + btn('rabble-btn-circle rabble-btn-lg rabble-btn-magenta', 'X', 'aria-label="X"') + btn('rabble-btn-circle is-active', 'Y', 'aria-label="Y"'))),
+      cell('rounded and active', inline(btn('rabble-btn-round is-active', 'Armed') + btn('rabble-btn-pill rabble-btn-magenta-cyan is-active', 'In flow')))) +
     row(cell('-sm, default, -lg', inline(btn('rabble-btn-sm', 'Small') + btn('', 'Default') + btn('rabble-btn-lg', 'Large'))),
-      cell('pressed', inline(btn('is-pressed', 'Pressed') + btn('rabble-btn-cyan is-pressed', 'Pressed')))) +
-    row(cell('active: the only glow', inline(btn('is-active', 'Armed') + btn('rabble-btn-cyan is-active', 'Linked') + btn('', 'Listening', 'aria-pressed="true"'))),
-      cell('accent on active', inline(['cyan', 'violet', 'green', 'red'].map((a) => btn(`rabble-accent-${a} is-active`, a)).join('')))) +
-    row(cell('disabled', inline(btn('', 'Off', 'disabled') + btn('rabble-btn-cyan', 'Off', 'disabled') + btn('rabble-btn-ghost', 'Off', 'disabled'))),
-      cell('invalid', inline(btn('is-invalid', 'Port busy'))),
+      cell('pressed', inline(btn('is-pressed', 'Pressed') + btn('rabble-btn-magenta is-pressed', 'Pressed') + btn('rabble-btn-cyan-magenta is-pressed', 'Pressed'))),
       cell('link as key', '<a class="rabble-btn rabble-btn-cyan" href="#">Open Deck</a>')) },
   { id: 'cards', title: 'Plates', html: row(
     cell('.rabble-card', card('', 'Aether', 'Tokens, components, motion.'), 280),

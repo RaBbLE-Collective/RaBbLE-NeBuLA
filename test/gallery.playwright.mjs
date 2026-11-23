@@ -64,7 +64,7 @@ check('Pocket page loads with local NeBuLA and the look', (await tok('--rabble-r
 if (shots) await p.screenshot({ path: `${shots}/_app-pocket.png` });
 await p.selectOption('#theme', 'muted'); await p.evaluate(() => { location.hash = 'cards'; }); await ready();
 check('theme reaches the stage', (await frame().evaluate(() => document.documentElement.dataset.aether)) === 'muted');
-check('derived tokens follow the theme', (await tok('--rabble-glow-cyan-md')).includes('#009baa'), await tok('--rabble-glow-cyan-md'));
+check('derived tokens follow the theme', (await tok('--rabble-cyan')) !== '#00f5ff' && (await tok('--rabble-glow-cyan-md')).includes(await tok('--rabble-cyan')), await tok('--rabble-glow-cyan-md'));
 await p.reload(); await ready();
 check('the look survives a reload', (await tok('--rabble-radius-edge')) === '12px');
 await p.click('#reset'); await ready();
