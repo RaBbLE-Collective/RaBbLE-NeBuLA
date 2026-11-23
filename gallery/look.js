@@ -20,7 +20,7 @@ const META = {
     '--aether-grad-a': ['Wordmark end', 'Right end of the RaBbLE wordmark'],
   },
   'Corners': {
-    '--rabble-radius-window': ['Windows', 'Panels, cards, terminals, dialogs. Yours: VSCode 8, Hyprland 10', 0, 24, 1],
+    '--rabble-radius-window': ['Windows', 'Panels, cards, terminals, dialogs. Yours: VSCode 8, niri 12 at the outer edge', 0, 24, 1],
     '--rabble-radius-edge': ['Everything inside', 'Keys, fields, chips, nested boxes', 0, 20, 1],
     '--rabble-radius-sm': ['Soft keys', 'The -soft key shape', 0, 20, 1],
     '--rabble-radius-lg': ['Round keys', 'The -round key shape', 0, 28, 1],
