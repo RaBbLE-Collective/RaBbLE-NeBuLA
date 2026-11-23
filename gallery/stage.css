@@ -51,3 +51,9 @@ html, body { height: 100%; }
   .g-console-side { border-left: 0; border-top: 1px solid var(--rabble-border); }
 }
 
+
+.g-reds { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-top: 16px; max-width: 1200px; }
+.g-red { padding: 10px; border: 2px solid transparent; } .g-red.is-now { border-color: var(--rabble-text); }
+.g-red-block { height: 110px; background: var(--r); } .g-red-mag { height: 34px; background: var(--rabble-magenta); }
+.g-red-name { margin-top: 10px; font-size: 18px; } .g-red-text { margin: 6px 0 10px; font-family: var(--rabble-font-mono); color: var(--r); }
+.g-red-chip { display: inline-block; padding: 2px 8px; border: 1px solid var(--r); font: 12px var(--rabble-font-mono); }

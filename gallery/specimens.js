@@ -96,6 +96,10 @@ const AETHER = [
     cell('.rabble-tint-radial', box('', 'rabble-tint-radial')),
     cell('.rabble-crt-sweep', box('', 'rabble-crt-sweep')),
     cell('.rabble-horizon-glow', box('<div class="rabble-horizon-glow"></div>'))) },
+  { id: 'red-trial', title: 'Red on trial', html:
+    '<div class="g-lab">each block is a red; the bar under it is your magenta. The outlined one is the red in use everywhere now</div><div class="g-reds">' +
+    ['old magenta|#ff2d78', 'A|#ff2d6a', 'B|#ff2d5e', 'C|#ff2d55', 'in use|', 'D|#ff2d45', 'too harsh|#d60000'].map((x) => x.split('|')).map(([n, h]) =>   /* design-lint: ok (candidates) */
+      `<div class="g-red ${h ? '' : 'is-now'}" style="--r:${h || 'var(--rabble-red)'}"><div class="g-red-block"></div><div class="g-red-mag"></div><div class="g-red-name">${n}</div><div class="g-red-text">error: flash failed</div><div class="g-red-chip">FAILED</div></div>`).join('') + '</div>' },
   { id: 'colour-use', title: 'How colour is used', html:
     cell('the ladder: one accent, more of it as it matters more', '<div class="g-ladder">' + [['rest', '0%'], ['hover', 'var(--rabble-rung-hover)'], ['selected', 'var(--rabble-rung-selected)'], ['focus', 'var(--rabble-rung-focus)'], ['active', '100%']].map(([n, v]) => `<div style="background:color-mix(in srgb, var(--rabble-accent) ${v}, var(--rabble-raised));color:var(--rabble-${n === 'active' ? 'bg' : 'text'})">${n}</div>`).join('') + '</div>') +
     cell('what each colour says', '<table class="rabble-table"><tbody>' + [['magenta', 'active: where you are, what is on, the one thing to do'], ['cyan', 'names and points: links, titles, info'], ['violet', 'kinds and selected text'], ['green', 'added, passed, running'], ['yellow', 'changed, caution'], ['red', 'removed, failed'], ['pink', 'hover of a filled magenta; scenery'], ['muted', 'everything at rest']].map(([c, w]) => `<tr><td><span class="rabble-tag" style="--rabble-chip:var(--rabble-${c})">${c}</span></td><td>${w}</td></tr>`).join('') + '</tbody></table>') +
