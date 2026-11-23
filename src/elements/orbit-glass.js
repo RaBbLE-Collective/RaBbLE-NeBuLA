@@ -48,24 +48,45 @@ export class OrbitGlass {
     this.view = null;
     this.s = { slide: 0, slideV: 0, dial: 0, dialV: 0, arcV: 0, arcVV: 0, itemsK: 0, arcOpa: 0, pageFan: 1, snap: 0, wasOpen: false, closing: false, fan: 0, flick: 0 };
     this.page = null; this.fromLeft = false; this._started = false;
+    this.intent = null;   // true: target fully in; false: target out; null: follow view.slide (legacy)
     this.text = true;   // false: skip text and glyphs (geometry-only parity)
   }
 
-  /** The newest view (null: closed). opts.snap: jump to rest at once (a page joining an Orbit already open). */
+  /**
+   * The newest view (null: close). opts.snap: jump to rest at once (a page joining an Orbit already open).
+   * opts.open true|false: the slide TARGET is intent (in / out), whatever view.slide says; view.slide is then only the first frame
+   * (with snap). No opts.open: view.slide is the target (slide > 0 means open).
+   */
   setView(view, opts) {
-    const s = this.s, v = this.view = view || null;
-    if (!v) return;
+    const s = this.s;
+    const open = opts && typeof opts.open === 'boolean' ? opts.open : null;
+    if (!view) {   // close: keep the last view so the slide-out still draws; step() drops it at rest
+      this.intent = false;
+      if (s.slide <= 0) { this.view = null; this._started = false; }
+      return;
+    }
+    this.intent = open;
+    const v = this.view = view;
     this.fromLeft = !!v.from_left;
     if (this.page !== null && v.page !== this.page) { s.pageFan = ORBIT.fanFrom; s.dial = this._dialT(); s.dialV = 0; }   // a new page: the fan opens from 0.6, the dial is already there
     this.page = v.page;
     if (!this._started || (opts && opts.snap)) {
       this._started = true;
       s.dial = this._dialT(); s.arcV = v.arc_v || 0; s.itemsK = v.items_k == null ? 1 : v.items_k; s.arcOpa = v.arc_opa || 0;
-      if (opts && opts.snap) { s.slide = this._slideT(); s.snap = 1; s.wasOpen = this._slideT() >= ORBIT.W; s.pageFan = 1; s.slideV = s.dialV = 0; }
+      if (opts && opts.snap) {
+        s.slide = this.intent === true ? clamp(v.slide == null ? ORBIT.W : v.slide, 0, ORBIT.W) : this._slideT();
+        s.wasOpen = this._slideT() >= ORBIT.W; s.snap = s.slide >= ORBIT.W ? 1 : s.wasOpen && this.intent === true ? 0 : 1;
+        s.pageFan = 1; s.slideV = s.dialV = 0;
+      }
     }
   }
 
-  _slideT() { const v = this.view; return v ? clamp(v.slide == null ? ORBIT.W : v.slide, 0, ORBIT.W) : 0; }
+  _slideT() {
+    const v = this.view;
+    if (!v || this.intent === false) return 0;
+    if (this.intent === true) return ORBIT.W;
+    return clamp(v.slide == null ? ORBIT.W : v.slide, 0, ORBIT.W);
+  }
   _dialT() { const v = this.view; return v && v.dial ? v.dial : 0; }
 
   /** True while something still moves (the host keeps its frame loop on). */
@@ -98,7 +119,10 @@ export class OrbitGlass {
     [s.slide, s.slideV] = spring(s.slide, s.slideV, slideT, om, dt, 0.25, 2);
     if (slideT >= O.W) { s.snap = toward(s.snap, 1, dt / O.snapS); s.wasOpen = true; }
     else if (s.wasOpen) s.snap = toward(s.snap, 0, dt / O.snapBackS);
-    if (s.slide <= 0) { s.snap = 0; s.wasOpen = false; }
+    if (s.slide <= 0) {
+      s.snap = 0; s.wasOpen = false;
+      if (slideT <= 0 && this.intent === false) { this.view = null; this._started = false; }   // closed for good
+    }
     s.closing = s.wasOpen && slideT < O.W;
     [s.dial, s.dialV] = spring(s.dial, s.dialV, this._dialT(), O.dialOmega, dt, 0.0005, 0.005);
     const itemsT = v && v.items_k != null ? v.items_k : 1, arcT = v ? (v.arc_opa || 0) : 0;

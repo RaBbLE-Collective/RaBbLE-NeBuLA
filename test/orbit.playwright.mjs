@@ -82,6 +82,43 @@ await page.waitForTimeout(2000);
 const closed = await ev(() => pocket.orbitState());
 check('setOrbit(null) closes and the face returns', !closed.shown && closed.slide === 0 && await ev(() => getComputedStyle(pocket.shadowRoot.querySelector('.eslide')).visibility) !== 'hidden');
 
+// Intent (S356): the mock animates from open/close intent, never from a snapshot's slide
+const FACE = () => getComputedStyle(pocket.shadowRoot.querySelector('.eslide')).visibility;
+await ev((v) => pocket.setOrbit(Object.assign({}, v, { slide: 120 }), { open: true }), F.home);
+await page.waitForTimeout(2200);
+const io = await ev(() => pocket.orbitState());
+check('open:true with a mid-slide view reaches full slide-in', io.open && io.slide === 466, String(io.slide));
+await ev((v) => pocket.setOrbit(Object.assign({}, v, { slide: 200 }), { open: false }), F.home);
+await page.waitForTimeout(2500);
+const ic = await ev(() => ({ s: pocket.orbitState(), face: FACE() }));
+check('open:false with a mid-slide view slides out and the face returns', !ic.s.shown && ic.s.slide === 0 && ic.face !== 'hidden', JSON.stringify({ slide: ic.s.slide, face: ic.face }));
+await ev((v) => { pocket.setOrbit(Object.assign({}, v, { slide: 0 }), { open: true }); pocket.setOrbit(null); pocket.setOrbit(Object.assign({}, v, { slide: 90 }), { open: false }); pocket.setOrbit(Object.assign({}, v, { slide: 0 }), { open: true }); }, F.home);
+await page.waitForTimeout(2500);
+const ir = await ev(() => pocket.orbitState());
+check('rapid open/close/open ends open', ir.open && ir.slide === 466, String(ir.slide));
+await ev(() => pocket.setOrbit(null));
+await page.waitForTimeout(2200);
+check('closed again after intent tests', !(await ev(() => pocket.orbitState())).shown);
+
+// Touch events (S356): raw panel pixels, one pointer
+await ev(() => { window.__ev = []; pocket.addEventListener('pocket-touch', (e) => __ev.push(['t', e.detail.phase, e.detail.x, e.detail.y])); pocket.addEventListener('pocket-button', (e) => __ev.push(['b', e.detail.button])); });
+const R = await ev(() => { const r = pocket.shadowRoot.querySelector('.screen').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+const at = (px, py) => [R.x + (px + 0.5) / 466 * R.w, R.y + (py + 0.5) / 466 * R.h];
+await page.mouse.move(...at(233, 233)); await page.mouse.down(); await page.mouse.move(...at(300, 250)); await page.mouse.move(R.x + R.w + 50, R.y - 50); await page.mouse.up();
+const evs = await ev(() => __ev.slice());
+check('mouse drag fires down, move, up in panel px', evs[0] && evs[0][1] === 'down' && evs[0][2] === 233 && evs[0][3] === 233 && evs.some(e => e[1] === 'move' && e[2] === 300 && e[3] === 250) && evs.at(-1)[1] === 'up', JSON.stringify(evs));
+check('captured pointer outside the glass is clamped to 0..465', evs.at(-1)[2] === 465 && evs.at(-1)[3] === 0, JSON.stringify(evs.at(-1)));
+await ev(() => { __ev.length = 0; });
+await page.mouse.move(...at(173 + 233, 233 - 115)); await page.mouse.down(); await page.mouse.up();
+await page.mouse.move(...at(173 + 233, 233 + 115)); await page.mouse.down(); await page.mouse.up();
+const bt = (await ev(() => __ev.slice())).filter(e => e[0] === 'b').map(e => e[1]);
+check('tapping the two badges fires pocket-button power, talk', bt.join() === 'power,talk', bt.join());
+await ev(() => { __ev.length = 0; });
+await ev((v) => pocket.setOrbit(v, { snap: true, open: true }), F.home); await page.waitForTimeout(400);
+await page.mouse.move(...at(173 + 233, 233 - 115)); await page.mouse.down(); await page.mouse.up();
+check('no pocket-button while an Orbit shows (touch still fires)', !(await ev(() => __ev.some(e => e[0] === 'b'))) && (await ev(() => __ev.filter(e => e[0] === 't').length)) === 2);
+await ev(() => pocket.setOrbit(null)); await page.waitForTimeout(2200);
+
 // Parity
 let host = process.env.HOST;
 try { if (!host) { host = mkdtempSync(tmpdir() + '/orbit-host-'); execFileSync('bash', [new URL('./orbit-host-render.sh', import.meta.url).pathname, host], { stdio: 'pipe' }); } } catch (e) { console.log('SKIP  parity: host render failed', String(e.message).slice(0, 200)); host = null; }

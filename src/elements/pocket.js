@@ -17,6 +17,18 @@
  *   imu      'dock' (default: fixed pose, zero roll, no sway, head-on) | 'live' (IMU sway and setElevation)
  *   board    '1.75C' (default) | '1.75B' (bezel only)
  *
+ * Orbit on the glass (display only; the Orbit logic lives in the Pocket firmware):
+ *   pocket.setOrbit(view, {open:true|false, snap})  animates from INTENT: open:true slides fully in whatever view.slide says (the
+ *     view's slide is only the first frame with snap); open:false (or setOrbit(null)) slides out even if a later view still
+ *     reports slide>0; no option: view.slide>0 means open (old behaviour).
+ *   pocket.orbitState()
+ *
+ * Events (bubbling, composed), the raw touches the real panel sees, for the page to forward (>orbit=touch:down|move|up:X:Y):
+ *   'pocket-touch'  detail {phase:'down'|'move'|'up', x, y}  integers in the 466x466 panel pixel space, clamped 0..465,
+ *                   one active pointer (pointer capture; mouse drag and touch both work)
+ *   'pocket-button' detail {button:'power'|'talk'}  a tap on a glass badge while no Orbit shows
+ * The mock stays passive for logic: it fires the events and the page decides.
+ *
  * The element is sized by its host (width; it keeps a square aspect).
  * Colors come from Aether tokens only.
  */
@@ -56,6 +68,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:bl
 .screen{position:absolute;left:50%;top:50%;border-radius:50%;overflow:hidden;background:var(--rabble-bg);
   transform:translate(-50%,-50%);width:calc(100% * var(--pk-screen) / var(--pk-box));aspect-ratio:1/1;
   box-shadow:0 0 0 2px var(--rabble-border),inset 0 0 24px color-mix(in srgb,var(--rabble-void) 80%,transparent)}
+.screen{touch-action:none;user-select:none;-webkit-user-select:none}
 .screen>*{pointer-events:none}
 .glass{position:absolute;inset:0;width:100%;height:100%}
 .eslide{position:absolute;inset:0;will-change:transform}
@@ -137,6 +150,7 @@ class NebulaPocketElement extends HTMLElement {
   _build() {
     this._built = true;
     const L = POCKET_LAYOUT;
+    this._ptr = null;
     const root = this.shadowRoot;
     root.innerHTML = `<style>${STYLE}</style><div class="wrap" part="wrap" style="--pk-screen:${L.screen};--pk-box:${L.box}">
       <svg viewBox="0 0 ${L.box} ${L.box}" aria-hidden="true">
@@ -158,6 +172,47 @@ class NebulaPocketElement extends HTMLElement {
     this._body = root.querySelector('[data-r=body]');
     this._screen = root.querySelector('[data-r=screen]');
     this._drawBody();
+    this._bindTouch();
+  }
+
+  // pointer -> 466 panel px (head-on, no roll), events out; one active pointer
+  _panelXY(e) {
+    const N = POCKET_LAYOUT.screen, r = this._screen.getBoundingClientRect();
+    const f = (v, o, w) => Math.max(0, Math.min(N - 1, Math.floor((v - o) / (w || 1) * N)));
+    return [f(e.clientX, r.left, r.width), f(e.clientY, r.top, r.height)];
+  }
+
+  _bindTouch() {
+    const sc = this._screen, fire = (type, detail) => this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
+    const badgeAt = (x, y) => {
+      const G = POCKET_LAYOUT.glass, C = POCKET_LAYOUT.screen / 2;
+      for (let i = 0; i < G.badgeAt.length; i++) { const dx = x - (C + G.badgeAt[i][0]), dy = y - (C + G.badgeAt[i][1]); if (dx * dx + dy * dy <= (G.badgeR + 6) ** 2) return i; }
+      return -1;
+    };
+    sc.addEventListener('pointerdown', (e) => {
+      if (this._ptr !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      this._ptr = e.pointerId;
+      try { sc.setPointerCapture(e.pointerId); } catch (_) { /* synthetic pointer */ }
+      const [x, y] = this._panelXY(e);
+      this._badgeDown = this._orbit.shown ? -1 : badgeAt(x, y);
+      fire('pocket-touch', { phase: 'down', x, y });
+      e.preventDefault();
+    });
+    sc.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== this._ptr) return;
+      const [x, y] = this._panelXY(e);
+      fire('pocket-touch', { phase: 'move', x, y });
+    });
+    const end = (e) => {
+      if (e.pointerId !== this._ptr) return;
+      this._ptr = null;
+      const [x, y] = this._panelXY(e);
+      fire('pocket-touch', { phase: 'up', x, y });
+      if (e.type === 'pointerup' && this._badgeDown >= 0 && !this._orbit.shown && badgeAt(x, y) === this._badgeDown) fire('pocket-button', { button: this._badgeDown ? 'talk' : 'power' });
+      this._badgeDown = -1;
+    };
+    sc.addEventListener('pointerup', end);
+    sc.addEventListener('pointercancel', end);
   }
 
   _drawBody() {
@@ -332,6 +387,9 @@ class NebulaPocketElement extends HTMLElement {
    * The Orbit (Settings / Applets dial) on the glass. Pass the device's `@orbit_view` object, or null to close it.
    * The Orbit slides in with the device's springs and the face and glass rows move aside; call again for every
    * `@orbit` / `>orbit=view` reply. opts.snap: show it at rest at once (joining an Orbit that is already open).
+   * opts.open true|false: animate from intent, not from the snapshot: true slides fully in whatever view.slide says (it is only
+   * the first frame with snap), false slides out even if a later view still reports slide>0. setOrbit(null) = open:false.
+   * Without opts.open view.slide>0 means open (old callers).
    * Display only. See orbit-glass.js for the view fields.
    */
   setOrbit(view, opts) {
