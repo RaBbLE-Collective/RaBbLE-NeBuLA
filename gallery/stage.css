@@ -27,8 +27,17 @@ html, body { height: 100%; }
 .g-items { display: flex; flex-wrap: wrap; gap: 32px; justify-content: center; }
 .g-item { display: flex; flex-direction: column; gap: 8px; align-items: center; }
 
-.g-role { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 16px; align-items: center; max-width: 760px; padding: 10px 0; border-bottom: 1px solid var(--rabble-border); }
-.g-option { margin-bottom: 28px; }
+.g-energy { width: min(680px, 92vw); display: grid; gap: 24px; }
+.g-axis { height: 18px; background: linear-gradient(90deg in oklch, var(--rabble-cyan), var(--rabble-violet) 50%, var(--rabble-magenta)); position: relative; }
+.g-axis::after { content: ""; position: absolute; top: -8px; bottom: -8px; left: calc(var(--e) * 100%); width: 2px; background: var(--rabble-text); }
+.g-axis-ends { display: flex; justify-content: space-between; font: 11px "Share Tech Mono", monospace; color: var(--rabble-muted); }
+/* low energy is a thin dim edge, high energy is a thick lit one: cyan is three times as bright as magenta, so brightness must be evened out by hand */
+.g-e-key { border-color: color-mix(in srgb, var(--ec) calc(25% + var(--e) * 75%), var(--rabble-border)); border-bottom: calc(1px + var(--e) * 3px) solid var(--ec); box-shadow: 0 0 calc(var(--e) * 22px) color-mix(in srgb, var(--ec) calc(var(--e) * 55%), transparent); }
+.g-e-chip { --rabble-chip: color-mix(in srgb, var(--ec) calc(55% + var(--e) * 45%), var(--rabble-muted)); }
+.g-e-dot { background: var(--ec); transform: scale(calc(.8 + var(--e))); }
+.g-e-fill { height: 100%; width: calc(4% + var(--e) * 96%); background: linear-gradient(90deg in oklch, var(--rabble-cyan), var(--ec)); }
+.g-e-panel { border-color: color-mix(in srgb, var(--ec) calc(var(--e) * 80%), var(--rabble-border)); }
+.g-e-word { color: var(--ec); }
 
 /* Screens: entity off-axis, controls on the other side */
 .g-console { position: absolute; inset: 0; display: grid; grid: auto 1fr / minmax(0, 1fr) 340px; }

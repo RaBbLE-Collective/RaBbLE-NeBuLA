@@ -92,17 +92,6 @@ const AETHER = [
     cell('.rabble-tint-radial', box('', 'rabble-tint-radial')),
     cell('.rabble-crt-sweep', box('', 'rabble-crt-sweep')),
     cell('.rabble-horizon-glow', box('<div class="rabble-horizon-glow"></div>'))) },
-  { id: 'colour-roles', title: 'Colour roles (proposal)', html: [
-    ['magenta', 'RaBbLE', 'It speaks, acts, or is on. The active key, the entity\'s words, the wordmark end', 'Active'],
-    ['cyan', 'You and the link', 'What you touch or connect to. Links, focus, your words, a live connection', 'Connect'],
-    ['violet', 'In between', 'Thinking, memory, moving from one to the other', 'Thinking'],
-    ['pink', 'The horizon', 'Scenery only: grid, horizon, ambient entropy. Never a state', 'Horizon'],
-    ['green', 'Proven', 'A check passed. Never just online', 'Holds'],
-    ['yellow', 'Unfinished', 'Caution, staged, not yet proven', 'Staged'],
-    ['red', 'Broken', 'It failed, or it destroys something', 'Failed'],
-    ['text', 'Signal', 'What must be read', 'Read'],
-    ['muted', 'At rest', 'Context you may skip', 'Rest'],
-  ].map(([c, name, why, eg]) => `<div class="g-role"><div class="g-sw" style="background:var(--rabble-${c})"></div><div><div class="rabble-card-title">${name}</div><div class="rabble-card-body">${c}: ${why}</div></div><span class="rabble-tag" style="--rabble-chip:var(--rabble-${c})">${eg}</span></div>`).join('') },
   { id: 'tokens', title: 'Tokens', html:
     row(...['magenta', 'cyan', 'violet', 'pink', 'bg', 'surface', 'raised', 'border', 'text', 'muted', 'dimmer', 'red', 'green', 'yellow'].map((n) => cell(n, `<div class="g-sw" style="background:var(--rabble-${n})"></div>`))) +
     row(...['magenta-sm', 'magenta-md', 'magenta-lg', 'cyan-sm', 'cyan-md', 'cyan-lg', 'violet-sm', 'violet-md'].map((n) => cell('glow ' + n, `<div class="g-sw is-raised-bg" style="box-shadow:var(--rabble-glow-${n})"></div>`))) +
@@ -203,26 +192,6 @@ const NEBULA = [
     draw();
     return { knobs: [pick('active', 'active', ['no', 'yes'], (v) => { live = v === 'yes'; draw(); }), dial('elevation', 'angle', 0, -90, 90, 1, (v) => { angle = v; draw(); })] };
   } },
-  { id: 'crew-options', title: 'Crew colour options (proposal)', tier: 'progress', mount: (s, N) => {
-    const C = Object.fromEntries(N.ui.CREW.map((c) => [c.slug, c])), css = getComputedStyle(document.documentElement);
-    const tok = (n) => css.getPropertyValue('--rabble-' + n).trim();
-    const MATE = { gobble: 'archivist', archivist: 'gobble', quibble: 'nibble', nibble: 'quibble', cobble: 'crumble', crumble: 'cobble', babble: 'dabble', dabble: 'babble' };
-    const row = (title, why, pole) => {
-      const h = document.createElement('div'); h.className = 'g-cell g-option';
-      h.innerHTML = `<div class="rabble-section-header">${title}</div><div class="rabble-card-body">${why}</div>`;
-      const line = document.createElement('div'); line.className = 'g-inline';
-      for (const c of N.ui.CREW) {
-        const b = N.ui.createEntityBody({ size: 104, frame: 'mark', poles: [pole(c), c.base] }), it = document.createElement('div');
-        it.className = 'g-item'; const l = document.createElement('span'); l.className = 'g-lab'; l.textContent = c.name; it.append(b.el, l); line.append(it);
-      }
-      h.append(line); s.append(h);
-    };
-    const lead = (c, v) => (c.slug === 'rabble' ? tok('cyan') : v);
-    row('A. Partner', 'Right: what this organ does. Left: its partner\'s colour. A pair mirror each other, as RaBbLE\'s own two poles do', (c) => lead(c, C[MATE[c.slug]]?.base));
-    row('B. Thread', 'Right: what this organ does. Left: cyan on everyone, the strand of RaBbLE in each organ', (c) => lead(c, tok('cyan')));
-    row('C. Opposite (today)', 'Left: the colour most opposed by hue. Distinct, but the second colour means nothing', (c) => c.pole);
-    return {};
-  } },
   { id: 'ui-eye', title: 'Eyes', code: 'NeBuLA.ui.createGrimoireEye({ size: 80 }).el', mount: (s, N) => {
     const l = N.ui.createGrimoireEye({}), r = N.ui.createGrimoireEye({ side: 'right' }), a = N.ui.createAmbientEye();
     items(s, [['createGrimoireEye left', l.el], ['createGrimoireEye right', r.el], ['createAmbientEye', a.el]]);
@@ -242,6 +211,19 @@ const NEBULA = [
 // ---- Aether and NeBuLA on one screen
 
 const SCREENS = [
+  { id: 'energy', title: 'Energy axis (proposal)', mount: (s) => {
+    s.innerHTML = `<div class="g-energy"><div class="g-axis"></div><div class="g-axis-ends"><span>low: rest, ready, listening</span><span>equilibrium: flow, thinking</span><span>high: acting, speaking, on</span></div>
+      <div class="g-inline"><button class="rabble-btn g-e-key">Key</button><span class="rabble-tag g-e-chip">state</span><span class="rabble-status-pill g-e-chip"><span class="rabble-status-dot g-e-dot"></span>signal</span></div>
+      <div class="rabble-progress" style="width:100%;height:6px"><div class="g-e-fill"></div></div><div class="rabble-panel g-e-panel"><div class="rabble-card-title g-e-word">RaBbLE</div><p class="rabble-card-body">Colour follows energy; so do glow, edge and motion. Verdicts (green, yellow, red) are not energy, so they never move with it.</p></div></div>`;
+    const set = (e) => {
+      const [x, y, k] = e < 0.5 ? ['cyan', 'violet', e * 2] : ['violet', 'magenta', e * 2 - 1];
+      const r = s.querySelector('.g-energy');
+      r.style.setProperty('--e', e);
+      r.style.setProperty('--ec', `color-mix(in oklch, var(--rabble-${y}) ${Math.round(k * 100)}%, var(--rabble-${x}))`);
+    };
+    set(0.5);
+    return { knobs: [dial('energy', 'energy', 0.5, 0, 1, 0.01, set)] };
+  } },
   { id: 'screen-console', tier: 'high', title: 'Console', full: true, mount: (s) => {
     s.innerHTML = `<div class="g-console"><div class="rabble-statusbar"><div class="rabble-statusbar-zone"><span class="brandmark">RaBbLE</span></div><div class="rabble-statusbar-zone"><span class="sb-entity-state">calm</span></div><div class="rabble-statusbar-zone"><span class="sb-uptime">up <span class="sb-val">4h</span></span></div></div>
       <div class="g-console-entity"></div>

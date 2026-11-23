@@ -14,7 +14,7 @@
  *     <div slot="drawer">...</div>
  *   </nebula-deck>
  *
- * Slots:      status, screen, cradle, drawer
+ * Slots:      status, screen, cradle, drawer. The display is blank while nothing is slotted; screen="off" blanks it anyway
  * Attributes: docked, cable (out|in|flow), drawer-open, pressed (reflected, button held),
  *             keyboard (default on; "false" turns the key map off), quality (high|low),
  *             layout (auto|wide|tall; auto switches to tall under DECK_LAYOUT.breakpoint px)
@@ -107,6 +107,9 @@ svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:bl
 .well-glow{fill:none;stroke:var(--rabble-cyan);stroke-opacity:.25;stroke-width:1.5}
 .frame{fill:var(--rabble-void);stroke:var(--rabble-border);stroke-width:2.5}
 .frame2{fill:none;stroke:var(--rabble-cyan);stroke-opacity:.28;stroke-width:1.5}
+.divider{visibility:hidden}
+:host([data-lit]) .divider{visibility:visible}
+:host([screen="off"]) .divider,:host([screen="off"]) .status,:host([screen="off"]) .screen{visibility:hidden}
 .divider{stroke:var(--rabble-magenta);stroke-opacity:.35;stroke-width:1.5;stroke-linecap:round}
 .vent{stroke:var(--rabble-void);stroke-width:4;stroke-linecap:round;stroke-opacity:.9}
 .vent-hi{stroke:var(--rabble-border);stroke-width:1;stroke-linecap:round;transform:translateY(3px)}
@@ -264,6 +267,12 @@ class NebulaDeckElement extends HTMLElement {
     this._stage = q('stage'); this._art = q('art');
     this._svg = q('svg');
     this._slots = { status: q('status'), screen: q('screen'), cradle: q('cradle'), drawer: q('drawer') };
+    // the display is blank (no divider) until both the strip and the panel have something in them
+    const filled = (name) => [...this.children].some((e) => e.slot === name && !e.hidden && (e.childElementCount || e.textContent.trim() || e.matches('canvas,img,video,svg')));
+    const lit = () => this.toggleAttribute('data-lit', filled('status') && filled('screen'));
+    this._watch = new MutationObserver(lit);
+    this._watch.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'slot'] });
+    lit();
     // pointer input: one delegated set on the svg
     this._svg.addEventListener('pointerdown', (e) => {
       const b = e.target.closest && e.target.closest('[data-b]');
