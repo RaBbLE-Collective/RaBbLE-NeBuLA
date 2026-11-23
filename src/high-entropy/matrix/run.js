@@ -14,7 +14,7 @@ export function run({ document, window, requestAnimationFrame, cancelAnimationFr
   var REST = ER | PL; /* cyan left, magenta right, left portal on top: interior label 01 */
   var MAXN = 255;
   var PREV_R = 24, PREV_C = 40;
-  var PAL = { ink: '#0A0A0F', paper: '#FFFFFF', cyan: '#00f5ff', mag: '#ff2d78' };
+  var PAL = { ink: '#0A0A0F', paper: '#FFFFFF', cyan: '#00f5ff', mag: '#ff2d9b' };
   var PX = 230, PY = 188;
   var RATIO = PY / PX;
   var KEY = 'rabble-matrix-builder-v3';

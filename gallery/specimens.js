@@ -9,7 +9,6 @@
  * Knob: { id, label, value, options:[...] } or { id, label, value, min, max, step }, plus set(v).
  */
 
-import { CANDIDATES } from './look.js';
 
 const cell = (label, body, w) => `<div class="g-cell"${w ? ` style="width:${w}px"` : ''}><span class="g-lab">${label}</span>${body}</div>`;
 const row = (...cells) => `<div class="g-row">${cells.join('')}</div>`;
@@ -97,10 +96,6 @@ const AETHER = [
     cell('.rabble-tint-radial', box('', 'rabble-tint-radial')),
     cell('.rabble-crt-sweep', box('', 'rabble-crt-sweep')),
     cell('.rabble-horizon-glow', box('<div class="rabble-horizon-glow"></div>'))) },
-  { id: 'colour-trial', title: 'Colours on trial', html:
-    '<div class="g-lab">each row is one magenta with today\'s red and one new red. Nothing here is in the palette yet: tell me a row, or try it everywhere from the Look panel</div>' +
-    [null, ...CANDIDATES['--rabble-magenta'][2]].map((m) => `<div class="g-trial"><div class="g-lab">magenta ${m || 'today'}</div>` + [null, '#f00000', '#d60000'].map((r) => /* design-lint: ok (candidates) */
-      `<div class="rabble-panel is-focused" style="${m ? `--rabble-magenta:${m};--rabble-accent:${m};` : ''}${r ? `--rabble-red:${r};` : ''}"><div class="rabble-section-header">red ${r || 'today'}</div><div class="g-inline">${btn('rabble-btn-sm rabble-btn-primary', 'Flash')}${btn('rabble-btn-sm', 'Verify')}<span class="g-eye is-c"></span><span class="g-eye is-m"></span><span class="g-broken">BROKEN</span></div><div class="rabble-terminal"><div class="g-m">RBL calm, listening</div><div class="g-r">ERR flash failed</div></div></div>`).join('') + '</div>').join('') },
   { id: 'colour-use', title: 'How colour is used', html:
     cell('the ladder: one accent, more of it as it matters more', '<div class="g-ladder">' + [['rest', '0%'], ['hover', 'var(--rabble-rung-hover)'], ['selected', 'var(--rabble-rung-selected)'], ['focus', 'var(--rabble-rung-focus)'], ['active', '100%']].map(([n, v]) => `<div style="background:color-mix(in srgb, var(--rabble-accent) ${v}, var(--rabble-raised));color:var(--rabble-${n === 'active' ? 'bg' : 'text'})">${n}</div>`).join('') + '</div>') +
     cell('what each colour says', '<table class="rabble-table"><tbody>' + [['magenta', 'active: where you are, what is on, the one thing to do'], ['cyan', 'names and points: links, titles, info'], ['violet', 'kinds and selected text'], ['green', 'added, passed, running'], ['yellow', 'changed, caution'], ['red', 'removed, failed'], ['pink', 'hover of a filled magenta; scenery'], ['muted', 'everything at rest']].map(([c, w]) => `<tr><td><span class="rabble-tag" style="--rabble-chip:var(--rabble-${c})">${c}</span></td><td>${w}</td></tr>`).join('') + '</tbody></table>') +

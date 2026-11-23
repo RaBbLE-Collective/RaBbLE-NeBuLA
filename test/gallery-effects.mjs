@@ -19,13 +19,12 @@ const diff = (a, c) => g.evaluate(async ([x, y]) => {
   return n;
 }, [a.toString('base64'), c.toString('base64')]);
 const effects = {};
-for (const c of controls) if (c.source && c.kind === 'pick' && /^#/.test(c.options[0][1])) c.skip = true;
 const p = await b.newPage({ viewport: { width: 1280, height: 1000 }, reducedMotion: 'reduce' });
 for (const s of SPECIMENS.filter((x) => (x.html && x.id !== 'tokens') || x.id === 'screen-signin')) {
   await p.goto(`${BASE}/gallery/stage.html?plain&c=${s.id}`);
   await p.waitForFunction('window.__ready'); await p.evaluate(() => document.fonts.ready);
   await p.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}canvas,.g-lab{visibility:hidden!important}' });
-  for (const c of controls.filter((x) => !x.skip)) {
+  for (const c of controls) {
     const [lo, hi] = c.kind === 'range' ? [c.min + c.unit, c.max + c.unit] : [c.options[0][1], c.options.at(-1)[1]];
     const shot = async (v) => { await p.evaluate(([n, x]) => document.documentElement.style.setProperty(n, x), [c.name, v]); return p.screenshot(); };
     const x = await shot(lo), y = await shot(hi);

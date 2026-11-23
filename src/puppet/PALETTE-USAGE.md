@@ -106,7 +106,7 @@ Convert hex to CSS rgba() string with alpha. For transparent Canvas2D fills/stro
 import { hexToRgba } from './palette.js';
 
 ctx.fillStyle = hexToRgba(palette.magenta, 0.5);
-// → rgba(255, 45, 120, 0.5)
+// → rgba(255, 45, 155, 0.5)
 ```
 
 ### `hexToNormalizedRgb(hex)`

@@ -1,17 +1,14 @@
 /**
  * effects/_palette.js: the one colour source for NeBuLA.
  *
- * Reads the Aether tokens (--rabble-*) at runtime; FALLBACK is the only place a hex
- * literal may live in src/ (values copied from RaBbLE-Agent/RaBbLE-Palette.md). Canvas
+ * Reads the Aether tokens (--rabble-*) at runtime; FALLBACK is the generated registry's
+ * palette (RaBbLE-Grimoire/registry/palette), so no hex is typed here. Canvas
  * code cannot use var(), so everything here returns #rrggbb for the helpers below.
  */
+import { PALETTE } from '../registry/entity.generated.js';
 
-export const FALLBACK = {
-  magenta: '#ff2d78', cyan: '#00f5ff', violet: '#bf5fff', pink: '#ff79c6',
-  bg: '#0a0010', surface: '#12132a', raised: '#1a1b2e', border: '#2a2840',
-  text: '#e8e6f0', muted: '#6b6880', dimmer: '#3d3860',
-  red: '#e05c6f', green: '#50fa7b', yellow: '#f1fa8c',
-};
+const NAMES = ['magenta', 'cyan', 'violet', 'pink', 'bg', 'surface', 'raised', 'border', 'text', 'muted', 'dimmer', 'red', 'green', 'yellow'];
+export const FALLBACK = Object.fromEntries(NAMES.map((k) => [k, PALETTE[k]]));
 
 const HEX = /^#[0-9a-f]{6}$/i;
 

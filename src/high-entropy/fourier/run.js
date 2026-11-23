@@ -5,7 +5,7 @@
 export function run({ document, window, requestAnimationFrame, cancelAnimationFrame, addEventListener, removeEventListener, setTimeout, setInterval, clearTimeout, clearInterval, THREE, AudioContext, ResizeObserver, IntersectionObserver, MutationObserver }) {
 (() => {
   const SETS = JSON.parse(document.getElementById('fdata').textContent);
-  const P = { magenta: [255,45,120], violet: [191,95,255], cyan: [0,245,255], pink: [255,121,198], text: [232,230,240], muted: [107,104,128], border: [42,40,64] };
+  const P = { magenta: [255,45,155], violet: [191,95,255], cyan: [0,245,255], pink: [255,121,198], text: [232,230,240], muted: [107,104,128], border: [42,40,64] };
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
   const mix = (a, b, u) => [a[0] + (b[0]-a[0])*u, a[1] + (b[1]-a[1])*u, a[2] + (b[2]-a[2])*u].map(Math.round);
   const inkCol = u => u < 0.5 ? mix(P.magenta, P.violet, u*2) : mix(P.violet, P.cyan, (u-0.5)*2);

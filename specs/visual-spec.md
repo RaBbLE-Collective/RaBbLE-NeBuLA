@@ -82,7 +82,7 @@ should breathe, not flicker.
 
 ### Color rule — the eyes are always two different colors
 
-The canonical pair is **magenta `#ff2d78` (left) + cyan `#00f5ff` (right)**.
+The canonical pair is **magenta `#ff2d9b` (left) + cyan `#00f5ff` (right)**.
 Every other entity in the Collective is a re-palette of this base, but the
 rule holds: **left eye and right eye are never the same color.** They are
 always two complementary neons from the RaBbLE palette. The contrast is what
@@ -412,7 +412,7 @@ For a canvas roughly **460 wide × 320 tall**, with center at
 | `PORTAL_W` × `PORTAL_H` | 62 × 19 px | full portal-slit size (wide flat ellipse)  |
 | left portal Y    | `baseY + EYE_H·0.44` ≈ `baseY + 24.6` | portal hangs **below** left orb |
 | right portal Y   | `baseY − EYE_H·0.44` ≈ `baseY − 24.6` | portal hangs **above** right orb |
-| left orb color   | `#ff2d78`      | magenta                                       |
+| left orb color   | `#ff2d9b`      | magenta                                       |
 | right orb color  | `#00f5ff`      | cyan                                          |
 | orb fill         | `#f8faff`      | white-with-cool-blue-tint                     |
 | particle count   | 480            | reduce to ~36 for thumbnails                  |

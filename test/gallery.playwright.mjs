@@ -45,7 +45,7 @@ check('a change says what it changed and outlines it', /changed \d+ part/.test(a
 await slide('--rabble-ring-w', '5');
 check('a change with no effect here says where it shows', /shows on /.test(await p.locator('#note').textContent()), await p.locator('#note').textContent());
 await slide('--rabble-ring-w', '2');
-check('only listed candidate colours are accepted', JSON.stringify(cleanLook({ tokens: { '--rabble-magenta': '#ff2d9b', '--rabble-red': '#123456' } }).tokens) === '{"--rabble-magenta":"#ff2d9b"}');
+check('a look cannot type in a colour', JSON.stringify(cleanLook({ tokens: { '--rabble-magenta': '#123456' } }).tokens) === '{}');   // design-lint: ok
 check('every control explains itself', (await p.locator('.gal-help').count()) === (await p.locator('#controls .gal-ctl').count()));
 await p.click('#compare'); await p.waitForTimeout(1500);
 const radii = await Promise.all(p.frames().slice(1).map((f) => f.evaluate(() => getComputedStyle(document.querySelector('.rabble-btn')).borderTopLeftRadius)));

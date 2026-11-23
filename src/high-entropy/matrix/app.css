@@ -7,8 +7,8 @@
   --line: #D3D7E1;
   --focus: #C2255F;
   --warn: #A84A00;
-  --pole-cyan: #00f5ff; /* rabble_color_cyan */
-  --pole-mag: #ff2d78;  /* rabble_color_magenta */
+  --pole-cyan: var(--rabble-cyan); /* rabble_color_cyan */
+  --pole-mag: var(--rabble-magenta);  /* rabble_color_magenta */
   --paper: #FFFFFF;
   --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-data: "DM Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;

@@ -80,7 +80,7 @@ function setToken(c, value) {
   let before = null;
   try { before = snapshot(frame.contentDocument); } catch { /* a page that cannot be read */ }
   if (value === null) delete look.tokens[c.name]; else look.tokens[c.name] = value;
-  commit(/-(magenta|red)$/.test(c.name));   // canvases read palette colours when they mount
+  commit();
   if (before) showChange(c, before);
 }
 function commit(remount = false) {
@@ -93,7 +93,7 @@ const groupsOfControls = readControls();
 function drawControls() {
   $('theme').value = look.theme;
   $('controls').replaceChildren(...groupsOfControls.map((g, i) => {
-    const d = make('details', { open: i < 3 }, make('summary', { textContent: g.title }));
+    const d = make('details', { open: i < 2 }, make('summary', { textContent: g.title }));
     for (const c of g.controls) d.append(controlRow(c));
     return d;
   }));

@@ -7,8 +7,8 @@ export default {
     "buttons",
     "screen-signin",
     "themes",
-    "cards",
     "backgrounds",
+    "cards",
     "status",
     "inputs",
     "type"
@@ -103,8 +103,8 @@ export default {
     "windows",
     "buttons",
     "themes",
-    "colour-use",
     "status",
+    "colour-use",
     "tabs",
     "screen-signin",
     "panels",
@@ -166,7 +166,8 @@ export default {
   ],
   "--aether-neon": [
     "buttons",
-    "themes"
+    "themes",
+    "backgrounds"
   ],
   "--rabble-radius-sm": [
     "buttons"

@@ -6,7 +6,7 @@ export function run({ document, window, requestAnimationFrame, cancelAnimationFr
 (function () {
   if (!window.THREE) { document.getElementById('err').hidden = false; return; }
   const CYAN = new THREE.Color('#00f5ff');
-  const MAG = new THREE.Color('#ff2d78');
+  const MAG = new THREE.Color('#ff2d9b');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const stage = document.getElementById('stage');
@@ -17,7 +17,7 @@ export function run({ document, window, requestAnimationFrame, cancelAnimationFr
   renderer.setClearColor(0x07080d);
   renderer.localClippingEnabled = true;
   // No color conversion: every hex in this file renders exactly as written, so the poles match the live
-  // entity (#00f5ff, #ff2d78). Lighting is set for this.
+  // entity (#00f5ff, #ff2d9b). Lighting is set for this.
   renderer.outputEncoding = THREE.LinearEncoding;
   stage.appendChild(renderer.domElement);
 
