@@ -57,7 +57,7 @@ const META = {
 };
 /** Colours under consideration (Mark, S358): magenta leaning too red, and a red that is clearly not magenta. Candidates only. */
 export const CANDIDATES = {
-  '--rabble-magenta': ['Magenta', 'Further from red as you go down. Look at Keys, Windows and the entity', ['#ff2d8a', '#ff2d9b', '#ff2dac']],   // design-lint: ok (candidates)
+  '--rabble-magenta': ['Magenta', 'Further from red as you go down. Look at Keys, Windows and the entity', ['#ff2d8a', '#ff2d9b', '#ff2dac', '#ff2db9']],   // design-lint: ok (candidates)
   '--rabble-red': ['Broken red', 'Deeper is clearer from magenta, harder to read as words. Look at Terminal and How colour is used', ['#f00000', '#e60000', '#d60000']],   // design-lint: ok (candidates)
 };
 const HEXES = new Set(Object.values(CANDIDATES).flatMap((c) => c[2]));
