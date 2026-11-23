@@ -93,7 +93,7 @@ const groupsOfControls = readControls();
 function drawControls() {
   $('theme').value = look.theme;
   $('controls').replaceChildren(...groupsOfControls.map((g, i) => {
-    const d = make('details', { open: i < 2 }, make('summary', { textContent: g.title }));
+    const d = make('details', { open: i < 3 }, make('summary', { textContent: g.title }));
     for (const c of g.controls) d.append(controlRow(c));
     return d;
   }));

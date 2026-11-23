@@ -57,8 +57,8 @@ const META = {
 };
 /** Colours under consideration (Mark, S358): magenta leaning too red, and a red that is clearly not magenta. Candidates only. */
 export const CANDIDATES = {
-  '--rabble-magenta': ['Magenta (trial)', 'Further from red as you go down', ['#ff2d8a', '#ff2d9b', '#ff2dac']],   // design-lint: ok (candidates)
-  '--rabble-red': ['Broken red (trial)', 'Deeper is clearer from magenta, harder to read as words', ['#f00000', '#e60000', '#d60000']],   // design-lint: ok (candidates)
+  '--rabble-magenta': ['Magenta', 'Further from red as you go down. Look at Keys, Windows and the entity', ['#ff2d8a', '#ff2d9b', '#ff2dac']],   // design-lint: ok (candidates)
+  '--rabble-red': ['Broken red', 'Deeper is clearer from magenta, harder to read as words. Look at Terminal and How colour is used', ['#f00000', '#e60000', '#d60000']],   // design-lint: ok (candidates)
 };
 const HEXES = new Set(Object.values(CANDIDATES).flatMap((c) => c[2]));
 const COLOURS = ['magenta', 'cyan', 'violet', 'pink', 'green', 'yellow', 'red', 'text', 'muted'];
@@ -98,7 +98,7 @@ export function readControls(doc = document, o = {}) {
     }
     if (controls.length) groups.push({ title, controls });
   }
-  groups.push({ title: 'Colours on trial', controls: Object.entries(CANDIDATES).map(([name, [label, help, list]]) => ({ name, label, help, source: src.get(name), kind: 'pick', options: list.map((h) => [h, h]) })) });
+  groups.unshift({ title: 'Colours on trial', controls: Object.entries(CANDIDATES).map(([name, [label, help, list]]) => ({ name, label, help, source: src.get(name), kind: 'pick', options: list.map((h) => [h, h]) })) });
   return groups;
 }
 
