@@ -1296,7 +1296,7 @@ const api = {
         steps: steps.map(s => ({ id: s.id, settled: s.settled, ok: s.ok })) },
       portals: { a: poleL, b: poleR }, quality, profileName: PROFILE, rig: rig.describe(time), time, renderer: glc ? 'webgl' : '2d', profile: PROF ? Object.fromEntries(Object.entries(prof).map(([k, v]) => [k, +v.toFixed(2)])) : null };
   },
-  // ---- legacy <rabble-entity> surface (Canvas2dBackend / ThreeJsBackend callers)
+  // ---- legacy <rabble-entity> surface (Canvas2dBackend callers)
   setEntityState(s) { setState(s === 'thinking' ? 'thinking' : s); if (s === 'idle' && moodS.name === 'process' && moodS.until === Infinity) enterMood('idle'); },
   triggerBoot() { return startBoot([]); },
   injectEyeJolt(dx, dy) { eye.vx += (dx || 0) * 40; eye.vy += (dy || 0) * 40; },

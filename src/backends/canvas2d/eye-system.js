@@ -18,7 +18,7 @@ export { EYE_W, EYE_H, EYE_GAP, BASE_Y_OFFSET, PORTAL_W, PORTAL_H, MAX_OFF, PORT
  *
  * All gaze physics (saccades, spring pursuit, distraction drift, jolt,
  * blink FSM) live in `EyeBehavior` (`../eye-behavior.js`), shared with
- * ThreeJsBackend. This class owns only what's specific to Canvas2D:
+ * other renderers. This class owns only what's specific to Canvas2D:
  * drawing the orb/portal/halo/waveform shapes onto the entity + glow
  * canvases from the behavior's current gaze offset and blink state.
  */

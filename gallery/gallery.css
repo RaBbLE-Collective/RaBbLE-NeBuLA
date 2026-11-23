@@ -26,6 +26,8 @@ html, body { height: 100%; overflow: hidden; }
 .gal-note { min-height: 1.5em; margin-top: var(--rabble-space-2); font: 12px var(--rabble-font-mono); color: var(--rabble-muted); overflow-wrap: anywhere; }
 .gal-ctl { display: grid; grid-template-columns: 96px minmax(0, 1fr) 52px; align-items: center; gap: var(--rabble-space-2); margin-top: var(--rabble-space-2); font: 12px var(--rabble-font-mono); color: var(--rabble-muted); }
 .gal-ctl.is-changed > span { color: var(--rabble-cyan); }
+/* markup of the specimen on screen */
+.gal-code { max-height: 320px; overflow: auto; margin-top: var(--rabble-space-2); font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* a token no Aether rule reads: struck out so it is not mistaken for a broken control */
 .gal-ctl.is-unread > span { text-decoration: line-through; }
 .gal-ctl > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

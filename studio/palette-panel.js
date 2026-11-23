@@ -7,7 +7,7 @@
  * gains new components mid-session.
  */
 
-import { parseCatalog, refreshCatalog, DEFAULT_CATALOG_URL } from './catalog-parser.js';
+import { parseCatalog, refreshCatalog } from './catalog-parser.js';
 import { makePaletteDraggable } from './dnd.js';
 
 function escapeText(str) {
@@ -55,7 +55,7 @@ function renderCatalog(hostEl, catalog, onRefreshClick) {
         preview.innerHTML = entry.previewHtml;
       } else {
         // 'element' entries are live Three.js-backed custom elements
-        // (<rabble-floor>, <rabble-graph>, ...) — too costly to instantiate
+        // (<rabble-graph>, <rabble-entity>, ...) — too costly to instantiate
         // once per palette card, so they get a static glyph instead of a
         // live render. Markup entries missing a preview fall back the same way.
         preview.className = 'studio-palette-entry-preview is-placeholder';
@@ -95,7 +95,7 @@ function renderCatalog(hostEl, catalog, onRefreshClick) {
  */
 export function createPalettePanel(hostEl, options) {
   options = options || {};
-  const catalogUrl = options.catalogUrl || DEFAULT_CATALOG_URL;
+  const catalogUrl = options.catalogUrl || '';
 
   async function doRefresh(refreshBtn) {
     if (refreshBtn) {
@@ -103,7 +103,7 @@ export function createPalettePanel(hostEl, options) {
       refreshBtn.textContent = 'Refreshing...';
     }
     try {
-      const catalog = await refreshCatalog(catalogUrl);
+      const catalog = await refreshCatalog();
       renderCatalog(hostEl, catalog, doRefresh);
     } catch (err) {
       console.error('[nebula-studio] palette refresh failed', err);
@@ -113,7 +113,7 @@ export function createPalettePanel(hostEl, options) {
 
   async function init() {
     try {
-      const catalog = await parseCatalog(catalogUrl);
+      const catalog = await parseCatalog();
       renderCatalog(hostEl, catalog, doRefresh);
     } catch (err) {
       console.error('[nebula-studio] palette load failed', err);

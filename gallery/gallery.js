@@ -38,6 +38,9 @@ function show(id) {
 }
 function mount() {
   $('knobs').hidden = true;
+  const code = current.html || current.code || '';
+  $('markup').hidden = !code;
+  $('markup-code').textContent = code.replace(/></g, '>\n<');
   const url = current.src || `stage.html?c=${current.id}${showSource ? '&plain' : ''}`;
   // replace() so Back walks specimens, not frame loads
   try { frame.contentWindow.location.replace(new URL(url, location.href)); } catch { frame.src = url; }

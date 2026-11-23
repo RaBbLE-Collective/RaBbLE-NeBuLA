@@ -58,12 +58,42 @@ await p.reload(); await ready();
 check('the look survives a reload', (await tok('--rabble-radius-edge')) === '12px');
 await p.click('#reset'); await ready();
 check('Reset returns to source', (await tok('--rabble-radius-edge')) === '2px' && !(await frame().evaluate(() => document.documentElement.dataset.aether)));
-await p.evaluate(() => { location.hash = 'doors'; }); await ready(); await p.waitForSelector('#knobs:not([hidden])');
-check('knobs are drawn for a live specimen', (await p.locator('#knobs .gal-ctl').count()) === 2);
-await p.evaluate(() => { location.hash = 'entity-alive'; }); await p.waitForTimeout(400); await ready(); await p.waitForFunction(() => document.querySelectorAll('#knobs .gal-ctl').length === 6);
+await p.evaluate(() => { location.hash = 'entity-body'; }); await ready(); await p.waitForSelector('#knobs:not([hidden])');
+check('knobs are drawn for a live specimen', (await p.locator('#knobs .gal-ctl').count()) === 3);
+const still = async (v) => { await p.evaluate((x) => { const i = document.querySelector('#knobs input'); i.value = x; i.dispatchEvent(new Event('input')); }, v); await p.waitForTimeout(150); return frame().evaluate(() => document.querySelector('.rbl-body').toDataURL()); };
+check('the angle knob changes the body', (await still(0)) !== (await still(60)));
+check('markup is shown', (await p.locator('#markup-code').textContent()).includes('createEntityBody'));
+await p.evaluate(() => { location.hash = 'entity-alive'; }); await p.waitForTimeout(400); await ready(); await p.waitForFunction(() => document.querySelectorAll('#knobs .gal-ctl').length === 8);
 await p.locator('#knobs select').nth(2).selectOption('joy');
 check('a knob drives the entity', (await frame().evaluate(() => document.querySelector('rabble-entity').getAttribute('emotion'))) === 'joy');
 check('no shell page errors', !p.errs.length, p.errs.join(' | '));
+
+// Studio's palette comes from the same list
+const st = await page();
+await st.goto(`${BASE}/studio/index.html`); await st.waitForSelector('.studio-palette-entry', { timeout: 8000 }).catch(() => {});
+const names = await st.locator('.studio-palette-entry').allTextContents();
+check('Studio lists Aether parts and NeBuLA elements', names.length > 80 && names.some((n) => n.includes('.rabble-btn')) && names.some((n) => n.includes('Graph')) && !st.errs.length, `${names.length} ${st.errs.join(' | ')}`);
+
+// graph: settles, API, pointer
+const gp = await page();
+await gp.goto(`${BASE}/gallery/stage.html?c=graph`); await gp.waitForFunction('window.__ready'); await gp.waitForTimeout(2500);
+const gr = await gp.evaluate(async () => {
+  const e = document.querySelector('rabble-graph'), ev = [];
+  for (const n of ['select', 'deselect']) e.addEventListener('rabble-graph-' + n, (x) => ev.push(n + ':' + Object.keys(x.detail).sort().join()));
+  const out = { owners: e.owners().length, focus: e.focusOwner('aether'), bad: e.focusOwner('zzz'), trace: e.traceOwner('aether')?.owner, narr: e.narrateRandom('world')?.owner, sp: typeof e.ownerScreenPos('os').sx, three: !!window.THREE };
+  e.resetView();
+  await new Promise((r) => setTimeout(r, 6000));
+  out.idle = !e._raf; out.ev = ev; out.clear = e._nodes.every((n) => Math.hypot(n.x, n.y) >= 179);
+  const p = e._toScreen(e._nodes[0].x, e._nodes[0].y); out.p = p;
+  return out;
+});
+check('graph API', gr.owners === 8 && gr.focus && !gr.bad && gr.trace === 'aether' && gr.narr === 'world' && gr.sp === 'number', JSON.stringify(gr));
+check('graph needs no Three.js', !gr.three);
+check('graph stops its loop once settled', gr.idle);
+check('graph events carry the same detail', gr.ev[0] === 'select:col,doc,kind,seal' && gr.ev.at(-1) === 'deselect:');
+check('nodes stay clear of the entity', gr.clear);
+await gp.mouse.click(gr.p.sx, gr.p.sy); await gp.waitForTimeout(200);
+check('a click selects the node under it', await gp.evaluate(() => { const e = document.querySelector('rabble-graph'); return e._sel === e._nodes[0]; }));
 
 const m = await page({ viewport: { width: 390, height: 844 } });
 await m.goto(`${BASE}/gallery/#buttons`); await m.waitForTimeout(800);

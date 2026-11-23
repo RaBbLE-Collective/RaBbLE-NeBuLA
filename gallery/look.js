@@ -15,10 +15,10 @@ const GROUPS = [
   ['Space', /^--rabble-space-/],
   ['Motion', /^--rabble-t-/],
 ];
-const ROLES = /^--(aether-grad-[ab]|rabble-accent)$/;
-const COLOURS = ['magenta', 'cyan', 'violet', 'pink', 'green', 'yellow', 'red', 'text', 'muted'];
+const ROLES = /^--(aether-grad-(a|b|mid)|rabble-accent)$/;
+const COLOURS = ['magenta', 'cyan', 'violet', 'pink', 'green', 'yellow', 'red', 'text', 'muted', 'raised', 'bg'];
 const FACES = ['font-mono', 'font-ui', 'font-hero'];
-const SPAN = { px: [0, 24, 1], em: [-0.05, 0.5, 0.01], ms: [0, 1200, 20], '': [0, 2, 0.05] };
+const SPAN = { px: [0, 24, 1], em: [-0.05, 0.5, 0.01], ms: [0, 1200, 20], '%': [0, 48, 1], '': [0, 2, 0.05] };
 const NEON = [0, 1, 0.05];
 
 /** `unread`: no Aether rule uses the token, so only pages that read it themselves will change.
@@ -47,7 +47,7 @@ function control(name, source) {
   const label = name.replace(/^--(rabble|aether)-/, '');
   if (ROLES.test(name)) return { name, label, source, kind: 'pick', options: COLOURS.map((c) => [c, `var(--rabble-${c})`]) };
   if (name.startsWith('--rabble-font-')) return { name, label, source, kind: 'pick', options: FACES.filter((f) => !name.endsWith(f)).map((f) => [f.slice(5), `var(--rabble-${f})`]) };
-  const m = /^(-?[\d.]+)(px|em|ms)?$/.exec(source);
+  const m = /^(-?[\d.]+)(px|em|ms|%)?$/.exec(source);
   if (!m || +m[1] > 1500) return null;                    // clamp(), gradients, the pill radius
   const unit = m[2] || '', v = +m[1];
   const [min, max, step] = name === '--aether-neon' ? NEON : SPAN[unit];
@@ -58,7 +58,7 @@ const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window: the look lasts this visit */ } };
 
 /** Only known-safe shapes get into a stylesheet: an imported file is data, not CSS. */
-const NAME = /^--(rabble|aether)-[a-z0-9-]+$/, VALUE = /^(-?[\d.]+(px|em|ms)?|var\(--rabble-[a-z0-9-]+\))$/;
+const NAME = /^--(rabble|aether)-[a-z0-9-]+$/, VALUE = /^(-?[\d.]+(px|em|ms|%)?|var\(--rabble-[a-z0-9-]+\))$/;
 export function cleanLook(o) {
   const tokens = {};
   for (const [k, v] of Object.entries(o?.tokens || {})) if (NAME.test(k) && typeof v === 'string' && VALUE.test(v)) tokens[k] = v;

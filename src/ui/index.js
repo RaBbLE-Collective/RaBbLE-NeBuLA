@@ -1,3 +1,2 @@
-export { createEntityMini, ENTITY_PALETTES } from './entity-mini.js';
+export { createEntityBody, createEntityMini, ENTITY_PALETTES, CREW } from './entity-body.js';
 export { createGrimoireEye, createAmbientEye } from './grimoire-eye.js';
-export { createGrimoireRing } from './grimoire-ring.js';

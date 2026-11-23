@@ -15,15 +15,14 @@
  * For kind: "element" instances, every one gets wrapped with a fixed
  * min-height (an Aether spacing token) before the live custom element is
  * appended — a single blanket rule, not per-tag special-casing, so any
- * future async NeBuLA element (Three.js-backed like <rabble-floor> /
- * <rabble-graph>, or synchronous like <rabble-doors>) is covered without
+ * NeBuLA element, async or not, is covered without
  * layout collapsing to 0px while it loads.
  */
 
 const ELEMENT_PLACEHOLDER_MIN_HEIGHT = 'var(--rabble-space-8)';
 
 /**
- * Parse a single-tag-usage HTML string (e.g. `<rabble-doors count="6"></rabble-doors>`)
+ * Parse a single-tag-usage HTML string (e.g. `<rabble-graph></rabble-graph>`)
  * into { tagName, attributes }. Uses a <template> so custom-element upgrade
  * happens naturally once the parsed tag is recreated via document.createElement.
  */

@@ -3,10 +3,7 @@
  *
  * Registers rabble-entity. Defaults to Canvas2dBackend; backend="alive" mounts
  * the alive entity (2D+3D, host-driven boot, moods; see backends/alive-backend.js
- * and RaBbLE-Grimoire/RaBbLE-NeBuLA/RaBbLE-NeBuLA-API.md). Opt into the
- * Three.js Layer 2 renderer with backend="threejs" (falls back silently to
- * Canvas2D when WebGL is unavailable or Three.js fails to load: mirrors
- * the degradation pattern in elements/floor.js and elements/graph.js).
+ * and RaBbLE-Grimoire/RaBbLE-NeBuLA/RaBbLE-NeBuLA-API.md).
  * Side effect: customElements.define fires on import.
  *
  * The element owns canvas sizing (overscan, DPR cap, ResizeObserver) and
@@ -14,10 +11,10 @@
  * window.NeBuLA._instance and the perf metrics so World can read them.
  *
  * HTML attributes:
- *   backend         'canvas2d'|'threejs'|'alive'  default: 'canvas2d'
+ *   backend         'canvas2d'|'alive'  default: 'canvas2d'
  *   alive only: autoboot, autonomous, dimension ('2d'|'3d'), renderer ('webgl'|'2d'), track-window, hold-to-listen,
  *               skippable, step-timeout, tagline, ready-line, portal-a, portal-b,
- *               state, mood, emotion (live: changing these attributes drives the entity)
+ *               state, mood, emotion, elevation (degrees, -90..90) (live: changing these attributes drives the entity)
  *   mode           'idle'|'boot'   default: 'idle'
  *   particle-count  number         default: 260 (capped centrally at 300, 160 on mobile)
  *   overscan        number         default: 2.35  (capped for mobile/small)
@@ -27,8 +24,6 @@
  *   fallback-height number         default: 320
  */
 import { Canvas2dBackend } from './backends/canvas2d-backend.js';
-import { ThreeJsBackend } from './backends/threejs-backend.js';
-import { ensureThree, hasWebGL } from './utils/three-loader.js';
 import { createAlive } from './backends/alive-backend.js';
 
 function parseBool(v, fallback) {
@@ -36,7 +31,7 @@ function parseBool(v, fallback) {
   return v !== 'false' && v !== '0';
 }
 
-const ALIVE_LIVE_ATTRS = ['state', 'mood', 'emotion', 'dimension', 'portal-a', 'portal-b'];
+const ALIVE_LIVE_ATTRS = ['state', 'mood', 'emotion', 'dimension', 'elevation', 'portal-a', 'portal-b'];
 
 class RaBbLEEntityElement extends HTMLElement {
   static get observedAttributes() { return ALIVE_LIVE_ATTRS; }
@@ -46,6 +41,7 @@ class RaBbLEEntityElement extends HTMLElement {
     if (name === 'state') this._alive.setState(newV);
     else if (name === 'mood') this._alive.setMood(newV);
     else if (name === 'emotion') this._alive.setEmotion(newV);
+    else if (name === 'elevation') this._alive.setElevation(newV);
     else if (name === 'dimension') this._alive.setDimension(newV);
     else this._alive.setPortals(this.getAttribute('portal-a') || 'cyan', this.getAttribute('portal-b') || 'magenta');
   }
@@ -164,37 +160,8 @@ class RaBbLEEntityElement extends HTMLElement {
       this._exposeInstance(particleCount, glowScale, perfDpr, 'Canvas2D');
     };
 
-    const requestedBackend = (this.getAttribute('backend') || 'canvas2d').toLowerCase();
-
-    if (requestedBackend === 'threejs') {
-      if (!hasWebGL()) {
-        console.warn('[rabble-entity] backend="threejs" requested but WebGL is unavailable; falling back to Canvas2D.');
-        mountCanvas2d();
-      } else {
-        ensureThree()
-          .then(() => {
-            if (!this._connected) return; // disconnected while Three.js was loading
-            // Entity canvas is pointer-events:none by default (Canvas2D reads
-            // mouse from window): the 3JS backend's orbit/wheel controls
-            // listen on the canvas itself, so re-enable events for it.
-            if (parseBool(this.getAttribute('interactive'), true)) {
-              this._canvas.style.pointerEvents = 'auto';
-            }
-            this._backend = new ThreeJsBackend(this._canvas, {});
-            if ((this.getAttribute('mode') || 'idle') === 'boot') this._backend.triggerBoot();
-            this._exposeInstance(particleCount, glowScale, perfDpr, 'Three.js');
-            this.dispatchEvent(new CustomEvent('entity-ready', { bubbles: true }));
-            window.dispatchEvent(new CustomEvent('rabble:entity-ready'));
-            requestAnimationFrame(this._resize);
-          })
-          .catch((err) => {
-            console.warn('[rabble-entity] Three.js backend failed to load, falling back to Canvas2D:', err.message);
-            if (this._connected) mountCanvas2d();
-          });
-      }
-    } else {
-      mountCanvas2d();
-    }
+    if ((this.getAttribute('backend') || '').toLowerCase() === 'threejs') console.warn('[rabble-entity] backend="threejs" was retired (S358); drawing Canvas2D. Use backend="alive".');
+    mountCanvas2d();
 
     requestAnimationFrame(this._resize);
   }
@@ -222,6 +189,7 @@ class RaBbLEEntityElement extends HTMLElement {
       renderer:     a('renderer') || undefined,
       profile:      parseBool(a('profile'), false),
     });
+    if (a('elevation') != null) this._alive.setElevation(a('elevation'));
     if (a('emotion')) this._alive.setEmotion(a('emotion'));
     if (a('mood')) this._alive.setMood(a('mood'));
     if (a('state')) this._alive.setState(a('state'));
@@ -240,6 +208,8 @@ class RaBbLEEntityElement extends HTMLElement {
   setEmotion(e, o)    { if (this._alive) this._alive.setEmotion(e, o); }
   setPortals(a, b)    { return this._alive ? this._alive.setPortals(a, b) : false; }
   getPortals()        { return this._alive ? this._alive.getPortals() : null; }
+  swap()              { return this._alive ? this._alive.swap() : false; }
+  turn()              { return this._alive ? this._alive.turn() : false; }
   pulse(kind)         { if (this._alive) this._alive.pulse(kind); }
   attend(x, y, d)     { if (this._alive) this._alive.attend(x, y, d); }
   setDimension(d)     { if (this._alive) this._alive.setDimension(d); }

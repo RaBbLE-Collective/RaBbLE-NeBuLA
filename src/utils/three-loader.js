@@ -2,11 +2,7 @@
  * three-loader.js: shared memoized Three.js CDN loader
  *
  * Centralizes the three@0.160.0 pin so every element that needs Three.js
- * (rabble-floor, rabble-graph, the ThreeJsBackend path off <rabble-entity>)
- * requests the SAME script tag instead of each racing to inject their own.
- * Before this existed, floor.js and graph.js each carried an identical
- * `ensureThree()`: duplicate ~600KB downloads and a "Multiple instances of
- * Three.js" console warning when both elements mounted on the same page.
+ * (today: the alive entity's 3D mode) requests the SAME script tag.
  *
  * Usage:
  *   import { ensureThree } from '../utils/three-loader.js';
@@ -66,8 +62,7 @@ export function ensureThree() {
 
 /**
  * Synchronous capability check: does this browser support WebGL at all?
- * Used by the <rabble-entity backend="threejs"> opt-in path to decide
- * whether it's worth even attempting to load Three.js.
+ * Used to decide whether it is worth loading Three.js at all.
  *
  * @returns {boolean}
  */

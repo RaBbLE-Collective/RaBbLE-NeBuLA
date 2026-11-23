@@ -1,8 +1,6 @@
 // Side effects: register all custom elements on load.
 import './element.js';           // <rabble-entity>
-import './elements/floor.js';    // <rabble-floor>  (Three.js Grimoire floor)
-import './elements/graph.js';    // <rabble-graph>  (Three.js knowledge graph)
-import './elements/doors.js';    // <rabble-doors>  (orbit engine, fully implemented)
+import './elements/graph.js';    // <rabble-graph>  (Canvas2D knowledge graph)
 import './elements/pocket.js';   // <nebula-pocket> (round Pocket, 466x466 screen)
 import './elements/deck.js';     // <nebula-deck>   (Pocket Deck handheld)
 
@@ -12,7 +10,7 @@ export * from './effects/index.js';
 export * from './backends/index.js';
 
 // ui: DOM/SVG factories. Accessible as window.NeBuLA.ui.* in the IIFE build.
-//   createEntityMini, createGrimoireEye, createAmbientEye, createGrimoireRing
+//   createEntityBody, createEntityMini, CREW, createGrimoireEye, createAmbientEye
 export * as ui from './ui/index.js';
 
 // elements: device custom elements. window.NeBuLA.elements.Deck / .Pocket (class refs; tags nebula-deck, nebula-pocket).
@@ -30,4 +28,4 @@ export * as effects from './effects/effects-ns.js';
 // runtime by element.js once <rabble-entity> connects and picks a backend.
 export { version } from './version.js';
 export const backend  = 'Canvas2D';                 // default backend; see activeBackend for what's actually mounted
-export const backends = ['Canvas2D', 'Three.js'];    // Three.js is opt-in via <rabble-entity backend="threejs">, S190
+export const backends = ['Canvas2D', 'Alive'];       // 'Alive' via <rabble-entity backend="alive">

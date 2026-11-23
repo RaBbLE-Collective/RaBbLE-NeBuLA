@@ -5,14 +5,13 @@
  * piece of physics/FSM logic that makes the entity's gaze read as alive:
  * the saccade target table, spring-damped pursuit, distraction drift,
  * jolt-on-click, and the 4-state burst-blink rhythm. It knows nothing about
- * Canvas2D or Three.js: it just tracks two numbers (eye offset x/y) and a
+ * any renderer: it just tracks two numbers (eye offset x/y) and a
  * blink phase over time, in DOM-pixel-equivalent units.
  *
  * Ported from `canvas2d/eye-system.js` (the original, still-canonical
- * implementation) so Canvas2dBackend and ThreeJsBackend consume the exact
- * same behavior instead of drifting into two different creatures. Canvas2D
+ * implementation). Canvas2D
  * keeps its own EyeSystem as a thin wrapper (draw-only) around an
- * EyeBehavior instance; ThreeJsBackend consumes EyeBehavior directly.
+ * EyeBehavior instance.
  *
  * Geometry constants here are the canonical proportions: the visual spec
  * (`RaBbLE-Aether/RaBbLE-Entity-Visual-Spec.md`) and any other backend
