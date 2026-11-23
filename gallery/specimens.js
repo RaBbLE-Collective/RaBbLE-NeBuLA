@@ -196,6 +196,14 @@ const NEBULA = [
     const e = fullEl(s, 'rabble-graph'); e.setData(GRAPH);
     return { knobs: [pick('focus', 'focus', ['none', ...OWNERS], call((v) => (v === 'none' ? e.resetView() : e.focusOwner(v))))] };
   } },
+  { id: 'entity-face', title: 'Entity: boot, login and lock face', code: "NeBuLA.ui.createEntityFace().drawBoot(ctx, t, { width, height })", mount: (s, N) => {
+    const c = document.createElement('canvas'), w = 420, h = Math.round(w * N.ui.FACE_FRAME.aspect), f = N.ui.createEntityFace(), x = c.getContext('2d'), end = N.ui.FACE_BOOT.end + 2 * N.ui.FACE_LOOP;
+    c.width = w * 2; c.height = h * 2; c.style.cssText = `width:${w}px;height:${h}px`; s.append(c);
+    let t0 = 0, raf = 0; // the boot, two idle loops, again
+    const frame = (ts) => { raf = requestAnimationFrame(frame); if (!t0) t0 = ts; const t = ((ts - t0) / 1000) % end, E = N.ui.FACE_BOOT.end; x.clearRect(0, 0, c.width, c.height);
+      if (t < E) f.drawBoot(x, t, { width: c.width, height: c.height }); else f.drawLoop(x, ((t - E) / N.ui.FACE_LOOP) % 1, { width: c.width, height: c.height }); };
+    raf = requestAnimationFrame(frame); return () => cancelAnimationFrame(raf);
+  } },
   { id: 'crew', title: 'Crew', code: "NeBuLA.ui.createEntityMini('quibble', { size: 48 }).el", mount: (s, N) => {
     let angle = 0, live = false, minis = [];
     const FAM = { lead: 'RaBbLE: cyan and magenta ink', knowing: 'Paper and black: GoBbLE spills into every ink, the Archivist keeps none', critic: 'Magenta and yellow make orange', making: 'Yellow and cyan make green', entropy: 'Magenta and cyan make violet' };

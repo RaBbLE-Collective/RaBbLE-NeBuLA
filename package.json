@@ -5,6 +5,7 @@
   "type": "module",
   "main": "src/index.js",
   "scripts": {
+    "postbuild": "test -f ../RaBbLE-Aether/themes/boot/build.mjs && node ../RaBbLE-Aether/themes/boot/build.mjs --check || true",
     "build": "npm run build:iife && npm run build:esm && npm run build:he",
     "build:he": "npx esbuild src/high-entropy/index.js --bundle --format=iife --minify --loader:.html=text --loader:.css=text --loader:.txt=text --outfile=dist/nebula.high-entropy.js --banner:js=\"/*! NeBuLA high-entropy $npm_package_version+$(git rev-parse --short HEAD 2>/dev/null || echo nogit) */\"",
     "build:iife": "npx esbuild src/index.js --bundle --format=iife --global-name=NeBuLA --external:three --outfile=dist/nebula.iife.js --minify --banner:js=\"/*! NeBuLA $npm_package_version+$(git rev-parse --short HEAD 2>/dev/null || echo nogit) */\"",

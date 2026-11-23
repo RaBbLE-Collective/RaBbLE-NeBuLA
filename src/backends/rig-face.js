@@ -267,15 +267,17 @@ export function createRigFace(profile, opts) {
   };
 
   // ---------------------------------------------------------------- drawing
+  /** how far round its rim the point i is drawn by a reveal sweep (0..1): each rim starts at its outer end, the two sweeps mirror */
+  const sweepAt = (L, i, n) => { const u = L.s < 0 ? i / n + 0.5 : 1 - i / n; return u - Math.floor(u); };
   function rimHalf(ctx, L, far, alpha, wd) {
-    const P = L.rim.pts, n = P.length, idx = [];
-    for (let i = 0; i < n; i++) if (P[i].far === far) idx.push(i);
+    const P = L.rim.pts, n = P.length, idx = [], arc = L.reveal ? L.reveal.arc : 1;
+    for (let i = 0; i < n; i++) if (P[i].far === far && (arc >= 1 || sweepAt(L, i, n) <= arc)) idx.push(i);
     if (!idx.length) return;
     let start = idx[0];
     if (idx[0] === 0 && idx[idx.length - 1] === n - 1) for (let i = 1; i < idx.length; i++) if (idx[i] !== idx[i - 1] + 1) { start = idx[i]; break; }
     ctx.beginPath(); const c = idx.length;
     for (let k = 0; k < c; k++) { const q = P[(start + k) % n]; if (k) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }
-    const q2 = P[(start + c) % n]; ctx.lineTo(q2.x, q2.y);
+    if (arc >= 1) { const q2 = P[(start + c) % n]; ctx.lineTo(q2.x, q2.y); }
     const w = wd * L.rim.c.f; ctx.lineCap = 'round'; ctx.strokeStyle = L.col;
     if (alpha > 0.3) { // alive's triple stroke: two wide soft passes under the core line
       ctx.globalAlpha = alpha * 0.12; ctx.lineWidth = w * 3.7; ctx.stroke();
@@ -286,7 +288,7 @@ export function createRigFace(profile, opts) {
   }
   const ptsPath = (ctx, P) => { ctx.beginPath(); P.forEach((q, i) => { if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }); ctx.closePath(); };
   function voidBack(ctx, L, ghost, X) {
-    if (!ghost) { ptsPath(ctx, L.rim.pts); ctx.fillStyle = rgba(COL.void, COL.void_alpha); ctx.fill(); }
+    if (!ghost) { ptsPath(ctx, L.rim.pts); ctx.fillStyle = rgba(COL.void, COL.void_alpha * (L.reveal ? L.reveal.void : 1)); ctx.fill(); }
     rimHalf(ctx, L, true, ghost ? ghost * 0.5 : lerp(1, PBACK.rim_far_alpha_persp, persp), lerp(PBACK.rim_far_width_ortho, PBACK.rim_far_width_persp, persp));
   }
   function eyeBody(ctx, L, t, ghost) {
@@ -327,7 +329,10 @@ export function createRigFace(profile, opts) {
     if (L.hid > CUT.hide_below && L.top < 0.5 && !ghost && CUT.mode === 'opening_clip') {
       const R6 = 6000, up = L.u < 0; ctx.save(); ctx.beginPath();
       if (up) ctx.rect(-R6, L.cut, 2 * R6, R6); else ctx.rect(-R6, L.cut - R6, 2 * R6, R6);
-      ctx.moveTo(L.open.x + L.open.rx, L.open.y); ctx.ellipse(L.open.x, L.open.y, L.open.rx, L.open.ry, 0, 0, TAU);
+      if (ctx.clipOddEven) { // a context that clips odd-even (QML): only the part of the opening outside the half-plane, so nothing overlaps
+        const sn = (L.cut - L.open.y) / Math.max(0.1, L.open.ry), as = Math.asin(cl(sn, -1, 1)), a0 = up ? Math.PI - as : as, a1 = up ? TAU + as : Math.PI - as;
+        if (a1 - a0 > 1e-3) { ctx.moveTo(L.open.x + L.open.rx * Math.cos(a0), L.open.y + L.open.ry * Math.sin(a0)); ctx.ellipse(L.open.x, L.open.y, L.open.rx, L.open.ry, 0, a0, a1); ctx.closePath(); }
+      } else { ctx.moveTo(L.open.x + L.open.rx, L.open.y); ctx.ellipse(L.open.x, L.open.y, L.open.rx, L.open.ry, 0, 0, TAU); }
       ctx.clip(); eyeBody(ctx, L, t, 0); ctx.restore();
       if (L.pk > 0 && DF && DF.strength > 0) depthFade(ctx, L, t, R6, up);
       return;
@@ -344,11 +349,12 @@ export function createRigFace(profile, opts) {
       if (!ghost && deps.portalFlow) { // portal.back flow: dashed inner ring
         const r = L.rim, k2 = Math.max(0.1, 1 - PBACK.flow_inset / Math.max(1, r.R));
         ctx.save(); ctx.setLineDash([PBACK.flow_dash, PBACK.flow_gap]); ctx.lineDashOffset = -deps.time * (PBACK.flow_speed + deps.energy * PBACK.flow_speed_energy);
-        ctx.strokeStyle = L.col; ctx.globalAlpha = PBACK.flow_alpha; ctx.lineWidth = EYE.outline_w;
+        ctx.strokeStyle = L.col; ctx.globalAlpha = PBACK.flow_alpha * (L.reveal ? L.reveal.flow : 1); ctx.lineWidth = EYE.outline_w;
         ctx.beginPath(); r.pts.forEach((q, j) => { const x = r.c.x + (q.x - r.c.x) * k2, y = r.c.y + (q.y - r.c.y) * k2; if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.closePath(); ctx.stroke(); ctx.restore(); ctx.globalAlpha = 1;
       }
       if (k === 0 && mid) mid();
     });
+    if (deps.reveal && !deps.reveal.eyes) return;
     for (const i of order) {
       const L = Ls[i];
       if (!ghost && !L.hide && deps.halo) deps.halo(L.ell.x, L.ell.y, L.ell.A * 2.6, L.ell.B * 1.55, L.ell.ang, L.col, deps.eyeGlow);
@@ -390,11 +396,13 @@ export function createRigFace(profile, opts) {
 
   /**
    * Draw one face frame into `ctx` (already in face space, origin at the face centre).
-   * deps: { flat (no soft glow: the device's look), time, energy, halo(x,y,rx,ry,rot,col,a), portalGlow, eyeGlow, portalFlow }
+   * deps: { flat (no soft glow: the device's look), time, energy, halo(x,y,rx,ry,rot,col,a), portalGlow, eyeGlow, portalFlow,
+   *   reveal { arc 0..1 (how much of each rim is drawn), void 0..1, flow 0..1, eyes (bool) } (a boot: the portals before the eyes) }
    */
   R.draw = (ctx, base, now, t, deps) => {
     flatBlur = !!deps.flat;
     const Ls = R.lift(base, now, true), moving = R.busy(), order = R.depthOrder(Ls, base, now);
+    for (const L of Ls) L.reveal = deps.reveal;
     if (moving) { // motion ghosts
       const G = SWP.ghosts;
       for (let gi = G.n; gi >= 1; gi--) {

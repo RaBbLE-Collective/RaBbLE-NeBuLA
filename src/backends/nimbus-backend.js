@@ -429,7 +429,7 @@ function breaks(lo,hi,fineLo,fineHi,fine,coarse){const b=[];let v=lo;while(v<hi)
 const fadeK=d=>Math.exp(-Math.pow(d/8200,2)*2.4);
 // ---- 2D: pinhole camera matching the 3D default view (elevation .1, distance 1700)
 const P2={el:.02,D:1700};
-function drawGrid(dt){
+function drawGrid(dt,fine=1){
   const t=boot.done?1:seg(boot.t,BOOT.grid[0],BOOT.grid[1]);if(t<=0)return;
   ctx.save();ctx.translate(cam.ox,cam.oy);ctx.scale(cam.s,cam.s);
   const se=Math.sin(P2.el),ce=Math.cos(P2.el),D=P2.D,Cy=D*se,Cz=D*ce,left=(-cam.ox)/cam.s,right=(W-cam.ox)/cam.s;
@@ -440,7 +440,7 @@ function drawGrid(dt){
   ctx.beginPath();ctx.moveTo(800-(800-left)*ign,HZy);ctx.lineTo(800+(right-800)*ign,HZy);ctx.stroke();
   const reveal=easeOut(seg(t,.25,1)),off=((travel%RAY)+RAY)%RAY,EXT=9000,BANDS=5;
   const xs=[],x0=Math.floor(-EXT/RAY)*RAY;for(let x=x0;x<=EXT;x+=RAY)xs.push(x-off);
-  const zR=breaks(-14000,Cz-80,-2600,2600,150,900),xR=breaks(-EXT,EXT,-2600,2600,130,700),zRows=[];for(let z=-14000;z<Cz-80;z+=ROW)zRows.push(z);
+  const zR=breaks(-14000,Cz-80,-2600,2600,150/fine,900/fine),xR=breaks(-EXT,EXT,-2600,2600,130/fine,700/fine),zRows=[];for(let z=-14000;z<Cz-80;z+=ROW)zRows.push(z);
   for(const [sg,col,op] of [[1,C.pink,.75],[-1,C.a,.5]]){
     const bands=[];for(let b=0;b<BANDS;b++)bands.push(new P2D());
     const Y=(x,z)=>sg>0?-GAP-well3(x,z):GAP+well3(x,z);
@@ -1317,14 +1317,15 @@ const api = {
       nodes: ns.map(n => { const w = nodeWorld(n); return { x: cam.ox + w.x * cam.s, y: cam.oy + w.y * cam.s, layer: n.layer, hot: n.hot }; }),
       edges: edges.filter(e => idx.has(e.a) && idx.has(e.b)).map(e => [idx.get(e.a), idx.get(e.b)]) };
   },
-  /** Pocket page: paint the backdrop (void, haze, host backdrop effects; no entity) into a canvas, or an element's background. Returns the canvas. */
-  backdrop(el) {
+  /** Pocket page: paint the backdrop (void, haze, host backdrop effects; no entity) into a canvas, or an element's background. Returns the canvas.
+   *  o.grid: the outrun grid too; o.haze false: without the haze (both: the boot pictures, RaBbLE-Aether/themes/boot). */
+  backdrop(el, o = {}) {
     if (disposed) return null;
     const c = document.createElement('canvas'); c.width = Math.round(W * DPR); c.height = Math.round(H * DPR);
     const g = c.getContext('2d'), keep = ctx;
-    ctx = g; g.setTransform(DPR, 0, 0, DPR, 0, 0); drawBackground();
+    ctx = g; g.setTransform(DPR, 0, 0, DPR, 0, 0); drawBackground(); if (o.grid) { wellStep(); drawGrid(0, 8); } // a still: smooth curves
     g.setTransform(DPR * cam.s, 0, 0, DPR * cam.s, DPR * cam.ox, DPR * cam.oy); g.globalCompositeOperation = 'lighter';
-    EH.draw(g, 'behind'); if (LON.haze) drawHaze(); g.globalCompositeOperation = 'source-over'; ctx = keep;
+    EH.draw(g, 'behind'); if (LON.haze && o.haze !== false) drawHaze(); g.globalCompositeOperation = 'source-over'; ctx = keep;
     if (el instanceof HTMLCanvasElement) { el.width = c.width; el.height = c.height; el.getContext('2d').drawImage(c, 0, 0); }
     else if (el) { el.style.backgroundImage = 'url(' + c.toDataURL() + ')'; el.style.backgroundSize = 'cover'; }
     return c;

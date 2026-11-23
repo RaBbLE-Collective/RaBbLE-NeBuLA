@@ -282,7 +282,7 @@ class NebulaPocketElement extends HTMLElement {
     this._glassTimer = setInterval(() => { if (this._visible) this._drawGlass(true); }, 1000);
   }
 
-  /** The glass inputs: {capture, notes, wifi: 'on'|'off'|'bad', link: 'on'|'off'|'bad', batt: '87%'|null, saved}. */
+  /** The glass inputs: {capture, notes, wifi: 'on'|'off'|'bad', link: 'on'|'off'|'bad', batt: '87%'|null, saved, rows (false: no clock, mode or status row, for a still picture)}. */
   setGlass(o) { Object.assign(this._glass, o || {}); if (this._glassCv) this._drawGlass(); }
 
   _drawGlass(refresh) {
@@ -302,7 +302,7 @@ class NebulaPocketElement extends HTMLElement {
     // the rows that ride with the face (clock, mode icon, status) go aside with it while an Orbit shows; the Orbit, then the ring, over them
     const yx = O.shown ? O.yieldPx() : 0;
     g.save(); g.translate(yx, 0);
-    if (!O.shown || Math.abs(yx) < N) this._glassRows(g, tok, font, S, C, N, G, magenta, text, cyan, violet, green, red, muted);
+    if (S.rows !== false && (!O.shown || Math.abs(yx) < N)) this._glassRows(g, tok, font, S, C, N, G, magenta, text, cyan, violet, green, red, muted);
     g.restore();
     if (O.shown) O.draw(g, this._tokv);
     this._glassRing(g, tok, G, C, cyan, violet, magenta, muted);
