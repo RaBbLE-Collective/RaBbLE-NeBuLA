@@ -3,10 +3,10 @@ export default {
   "--rabble-accent": [
     "tabs",
     "colour-use",
+    "windows",
     "buttons",
     "screen-signin",
     "themes",
-    "panels",
     "cards",
     "backgrounds",
     "status",
@@ -23,35 +23,50 @@ export default {
     "type",
     "themes"
   ],
+  "--rabble-radius-window": [
+    "panels",
+    "cards",
+    "themes",
+    "windows",
+    "screen-signin",
+    "terminal",
+    "colour-use"
+  ],
   "--rabble-radius-edge": [
     "buttons",
+    "windows",
     "themes",
     "status",
-    "cards",
     "inputs",
-    "panels",
     "screen-signin",
     "colour-use",
-    "chat"
-  ],
-  "--rabble-radius-sm": [
+    "chat",
     "panels",
-    "buttons",
-    "screen-signin"
+    "terminal"
   ],
-  "--rabble-edge-w": [
-    "buttons",
+  "--rabble-ring-w": [
+    "windows",
     "panels",
     "cards",
-    "colour-use",
     "themes",
     "screen-signin",
+    "colour-use",
+    "terminal"
+  ],
+  "--rabble-edge-w": [
+    "windows",
+    "buttons",
+    "colour-use",
+    "themes",
     "tabs",
+    "screen-signin",
     "inputs",
+    "panels",
     "chat"
   ],
   "--rabble-edge-press": [
     "buttons",
+    "windows",
     "themes",
     "screen-signin",
     "cards",
@@ -60,12 +75,14 @@ export default {
   ],
   "--rabble-fs-small": [
     "buttons",
+    "windows",
     "screen-signin",
     "inputs",
     "panels",
     "type"
   ],
   "--rabble-lh-body": [
+    "windows",
     "buttons",
     "panels",
     "themes",
@@ -83,6 +100,7 @@ export default {
     "motion"
   ],
   "--rabble-tracking-ui": [
+    "windows",
     "buttons",
     "themes",
     "colour-use",
@@ -96,6 +114,7 @@ export default {
     "motion"
   ],
   "--rabble-font-ui": [
+    "windows",
     "buttons",
     "type",
     "themes",
@@ -115,6 +134,7 @@ export default {
     "panels",
     "inputs",
     "chat",
+    "windows",
     "motion",
     "nav",
     "type",
@@ -129,6 +149,7 @@ export default {
     "nav"
   ],
   "--rabble-space-2": [
+    "windows",
     "panels",
     "screen-signin",
     "tabs",
@@ -138,6 +159,7 @@ export default {
     "nav"
   ],
   "--rabble-space-4": [
+    "windows",
     "panels",
     "screen-signin",
     "nav"
@@ -146,6 +168,9 @@ export default {
     "buttons",
     "themes"
   ],
+  "--rabble-radius-sm": [
+    "buttons"
+  ],
   "--rabble-radius-lg": [
     "buttons"
   ],
@@ -153,15 +178,17 @@ export default {
     "buttons",
     "nav",
     "panels",
+    "windows",
     "type",
     "terminal",
     "backgrounds",
     "motion"
   ],
   "--rabble-fs-micro": [
+    "windows",
     "themes",
-    "tabs",
     "colour-use",
+    "tabs",
     "buttons",
     "chat",
     "panels",
@@ -170,10 +197,12 @@ export default {
   ],
   "--rabble-space-5": [
     "cards",
-    "themes"
+    "themes",
+    "windows"
   ],
   "--rabble-tracking-mono": [
-    "inputs"
+    "inputs",
+    "windows"
   ],
   "--rabble-rung-selected": [
     "tabs",
@@ -191,10 +220,6 @@ export default {
   "--rabble-space-3": [
     "colour-use",
     "tabs"
-  ],
-  "--rabble-radius-md": [
-    "terminal",
-    "colour-use"
   ],
   "--rabble-fs-h4": [
     "type"

@@ -20,12 +20,13 @@ const META = {
     '--aether-grad-a': ['Wordmark end', 'Right end of the RaBbLE wordmark'],
   },
   'Corners': {
-    '--rabble-radius-edge': ['Keys, cards, fields', 'The corner almost every control uses', 0, 20, 1],
-    '--rabble-radius-sm': ['Panels and soft keys', 'Panels, glass and -soft keys', 0, 20, 1],
-    '--rabble-radius-md': ['Terminal', 'Terminal and code blocks', 0, 24, 1],
+    '--rabble-radius-window': ['Windows', 'Panels, cards, terminals, dialogs. Yours: VSCode 8, Hyprland 10', 0, 24, 1],
+    '--rabble-radius-edge': ['Everything inside', 'Keys, fields, chips, nested boxes', 0, 20, 1],
+    '--rabble-radius-sm': ['Soft keys', 'The -soft key shape', 0, 20, 1],
     '--rabble-radius-lg': ['Round keys', 'The -round key shape', 0, 28, 1],
   },
   'Edges': {
+    '--rabble-ring-w': ['Window ring', 'Thickness of the ring on the window in focus', 0, 6, 0.5],
     '--rabble-edge-w': ['Outline width', 'Border around keys, cards, fields and chips', 0, 6, 0.5],
     '--rabble-edge-press': ['Key depth', 'The thick bottom edge of a key', 1, 10, 1],
   },
@@ -54,6 +55,12 @@ const META = {
     '--rabble-space-5': ['Inside cards', 'Card padding', 0, 64, 1],
   },
 };
+/** Colours under consideration (Mark, S358): magenta leaning too red, and a red that is clearly not magenta. Candidates only. */
+export const CANDIDATES = {
+  '--rabble-magenta': ['Magenta (trial)', 'Further from red as you go down', ['#ff2d8a', '#ff2d9b', '#ff2dac']],   // design-lint: ok (candidates)
+  '--rabble-red': ['Broken red (trial)', 'Deeper is clearer from magenta, harder to read as words', ['#f00000', '#e60000', '#d60000']],   // design-lint: ok (candidates)
+};
+const HEXES = new Set(Object.values(CANDIDATES).flatMap((c) => c[2]));
 const COLOURS = ['magenta', 'cyan', 'violet', 'pink', 'green', 'yellow', 'red', 'text', 'muted'];
 const FACES = [['Exo 2', 'font-ui'], ['Share Tech Mono', 'font-mono'], ['Orbitron', 'font-hero']];
 
@@ -91,6 +98,7 @@ export function readControls(doc = document, o = {}) {
     }
     if (controls.length) groups.push({ title, controls });
   }
+  groups.push({ title: 'Colours on trial', controls: Object.entries(CANDIDATES).map(([name, [label, help, list]]) => ({ name, label, help, source: src.get(name), kind: 'pick', options: list.map((h) => [h, h]) })) });
   return groups;
 }
 
@@ -101,7 +109,7 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const NAME = /^--(rabble|aether)-[a-z0-9-]+$/, VALUE = /^(-?[\d.]+(px|em|ms|%)?|var\(--rabble-[a-z0-9-]+\))$/;
 export function cleanLook(o) {
   const tokens = {};
-  for (const [k, v] of Object.entries(o?.tokens || {})) if (NAME.test(k) && typeof v === 'string' && VALUE.test(v)) tokens[k] = v;
+  for (const [k, v] of Object.entries(o?.tokens || {})) if (NAME.test(k) && typeof v === 'string' && (VALUE.test(v) || HEXES.has(v))) tokens[k] = v;
   return { theme: o?.theme === 'muted' ? 'muted' : '', tokens };
 }
 
