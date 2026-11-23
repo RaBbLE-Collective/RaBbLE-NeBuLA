@@ -1,5 +1,5 @@
 /**
- * elements/deck.js — <nebula-deck> custom element
+ * elements/deck.js: <nebula-deck> custom element
  *
  * The Pocket Deck: a handheld "management device" drawn by NeBuLA. Rounded body
  * with a double outline, a semicircular cradle on the right

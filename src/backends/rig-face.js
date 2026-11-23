@@ -16,14 +16,11 @@
  * plateau (flip), where it is squashed to nothing and hidden.
  */
 import { REGISTRY, resolveProfile } from '../registry/entity.generated.js';
+import { clamp as cl, lerp, smooth, smoother } from '../utils/math.js';
 
 const TAU = Math.PI * 2;
-const cl = (x) => Math.max(0, Math.min(1, x));
-const smooth = (x) => { x = cl(x); return x * x * (3 - 2 * x); };
-const smoother = (x) => { x = cl(x); return x * x * x * (x * (6 * x - 15) + 10); };
 const sstep = (a, b, x) => smooth((x - a) / (b - a));
-const lerp = (a, b, t) => a + (b - a) * t;
-const CURVES = { smoothstep: smooth, smootherstep: smoother, linear: cl };
+const CURVES = { smoothstep: smooth, smootherstep: smoother, linear: (x) => cl(x) };
 const curve = (name) => CURVES[name] || smooth;
 
 /** profile names: 'base' (and 'alive') resolve to the registry `web` profile */

@@ -1,22 +1,10 @@
-export const TAU = Math.PI * 2;
-export const PHI_GOLDEN = Math.PI * (3 - Math.sqrt(5)); // golden angle
-
-/** @param {number} v @param {number} min @param {number} max @returns {number} */
-export const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-
-/** @param {number} a @param {number} b @param {number} t @returns {number} */
+/** utils/math.js: the one copy of the scalar helpers the backends share. Everything clamps to 0..1 unless told otherwise. */
+export const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 export const lerp = (a, b, t) => a + (b - a) * t;
 
-/** @param {number} min @param {number} max @returns {number} */
-export const randomInRange = (min, max) => min + Math.random() * (max - min);
+/** smoothstep and smootherstep, input clamped */
+export const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+export const smoother = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };
 
-/** @param {number} deg @returns {number} */
-export const degToRad = deg => (deg * Math.PI) / 180;
-
-/**
- * @param {[number,number,number]} a
- * @param {[number,number,number]} b
- * @returns {number}
- */
-export const distance3d = (a, b) =>
-  Math.sqrt((b[0]-a[0])**2 + (b[1]-a[1])**2 + (b[2]-a[2])**2);
+/** quadratic ease in and out, input not clamped (callers pass 0..1) */
+export const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);

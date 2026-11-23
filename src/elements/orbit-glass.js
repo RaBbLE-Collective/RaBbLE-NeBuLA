@@ -15,6 +15,7 @@
  * Firmware 0.1.4 also sends: ring_rgb, rim_lit, title_rgb, value_rgb, hint_rgb, face_ring_r/w/a/b. Older views lack them (defaults: text, accent, muted).
  * Optional: label_full, label_r.
  */
+import { clamp, smooth } from '../utils/math.js';
 
 export const ORBIT = {
   W: 466, C: 233,
@@ -27,8 +28,6 @@ export const ORBIT = {
 };
 
 const TAU = Math.PI * 2;
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const toward = (x, t, step) => (x < t ? Math.min(x + step, t) : Math.max(x - step, t));
 const FONT_PX = [20, 14, 16, 32];   // OF_SYMBOL, OF_LABEL, OF_KEY, OF_KEY_BIG
 const GLYPHS = ['NONE', 'TEXT', 'VOLUME', 'EYE', 'WIFI', 'POWER', 'REFRESH', 'TRASH', 'OK', 'SETTINGS', 'BACKSPACE', 'AUDIO', 'CRESCENT', 'BRACKET', 'PLAY', 'PAUSE'];

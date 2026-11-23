@@ -13,10 +13,9 @@
  */
 import { REGISTRY, resolveProfile } from '../registry/entity.generated.js';
 import { YieldLadder } from '../backends/canvas2d/frame-budget.js';
+import { clamp as cl, smooth, smoother } from '../utils/math.js';
 
-const cl = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
-const smooth = (x) => { x = cl(x); return x * x * (3 - 2 * x); };
-const CURVES = { linear: (x) => x, smoothstep: smooth, smootherstep: (x) => { x = cl(x); return x * x * x * (x * (6 * x - 15) + 10); } };
+const CURVES = { linear: (x) => x, smoothstep: smooth, smootherstep: smoother };
 const BLEND = { 'source-over': 'source-over', lighter: 'lighter', screen: 'screen', multiply: 'multiply' };
 const CORE = 'portal.back'; // layers before the core group draw behind the entity, after it in front
 const MODES = ['full', 'reduced', 'none'];

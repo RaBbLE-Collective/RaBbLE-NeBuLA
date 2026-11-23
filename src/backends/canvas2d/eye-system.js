@@ -5,13 +5,13 @@ import {
   EYE_W, EYE_H, EYE_GAP, BASE_Y_OFFSET,
   PORTAL_W, PORTAL_H, MAX_OFF, PORTAL_OFFSET_RATIO,
 } from '../eye-behavior.js';
+import { easeInOut } from '../../utils/math.js';
 
 // Re-exported so portal-system.js (and any other Canvas2D consumer) keeps
 // importing layout constants from eye-system.js: eye-behavior.js is the
 // canonical source now, this module is the draw-time face of it.
 export { EYE_W, EYE_H, EYE_GAP, BASE_Y_OFFSET, PORTAL_W, PORTAL_H, MAX_OFF, PORTAL_OFFSET_RATIO };
 
-function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
 
 /**
  * EyeSystem: Canvas2D draw layer.

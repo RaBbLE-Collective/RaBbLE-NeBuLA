@@ -1,5 +1,5 @@
 /**
- * elements/pocket.js — <nebula-pocket> custom element
+ * elements/pocket.js: <nebula-pocket> custom element
  *
  * A round Pocket device (bezel, side-button tabs) around a 466x466 logical
  * screen. The screen mounts the NeBuLA entity through the backend registry.

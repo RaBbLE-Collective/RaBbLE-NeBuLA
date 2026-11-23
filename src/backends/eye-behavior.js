@@ -20,6 +20,7 @@
  */
 
 import { bodyGeometry } from '../registry/entity-geometry.js';
+import { easeInOut } from '../utils/math.js';
 
 // Layout constants: proportions matched to RaBbLE4K.png reference (eye
 // W:H:gap ≈ 121:445:257 → tall narrow ovals close together; portals are
@@ -39,7 +40,6 @@ export const PORTAL_OFFSET_RATIO = GEO.portalYRatio / 2;
 
 const MOUSE_NEAR_DIST = 600;
 
-function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
 
 // Saccade target table: [x, y, weight-class]. Coordinates are fractions of
 // MAX_OFF (roughly -1..1), weight-class controls hold/gap duration and how

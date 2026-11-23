@@ -1,8 +1,8 @@
 /**
  * elements/_graph-shared.js: what <rabble-floor> and <rabble-graph> have in common.
  *
- * Owner colour poles, seeded layout, node size and shape, label style. The two elements differ only in
- * their interaction code; everything that decides how a node looks lives here once.
+ * Owner colour poles, seeded layout, node size and shape, label style: everything that
+ * decides how a node looks. The scene around them (camera, forces, pointer) is _graph-scene.js.
  */
 import { resolvePalette, seeded } from '../effects/_palette.js';
 import { REGISTRY } from '../registry/entity.generated.js';
@@ -69,9 +69,10 @@ export function seededLayout(seed = 356) { return seeded(seed); }
 
 /** Label rules, zero specificity so a host stylesheet (World) still wins. */
 export function injectLabelStyle(base, visible, hover) {
-  if (typeof document === 'undefined' || document.getElementById('rbl-graph-label-style')) return;
+  const id = 'rbl-graph-label-style-' + base;
+  if (typeof document === 'undefined' || document.getElementById(id)) return;
   const st = document.createElement('style');
-  st.id = 'rbl-graph-label-style';
+  st.id = id;
   st.textContent =
     `:where(.${base}){position:absolute;transform:translateX(-50%);white-space:nowrap;` +
     `font:11px/1 var(--rabble-font-mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;` +

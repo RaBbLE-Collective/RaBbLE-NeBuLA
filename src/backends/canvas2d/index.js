@@ -5,9 +5,8 @@ import { ConnectionSystem } from './connection-system.js';
 import { PortalSystem } from './portal-system.js';
 import { EyeSystem } from './eye-system.js';
 import { FrameBudget } from './frame-budget.js';
+import { clamp, easeInOut } from '../../utils/math.js';
 
-function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
-function clamp01(v)   { return Math.max(0, Math.min(1, v)); }
 
 export class Canvas2dBackend extends Renderer {
   constructor(canvas, opts = {}) {
@@ -137,7 +136,7 @@ export class Canvas2dBackend extends Renderer {
   _buildState() {
     const convProg    = this._inBoot ? this._bootSeq.getConvergenceProgress() : 1;
     const settleBlend = this._inBoot
-      ? clamp01((this._bootSeq.timeline - this._bootSeq.T_CONVERGE_END) / (1.5 * 60))
+      ? clamp((this._bootSeq.timeline - this._bootSeq.T_CONVERGE_END) / (1.5 * 60))
       : 1;
     return {
       t:            this._t,

@@ -1,8 +1,7 @@
 import { palette } from '../../puppet/palette.js';
 import { PORTAL_W, PORTAL_H, EYE_GAP, BASE_Y_OFFSET, EYE_H, PORTAL_OFFSET_RATIO } from './eye-system.js';
+import { clamp, easeInOut } from '../../utils/math.js';
 
-function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
-function clamp01(v)   { return Math.max(0, Math.min(1, v)); }
 
 export class PortalSystem {
   constructor({ glowScale }) {
@@ -28,8 +27,8 @@ export class PortalSystem {
     const baseY = this._cy + BASE_Y_OFFSET;
     const lpY   = baseY - EYE_H * PORTAL_OFFSET_RATIO, rpY = baseY + EYE_H * PORTAL_OFFSET_RATIO;
     const p     = easeInOut(drawProgress);
-    this._drawPortalArc(ctx, t, lx, lpY, palette.cyan,    pW2, pH2, clamp01(p * 1.15),          glowCtx);
-    this._drawPortalArc(ctx, t, rx, rpY, palette.magenta, pW2, pH2, clamp01((p - 0.08) * 1.15), glowCtx);
+    this._drawPortalArc(ctx, t, lx, lpY, palette.cyan,    pW2, pH2, clamp(p * 1.15),          glowCtx);
+    this._drawPortalArc(ctx, t, rx, rpY, palette.magenta, pW2, pH2, clamp((p - 0.08) * 1.15), glowCtx);
   }
 
   _drawPortalArc(ctx, t, px, py, col, pW2, pH2, frac, glowCtx) {

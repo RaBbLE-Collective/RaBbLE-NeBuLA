@@ -25,7 +25,7 @@ import { createGLContext2D } from './alive-gl.js';
 import { version as VERSION } from '../version.js';
 import { REGISTRY, resolveProfile } from '../registry/entity.generated.js';
 import { bodyGeometry } from '../registry/entity-geometry.js';
-import { createRigFace, profileName } from './rig-face.js';
+import { createRigFace, profileName, rgba } from './rig-face.js';
 import { createEffectHost } from '../effects/host.js';
 import { EFFECT_MODULES } from '../effects/modules.js';
 
@@ -174,7 +174,6 @@ const EYE_FILL=RB.colour.eye_fill; // registry: pure white fill, pole outline (r
 let poleL=C.a,poleR=C.b; // pole A left by default; setPortals() recolors
 const rig=createRigFace(PROFILE,{poles:[poleL,poleR],imu:opts.imu});
 rig.onRoles=()=>{if(EXPR[expr])applyTargets(EXPR[expr],true);};
-function rgba(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`;}
 const VOID_FILL=rgba(RB.colour.void,RB.colour.void_alpha); // registry: black void at 0.9 (was Palette bg, opaque)
 
 // layer switches from the registry profile (only the layers alive draws today; the rest land with W2-6/W2-7)
