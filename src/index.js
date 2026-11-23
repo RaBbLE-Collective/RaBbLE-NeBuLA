@@ -28,4 +28,4 @@ export * as effects from './effects/effects-ns.js';
 // runtime by element.js once <rabble-entity> connects and picks a backend.
 export { version } from './version.js';
 export const backend  = 'Canvas2D';                 // default backend; see activeBackend for what's actually mounted
-export const backends = ['Canvas2D', 'Alive'];       // 'Alive' via <rabble-entity backend="alive">
+export const backends = ['Canvas2D', 'Nimbus'];       // 'Nimbus' via <rabble-entity backend="nimbus">

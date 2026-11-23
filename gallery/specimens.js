@@ -160,7 +160,7 @@ const NEBULA = [
     const crew = Object.fromEntries(N.ui.CREW.map((c) => [c.name, c]));
     return { knobs: [dial('elevation', 'angle', 45, -90, 90, 1, (v) => b.setElevation(v)),
       pick('move', 'move', ['rest', 'swap', 'turn'], (v) => v !== 'rest' && b[v]()),
-      pick('crew', 'colours', Object.keys(crew), (v) => b.setPoles(crew[v].variant, crew[v].base))] };
+      pick('crew', 'colours', Object.keys(crew), (v) => b.setPoles(crew[v].pole, crew[v].base))] };
   } },
   { id: 'entity-alive', title: 'Entity: alive', code: '<rabble-entity backend="alive" elevation="0"></rabble-entity>', full: true, mount: (s) => ({ knobs: aliveKnobs(alive(s)) }) },
   { id: 'entity-canvas', title: 'Entity: canvas2d', code: '<rabble-entity></rabble-entity>', full: true, mount: (s) => ({ knobs: pairKnobs(fullEl(s, 'rabble-entity')) }) },

@@ -4,7 +4,7 @@
  * Ported from the live rig (RaBbLE-Grimoire/log/plans/Unified-Entity/live/live.js) and driven by
  * the generated registry (entity.generated.js): colour volume, portal tilt (EPS0/EPSK), the
  * opening_clip cut, white eyes with a pole outline and rim fade, the 1.45 s portal swap with its depth
- * arc, the eye-trading turn, and the infinity flow. alive-backend.js owns expression, springs, blink
+ * arc, the eye-trading turn, and the infinity flow. nimbus-backend.js owns expression, springs, blink
  * and aura; it hands this module a per-side base geometry each frame and asks it to compose and draw.
  *
  * Face units (fu): x right, y down, z toward the camera. Everything is drawn in the caller's face
@@ -23,9 +23,9 @@ const sstep = (a, b, x) => smooth((x - a) / (b - a));
 const CURVES = { smoothstep: smooth, smootherstep: smoother, linear: (x) => cl(x) };
 const curve = (name) => CURVES[name] || smooth;
 
-/** profile names: 'base' (and 'alive') resolve to the registry `web` profile */
+/** profile names: 'base' (and 'nimbus', 'alive') resolve to the registry `web` profile */
 export function profileName(name) {
-  return !name || name === 'base' || name === 'alive' ? 'web' : name;
+  return !name || name === 'base' || name === 'nimbus' || name === 'alive' ? 'web' : name;
 }
 
 // ---- colour helpers (hex in, hex out; the poles are palette values supplied by the host)

@@ -1,8 +1,8 @@
 /**
- * alive-gl.js: a WebGL implementation of the Canvas2D subset the alive entity's field layers use.
+ * nimbus-gl.js: a WebGL implementation of the Canvas2D subset the nimbus entity's field layers use.
  *
  * Why: browsers that raster Canvas2D on the CPU (Firefox on Linux, even with gfx.canvas.accelerated
- * forced) ran the alive 2D scene at ~11 fps at 3840x2400 while WebGL ran 60 (S234, Radeon 890M).
+ * forced) ran the nimbus 2D scene at ~11 fps at 3840x2400 while WebGL ran 60 (S234, Radeon 890M).
  * The field code (grid, stars, haze, motes, mesh, bokeh, sphere, lens, pulses, orbits, fx) keeps its
  * exact draw calls; this object stands in for `ctx` and batches them into a few WebGL draws.
  *
@@ -67,9 +67,9 @@ export function createGLContext2D(canvas, extra) {
   if (!gl) return null;
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
   const prog = gl.createProgram();
-  try { gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); } catch (e) { console.warn('[alive-gl]', e.message); return null; }
+  try { gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); } catch (e) { console.warn('[nimbus-gl]', e.message); return null; }
   gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn('[alive-gl] link failed'); return null; }
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn('[nimbus-gl] link failed'); return null; }
   gl.useProgram(prog);
   const loc = (n) => gl.getAttribLocation(prog, n), uni = (n) => gl.getUniformLocation(prog, n);
   const vbo = gl.createBuffer();
@@ -146,29 +146,34 @@ export function createGLContext2D(canvas, extra) {
     return { pts, closed: full && closeFull };
   }
 
+  let SX = new Float32Array(512), SY = new Float32Array(512), NX = new Float32Array(512), NY = new Float32Array(512); // scratch, grown as needed
   // thick AA polyline with miter joins (continuous strip: no double-brightness at joints under 'lighter')
   function strokePts(dev, closed, w, c, a) {
     let np = dev.length / 2; if (np < 2) return;
     if (w < 1) { a *= w; w = 1; }
     const hw = w / 2 + 1, edge = w / 2 + .5;
-    const P = dev, nx = new Float32Array(np), ny = new Float32Array(np), ml = new Float32Array(np);
-    const seg = (i) => { const j = (i + 1) % np, dx = P[j * 2] - P[i * 2], dy = P[j * 2 + 1] - P[i * 2 + 1], L = Math.hypot(dx, dy) || 1; return [-dy / L, dx / L]; };
-    const segN = []; const last = closed ? np : np - 1;
-    for (let i = 0; i < last; i++) segN.push(seg(i));
-    for (let i = 0; i < np; i++) {
-      const prev = i > 0 ? segN[i - 1] : closed ? segN[last - 1] : null, next = i < last ? segN[i] : closed ? segN[0] : null;
+    const P = dev, last = closed ? np : np - 1;
+    if (SX.length < np) { SX = new Float32Array(np * 2); SY = new Float32Array(np * 2); NX = new Float32Array(np * 2); NY = new Float32Array(np * 2); }
+    for (let i = 0; i < last; i++) { // segment normals
+      const j = (i + 1) % np, dx = P[j * 2] - P[i * 2], dy = P[j * 2 + 1] - P[i * 2 + 1], L = Math.hypot(dx, dy) || 1;
+      SX[i] = -dy / L; SY[i] = dx / L;
+    }
+    for (let i = 0; i < np; i++) { // mitred point normals, already scaled to half the width
+      const a0 = i > 0 ? i - 1 : closed ? last - 1 : -1, b0 = i < last ? i : closed ? 0 : -1;
       let vx, vy, m = 1;
-      if (prev && next) { vx = prev[0] + next[0]; vy = prev[1] + next[1]; const L = Math.hypot(vx, vy); if (L < 1e-3) { vx = next[0]; vy = next[1]; } else { vx /= L; vy /= L; m = Math.min(4, 1 / Math.max(.25, vx * next[0] + vy * next[1])); } }
-      else { const s = prev || next; vx = s[0]; vy = s[1]; }
-      nx[i] = vx; ny[i] = vy; ml[i] = m * hw;
+      if (a0 >= 0 && b0 >= 0) {
+        vx = SX[a0] + SX[b0]; vy = SY[a0] + SY[b0];
+        const L = Math.hypot(vx, vy);
+        if (L < 1e-3) { vx = SX[b0]; vy = SY[b0]; } else { vx /= L; vy /= L; m = Math.min(4, 1 / Math.max(.25, vx * SX[b0] + vy * SY[b0])); }
+      } else { const k = a0 >= 0 ? a0 : b0; vx = SX[k]; vy = SY[k]; }
+      NX[i] = vx * m * hw; NY[i] = vy * m * hw;
     }
     need(6 * last);
     for (let i = 0; i < last; i++) {
       const j = (i + 1) % np, x0 = P[i * 2], y0 = P[i * 2 + 1], x1 = P[j * 2], y1 = P[j * 2 + 1];
       if (x0 === x1 && y0 === y1) continue;
-      const q = [[x0 + nx[i] * ml[i], y0 + ny[i] * ml[i], edge, 1], [x1 + nx[j] * ml[j], y1 + ny[j] * ml[j], edge, 1],
-        [x1 - nx[j] * ml[j], y1 - ny[j] * ml[j], edge, -1], [x0 - nx[i] * ml[i], y0 - ny[i] * ml[i], edge, -1]];
-      for (const k of [0, 1, 2, 0, 2, 3]) vert(q[k][0], q[k][1], q[k][2], q[k][3], c, a, 2, 0, hw);
+      vert(x0 + NX[i], y0 + NY[i], edge, 1, c, a, 2, 0, hw); vert(x1 + NX[j], y1 + NY[j], edge, 1, c, a, 2, 0, hw); vert(x1 - NX[j], y1 - NY[j], edge, -1, c, a, 2, 0, hw);
+      vert(x0 + NX[i], y0 + NY[i], edge, 1, c, a, 2, 0, hw); vert(x1 - NX[j], y1 - NY[j], edge, -1, c, a, 2, 0, hw); vert(x0 - NX[i], y0 - NY[i], edge, -1, c, a, 2, 0, hw);
     }
   }
 

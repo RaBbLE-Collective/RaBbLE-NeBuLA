@@ -1,6 +1,6 @@
 /**
  * effects/backdrop-stars.js: backdrop.stars, the first effect on the effect host (W2-6 worked example).
- * Deep-space dots streaming sideways with parallax behind the entity. Ported from alive-backend.js drawStars;
+ * Deep-space dots streaming sideways with parallax behind the entity. Ported from nimbus-backend.js drawStars;
  * every number is a registry param (backdrop.stars). Layer: backdrop_stars (blend lighter, opacity driven by
  * condition.dormant). Read src/effects/README.md for the contract.
  */

@@ -1,8 +1,8 @@
 /**
  * element.js: <rabble-entity> custom element
  *
- * Registers rabble-entity. Defaults to Canvas2dBackend; backend="alive" mounts
- * the alive entity (2D+3D, host-driven boot, moods; see backends/alive-backend.js
+ * Registers rabble-entity. Defaults to Canvas2dBackend; backend="nimbus" mounts
+ * the nimbus entity (2D+3D, host-driven boot, moods; see backends/nimbus-backend.js
  * and RaBbLE-Grimoire/RaBbLE-NeBuLA/RaBbLE-NeBuLA-API.md).
  * Side effect: customElements.define fires on import.
  *
@@ -11,8 +11,8 @@
  * window.NeBuLA._instance and the perf metrics so World can read them.
  *
  * HTML attributes:
- *   backend         'canvas2d'|'alive'  default: 'canvas2d'
- *   alive only: autoboot, autonomous, dimension ('2d'|'3d'), renderer ('webgl'|'2d'), track-window, hold-to-listen,
+ *   backend         'canvas2d'|'nimbus' ('alive' still works)  default: 'canvas2d'
+ *   nimbus only: autoboot, autonomous, dimension ('2d'|'3d'), renderer ('webgl'|'2d'), track-window, hold-to-listen,
  *               skippable, step-timeout, tagline, ready-line, portal-a, portal-b,
  *               state, mood, emotion, elevation (degrees, -90..90) (live: changing these attributes drives the entity)
  *   mode           'idle'|'boot'   default: 'idle'
@@ -24,33 +24,33 @@
  *   fallback-height number         default: 320
  */
 import { Canvas2dBackend } from './backends/canvas2d-backend.js';
-import { createAlive } from './backends/alive-backend.js';
+import { createNimbus } from './backends/nimbus-backend.js';
 
 function parseBool(v, fallback) {
   if (v == null) return fallback;
   return v !== 'false' && v !== '0';
 }
 
-const ALIVE_LIVE_ATTRS = ['state', 'mood', 'emotion', 'dimension', 'elevation', 'portal-a', 'portal-b'];
+const NIMBUS_LIVE_ATTRS = ['state', 'mood', 'emotion', 'dimension', 'elevation', 'portal-a', 'portal-b'];
 
 class RaBbLEEntityElement extends HTMLElement {
-  static get observedAttributes() { return ALIVE_LIVE_ATTRS; }
+  static get observedAttributes() { return NIMBUS_LIVE_ATTRS; }
 
   attributeChangedCallback(name, oldV, newV) {
-    if (!this._alive || oldV === newV || newV == null) return;
-    if (name === 'state') this._alive.setState(newV);
-    else if (name === 'mood') this._alive.setMood(newV);
-    else if (name === 'emotion') this._alive.setEmotion(newV);
-    else if (name === 'elevation') this._alive.setElevation(newV);
-    else if (name === 'dimension') this._alive.setDimension(newV);
-    else this._alive.setPortals(this.getAttribute('portal-a') || 'cyan', this.getAttribute('portal-b') || 'magenta');
+    if (!this._nimbus || oldV === newV || newV == null) return;
+    if (name === 'state') this._nimbus.setState(newV);
+    else if (name === 'mood') this._nimbus.setMood(newV);
+    else if (name === 'emotion') this._nimbus.setEmotion(newV);
+    else if (name === 'elevation') this._nimbus.setElevation(newV);
+    else if (name === 'dimension') this._nimbus.setDimension(newV);
+    else this._nimbus.setPortals(this.getAttribute('portal-a') || 'cyan', this.getAttribute('portal-b') || 'magenta');
   }
 
   connectedCallback() {
     if (this._connected) return;
     this._connected = true;
 
-    if ((this.getAttribute('backend') || '').toLowerCase() === 'alive') { this._mountAlive(); return; }
+    if (['nimbus', 'alive'].includes((this.getAttribute('backend') || '').toLowerCase())) { this._mountNimbus(); return; }   // 'alive': the name before S358
 
     this.classList.add('rabble-entity-host');
     this.style.position = this.style.position || 'relative';
@@ -160,20 +160,20 @@ class RaBbLEEntityElement extends HTMLElement {
       this._exposeInstance(particleCount, glowScale, perfDpr, 'Canvas2D');
     };
 
-    if ((this.getAttribute('backend') || '').toLowerCase() === 'threejs') console.warn('[rabble-entity] backend="threejs" was retired (S358); drawing Canvas2D. Use backend="alive".');
+    if ((this.getAttribute('backend') || '').toLowerCase() === 'threejs') console.warn('[rabble-entity] backend="threejs" was retired (S358); drawing Canvas2D. Use backend="nimbus".');
     mountCanvas2d();
 
     requestAnimationFrame(this._resize);
   }
 
-  // The alive entity paints a whole scene (field, grid, face) and fills its host; the host page sizes it.
-  _mountAlive() {
-    this.classList.add('rabble-entity-host', 'rabble-entity-host--alive');
+  // The nimbus entity paints a whole scene (field, grid, face) and fills its host; the host page sizes it.
+  _mountNimbus() {
+    this.classList.add('rabble-entity-host', 'rabble-entity-host--nimbus');
     if (getComputedStyle(this).position === 'static') this.style.position = 'relative';
     if (getComputedStyle(this).display === 'inline') this.style.display = 'block';
     const a = (n) => this.getAttribute(n);
     const num = (n) => (a(n) == null ? undefined : parseFloat(a(n)));
-    this._alive = this._backend = createAlive(this, {
+    this._nimbus = this._backend = createNimbus(this, {
       autoboot:     parseBool(a('autoboot'), false),
       autonomous:   parseBool(a('autonomous'), true),
       dimension:    a('dimension') || '2d',
@@ -189,31 +189,31 @@ class RaBbLEEntityElement extends HTMLElement {
       renderer:     a('renderer') || undefined,
       profile:      parseBool(a('profile'), false),
     });
-    if (a('elevation') != null) this._alive.setElevation(a('elevation'));
-    if (a('emotion')) this._alive.setEmotion(a('emotion'));
-    if (a('mood')) this._alive.setMood(a('mood'));
-    if (a('state')) this._alive.setState(a('state'));
-    this._exposeInstance(0, 1, window.devicePixelRatio || 1, 'Alive');
+    if (a('elevation') != null) this._nimbus.setElevation(a('elevation'));
+    if (a('emotion')) this._nimbus.setEmotion(a('emotion'));
+    if (a('mood')) this._nimbus.setMood(a('mood'));
+    if (a('state')) this._nimbus.setState(a('state'));
+    this._exposeInstance(0, 1, window.devicePixelRatio || 1, 'Nimbus');
     this.dispatchEvent(new CustomEvent('entity-ready', { bubbles: true }));
     window.dispatchEvent(new CustomEvent('rabble:entity-ready'));
   }
 
-  // ---- alive contract (no-ops on the legacy backends)
-  boot(o)             { return this._alive ? this._alive.boot(o) : (this.triggerBoot(), Promise.resolve()); }
-  completeStep(id)    { return this._alive ? this._alive.completeStep(id) : false; }
-  failStep(id, r)     { return this._alive ? this._alive.failStep(id, r) : false; }
-  skip()              { if (this._alive) this._alive.skip(); }
-  setState(s)         { if (this._alive) this._alive.setState(s); else this.setEntityState(s); }
-  setMood(m, o)       { if (this._alive) this._alive.setMood(m, o); }
-  setEmotion(e, o)    { if (this._alive) this._alive.setEmotion(e, o); }
-  setPortals(a, b)    { return this._alive ? this._alive.setPortals(a, b) : false; }
-  getPortals()        { return this._alive ? this._alive.getPortals() : null; }
-  swap()              { return this._alive ? this._alive.swap() : false; }
-  turn()              { return this._alive ? this._alive.turn() : false; }
-  pulse(kind)         { if (this._alive) this._alive.pulse(kind); }
-  attend(x, y, d)     { if (this._alive) this._alive.attend(x, y, d); }
-  setDimension(d)     { if (this._alive) this._alive.setDimension(d); }
-  setInsets(o)        { if (this._alive) this._alive.setInsets(o); }
+  // ---- nimbus contract (no-ops on the legacy backends)
+  boot(o)             { return this._nimbus ? this._nimbus.boot(o) : (this.triggerBoot(), Promise.resolve()); }
+  completeStep(id)    { return this._nimbus ? this._nimbus.completeStep(id) : false; }
+  failStep(id, r)     { return this._nimbus ? this._nimbus.failStep(id, r) : false; }
+  skip()              { if (this._nimbus) this._nimbus.skip(); }
+  setState(s)         { if (this._nimbus) this._nimbus.setState(s); else this.setEntityState(s); }
+  setMood(m, o)       { if (this._nimbus) this._nimbus.setMood(m, o); }
+  setEmotion(e, o)    { if (this._nimbus) this._nimbus.setEmotion(e, o); }
+  setPortals(a, b)    { return this._nimbus ? this._nimbus.setPortals(a, b) : false; }
+  getPortals()        { return this._nimbus ? this._nimbus.getPortals() : null; }
+  swap()              { return this._nimbus ? this._nimbus.swap() : false; }
+  turn()              { return this._nimbus ? this._nimbus.turn() : false; }
+  pulse(kind)         { if (this._nimbus) this._nimbus.pulse(kind); }
+  attend(x, y, d)     { if (this._nimbus) this._nimbus.attend(x, y, d); }
+  setDimension(d)     { if (this._nimbus) this._nimbus.setDimension(d); }
+  setInsets(o)        { if (this._nimbus) this._nimbus.setInsets(o); }
 
   _exposeInstance(particleCount, glowScale, perfDpr, backendName) {
     if (window.NeBuLA) {
@@ -226,10 +226,10 @@ class RaBbLEEntityElement extends HTMLElement {
   }
 
   disconnectedCallback() {
-    if (this._alive) {
-      this._alive.dispose();
-      if (window.NeBuLA && window.NeBuLA._instance === this._alive) window.NeBuLA._instance = null;
-      this._alive = this._backend = null;
+    if (this._nimbus) {
+      this._nimbus.dispose();
+      if (window.NeBuLA && window.NeBuLA._instance === this._nimbus) window.NeBuLA._instance = null;
+      this._nimbus = this._backend = null;
       this._connected = false;
       return;
     }

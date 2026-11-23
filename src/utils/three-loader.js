@@ -2,7 +2,7 @@
  * three-loader.js: shared memoized Three.js CDN loader
  *
  * Centralizes the three@0.160.0 pin so every element that needs Three.js
- * (today: the alive entity's 3D mode) requests the SAME script tag.
+ * (today: the nimbus entity's 3D mode) requests the SAME script tag.
  *
  * Usage:
  *   import { ensureThree } from '../utils/three-loader.js';

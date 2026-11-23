@@ -1,9 +1,9 @@
 /**
- * alive-backend.js: the "alive" entity renderer behind <rabble-entity backend="alive">
+ * nimbus-backend.js: the "nimbus" entity renderer behind <rabble-entity backend="nimbus">
  *
  * Source: Mark's hand-built entity, "RaBbLE · The Entity (alive).html" (S233 intake,
  * RaBbLE-BaBbLE/reliquary/2026-09-26-entity-harness/). Its render/animation code is kept
- * verbatim inside createAlive() so the look stays identical; what changed around it:
+ * verbatim inside createNimbus() so the look stays identical; what changed around it:
  *   - DOM is created inside the host and scoped (no document ids), CSS injected once
  *   - colors come from Aether tokens at mount (readPalette); off-palette hexes swapped per
  *     RaBbLE-Grimoire/RaBbLE-Agent/RaBbLE-Palette-Candidates.md (D4, S234)
@@ -21,7 +21,7 @@ import { ensureThree, hasWebGL } from '../utils/three-loader.js';
 import { installFatLines } from '../utils/three-fatlines.js';
 import { readPalette } from '../puppet/palette.js';
 import { FALLBACK } from '../effects/_palette.js';
-import { createGLContext2D } from './alive-gl.js';
+import { createGLContext2D } from './nimbus-gl.js';
 import { version as VERSION } from '../version.js';
 import { REGISTRY, resolveProfile } from '../registry/entity.generated.js';
 import { bodyGeometry } from '../registry/entity-geometry.js';
@@ -32,39 +32,39 @@ import { EFFECT_MODULES } from '../effects/modules.js';
 // Entity constants come from the registry (generated): proportions, poses, blink, idle, colours, boot table.
 const RB = REGISTRY.base;
 
-const STYLE_ID = 'rbl-alive-style';
+const STYLE_ID = 'rbl-nimbus-style';
 // Colors are Aether tokens only; fallbacks are the canonical Palette.md values.
 const FB = FALLBACK;
 const VC_NEUTRAL = 16777215; // multiplier that lets vertex colours pass through unchanged
 const CSS = `
-.rbl-alive{position:absolute;inset:0;overflow:hidden;background:var(--rabble-bg,${FB.bg});color:var(--rabble-text,${FB.text});
+.rbl-nimbus{position:absolute;inset:0;overflow:hidden;background:var(--rabble-bg,${FB.bg});color:var(--rabble-text,${FB.text});
   -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.rbl-alive canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.rbl-alive .rbl-fx{position:absolute;inset:0;pointer-events:none}
-.rbl-alive .rbl-scan{background:repeating-linear-gradient(to bottom,rgba(0,0,0,.05) 0 1px,transparent 1px 3px)}
-.rbl-alive .rbl-vig{background:radial-gradient(ellipse at center,transparent 52%,color-mix(in srgb,var(--rabble-bg,${FB.bg}) 82%,transparent) 100%)}
-.rbl-alive .rbl-chroma{background:linear-gradient(to bottom,color-mix(in srgb,var(--rabble-magenta,${FB.magenta}) 1.5%,transparent),transparent 30%,transparent 70%,color-mix(in srgb,var(--rabble-cyan,${FB.cyan}) 1.5%,transparent))}
-.rbl-alive .rbl-bootui{position:absolute;pointer-events:none;display:flex;flex-direction:column;gap:10px;opacity:0;transition:opacity .9s ease}
-.rbl-alive .rbl-wordmark{font-family:var(--rabble-font-hero,"Orbitron","Exo 2",sans-serif);font-weight:900;letter-spacing:.14em;line-height:1;
+.rbl-nimbus canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.rbl-nimbus .rbl-fx{position:absolute;inset:0;pointer-events:none}
+.rbl-nimbus .rbl-scan{background:repeating-linear-gradient(to bottom,rgba(0,0,0,.05) 0 1px,transparent 1px 3px)}
+.rbl-nimbus .rbl-vig{background:radial-gradient(ellipse at center,transparent 52%,color-mix(in srgb,var(--rabble-bg,${FB.bg}) 82%,transparent) 100%)}
+.rbl-nimbus .rbl-chroma{background:linear-gradient(to bottom,color-mix(in srgb,var(--rabble-magenta,${FB.magenta}) 1.5%,transparent),transparent 30%,transparent 70%,color-mix(in srgb,var(--rabble-cyan,${FB.cyan}) 1.5%,transparent))}
+.rbl-nimbus .rbl-bootui{position:absolute;pointer-events:none;display:flex;flex-direction:column;gap:10px;opacity:0;transition:opacity .9s ease}
+.rbl-nimbus .rbl-wordmark{font-family:var(--rabble-font-hero,"Orbitron","Exo 2",sans-serif);font-weight:900;letter-spacing:.14em;line-height:1;
   background:linear-gradient(90deg,var(--rabble-magenta,${FB.magenta}),var(--rabble-violet,${FB.violet}),var(--rabble-cyan,${FB.cyan}),var(--rabble-violet,${FB.violet}),var(--rabble-magenta,${FB.magenta}));background-size:300% 100%;
   -webkit-background-clip:text;background-clip:text;color:transparent;animation:rbl-wm 4s linear infinite;
   filter:drop-shadow(0 0 14px color-mix(in srgb,var(--rabble-magenta,${FB.magenta}) 35%,transparent));opacity:0;transition:opacity 1s}
 @keyframes rbl-wm{to{background-position:300% 0}}
-.rbl-alive .rbl-tagline{font-family:var(--rabble-font-ui,"Exo 2",sans-serif);color:var(--rabble-violet,${FB.violet});letter-spacing:.22em;text-transform:uppercase;opacity:0;transition:opacity 1s}
-.rbl-alive .rbl-log{font-family:var(--rabble-font-mono,"Share Tech Mono",ui-monospace,monospace);color:var(--rabble-muted,${FB.muted});position:relative;overflow:hidden;width:100%}
-.rbl-alive .rbl-log .ln{position:absolute;left:0;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;transition:transform .35s ease,opacity .35s ease}
-.rbl-alive .rbl-log .ts{color:var(--rabble-border,${FB.border})}
-.rbl-alive .rbl-log .okb{color:var(--rabble-text,${FB.text})}
-.rbl-alive .rbl-log .ok{color:var(--rabble-cyan,${FB.cyan});text-shadow:0 0 8px color-mix(in srgb,var(--rabble-cyan,${FB.cyan}) 60%,transparent)}
-.rbl-alive .rbl-log .fail{color:var(--rabble-red,${FB.red})}
-.rbl-alive .rbl-log .sub{color:var(--rabble-violet,${FB.violet})}
-.rbl-alive .rbl-log .msg{color:var(--rabble-muted,${FB.muted})}
-.rbl-alive .rbl-log .hi{color:var(--rabble-magenta,${FB.magenta})}
-.rbl-alive .rbl-log .rdy{color:var(--rabble-text,${FB.text})}
-.rbl-alive .rbl-bar{height:3px;background:var(--rabble-border,${FB.border});border-radius:2px;overflow:hidden}
-.rbl-alive .rbl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--rabble-cyan,${FB.cyan}),var(--rabble-violet,${FB.violet}),var(--rabble-magenta,${FB.magenta}));box-shadow:0 0 12px var(--rabble-magenta,${FB.magenta})}
-.rbl-alive .rbl-pct{font-family:var(--rabble-font-mono,"Share Tech Mono",monospace);color:var(--rabble-muted,${FB.muted});font-size:12px;letter-spacing:.1em;text-transform:uppercase}
-.rbl-alive .rbl-pct b{color:var(--rabble-cyan,${FB.cyan});font-weight:400}
+.rbl-nimbus .rbl-tagline{font-family:var(--rabble-font-ui,"Exo 2",sans-serif);color:var(--rabble-violet,${FB.violet});letter-spacing:.22em;text-transform:uppercase;opacity:0;transition:opacity 1s}
+.rbl-nimbus .rbl-log{font-family:var(--rabble-font-mono,"Share Tech Mono",ui-monospace,monospace);color:var(--rabble-muted,${FB.muted});position:relative;overflow:hidden;width:100%}
+.rbl-nimbus .rbl-log .ln{position:absolute;left:0;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;transition:transform .35s ease,opacity .35s ease}
+.rbl-nimbus .rbl-log .ts{color:var(--rabble-border,${FB.border})}
+.rbl-nimbus .rbl-log .okb{color:var(--rabble-text,${FB.text})}
+.rbl-nimbus .rbl-log .ok{color:var(--rabble-cyan,${FB.cyan});text-shadow:0 0 8px color-mix(in srgb,var(--rabble-cyan,${FB.cyan}) 60%,transparent)}
+.rbl-nimbus .rbl-log .fail{color:var(--rabble-red,${FB.red})}
+.rbl-nimbus .rbl-log .sub{color:var(--rabble-violet,${FB.violet})}
+.rbl-nimbus .rbl-log .msg{color:var(--rabble-muted,${FB.muted})}
+.rbl-nimbus .rbl-log .hi{color:var(--rabble-magenta,${FB.magenta})}
+.rbl-nimbus .rbl-log .rdy{color:var(--rabble-text,${FB.text})}
+.rbl-nimbus .rbl-bar{height:3px;background:var(--rabble-border,${FB.border});border-radius:2px;overflow:hidden}
+.rbl-nimbus .rbl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--rabble-cyan,${FB.cyan}),var(--rabble-violet,${FB.violet}),var(--rabble-magenta,${FB.magenta}));box-shadow:0 0 12px var(--rabble-magenta,${FB.magenta})}
+.rbl-nimbus .rbl-pct{font-family:var(--rabble-font-mono,"Share Tech Mono",monospace);color:var(--rabble-muted,${FB.muted});font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.rbl-nimbus .rbl-pct b{color:var(--rabble-cyan,${FB.cyan});font-weight:400}
 `;
 function injectStyle(host) {
   if (typeof document === 'undefined') return;
@@ -78,12 +78,12 @@ function injectStyle(host) {
   (into || document.head).appendChild(s);
 }
 
-export const ALIVE_STATES   = ['idle', 'listening', 'speaking'];
-export const ALIVE_MOODS    = ['idle', 'ponder', 'process', 'insight', 'curious'];
-export const ALIVE_EMOTIONS = ['calm', 'joy', 'sad', 'angry'];
+export const NIMBUS_STATES   = ['idle', 'listening', 'speaking'];
+export const NIMBUS_MOODS    = ['idle', 'ponder', 'process', 'insight', 'curious'];
+export const NIMBUS_EMOTIONS = ['calm', 'joy', 'sad', 'angry'];
 
 /**
- * Mount the alive entity inside `host` (which must have a size; the stage fills it).
+ * Mount the nimbus entity inside `host` (which must have a size; the stage fills it).
  *
  * @param {HTMLElement} host
  * @param {Object} [opts]
@@ -101,12 +101,12 @@ export const ALIVE_EMOTIONS = ['calm', 'joy', 'sad', 'angry'];
  * @param {'webgl'|'2d'} [opts.renderer='webgl'] 2D scene renderer; 'webgl' falls back to '2d' if unavailable
  * @returns {Object} backend API (see bottom of this function)
  */
-export function createAlive(host, opts = {}) {
+export function createNimbus(host, opts = {}) {
 const PROFILE = profileName(opts.profile);
 const RP = resolveProfile(PROFILE);
 injectStyle(host);
 const stage = document.createElement('div');
-stage.className = 'rbl-alive';
+stage.className = 'rbl-nimbus';
 stage.innerHTML = '<canvas data-r="cvg"></canvas><canvas data-r="cv"></canvas><canvas data-r="cv3" style="display:none"></canvas>' +
   '<div class="rbl-fx rbl-scan"></div><div class="rbl-fx rbl-chroma"></div><div class="rbl-fx rbl-vig"></div>' +
   '<div data-r="bootui" class="rbl-bootui"><div data-r="wordmark" class="rbl-wordmark">RaBbLE</div>' +
@@ -187,7 +187,7 @@ const LON={grid:lon('backdrop_grid'),stars:lon('backdrop_stars'),haze:lon('haze_
 const EH=createEffectHost({profile:PROFILE,modules:EFFECT_MODULES,util:{noise},palette:PAL});
 // ============================================================ canvas + camera
 const cv=$("cv"),cv3=$("cv3"),cvg=$("cvg"),ctx2d=cv.getContext("2d");let ctx=ctx2d;
-// 2D scene on WebGL by default (alive-gl.js): Canvas2D rasters on the CPU in some browsers (Firefox/Linux ~11 fps at 4K).
+// 2D scene on WebGL by default (nimbus-gl.js): Canvas2D rasters on the CPU in some browsers (Firefox/Linux ~11 fps at 4K).
 // The face keeps its Canvas2D renderer on a small offscreen canvas, uploaded as a texture each frame (as the 3D decal does).
 const glc=opts.renderer==="2d"?null:createGLContext2D(cvg,opts.preserveDrawingBuffer?{preserveDrawingBuffer:true}:null);
 const fcv=document.createElement("canvas"),fctx2=fcv.getContext("2d");
@@ -675,7 +675,7 @@ if(opts.tagline!=null)tag.textContent=opts.tagline;
 // tokens this renderer resolved at mount, and the host page's own steps (boot({steps}) -> completeStep/failStep).
 // [time, kind, subsystem, message]  kind: k = kernel line, u = "[  OK  ] Started", t = "Reached target", r = ready, f = failed
 const RENDER_LOG=[
- [0.00,"k","","NeBuLA alive renderer "+VERSION+" · "+(opts.dimension==="3d"?"3d requested, 2d boot":"2d")],
+ [0.00,"k","","NeBuLA nimbus renderer "+VERSION+" · "+(opts.dimension==="3d"?"3d requested, 2d boot":"2d")],
  [0.05,"k","aether","palette tokens bound: magenta="+PAL.magenta+" cyan="+PAL.cyan+" void="+PAL.bg],
  [0.14,"k","outrun0","horizon ignition, vanishing point locked at (800,450)"],
  [0.30,"k","nebula","mote field online"],
@@ -1197,7 +1197,7 @@ function moodStep(dt) {
 // ============================================================ Aether states: idle | listening | speaking (portal flip)
 function setState(s) {
   if (s === 'thinking') { setState('idle'); enterMood('process', Infinity); return; }
-  if (!ALIVE_STATES.includes(s) || s === stateS) return;
+  if (!NIMBUS_STATES.includes(s) || s === stateS) return;
   stateS = s;
   if (s === 'listening') { mind.listening = true; mind.talkT = -1; setExpr('listening'); }
   else if (s === 'speaking') { mind.listening = false; mind.talkT = 0; setExpr('speaking'); }
@@ -1219,12 +1219,12 @@ function toColor(v) {
   return Object.values(PAL).includes(hex) ? hex : null; // canonical palette values only
 }
 
-// ============================================================ public API (the <rabble-entity backend="alive"> contract)
+// ============================================================ public API (the <rabble-entity backend="nimbus"> contract)
 if (opts.portalA || opts.portalB) { const a = toColor(opts.portalA) || poleL, b = toColor(opts.portalB) || poleR; if (a !== b) { poleL = a; poleR = b; rig.setPoles(a, b); } }
 if (opts.autoboot) startBoot([]);
 
 const api = {
-  name: 'alive',
+  name: 'nimbus',
   /** the effect host: { modes, shed, entries } for diagnostics and tests */
   get effects() { return EH; },
   /** Run the boot. steps: [{id,label}] the host settles with completeStep/failStep. Resolves when boot completes. */
@@ -1291,7 +1291,7 @@ const api = {
     stage.remove();
   },
   getSnapshot() {
-    return { backend: 'alive', state: stateS, mood: moodS.name, emotion, dimension: mode, energy,
+    return { backend: 'nimbus', state: stateS, mood: moodS.name, emotion, dimension: mode, energy,
       boot: { started: !boot.dormant, t: boot.t, holding: boot.holding, ready: boot.readyFired, done: boot.done,
         steps: steps.map(s => ({ id: s.id, settled: s.settled, ok: s.ok })) },
       portals: { a: poleL, b: poleR }, quality, profileName: PROFILE, rig: rig.describe(time), time, renderer: glc ? 'webgl' : '2d', profile: PROF ? Object.fromEntries(Object.entries(prof).map(([k, v]) => [k, +v.toFixed(2)])) : null };

@@ -1,4 +1,4 @@
-// Playwright check of <rabble-entity backend="alive"> via the NeBuLA entity lab.
+// Playwright check of <rabble-entity backend="nimbus"> via the NeBuLA entity lab.
 // Headless swiftshader renders slowly, so every wait is on the entity's own state, never wall time.
 // Needs dev-serve.sh running (http://localhost:8080) and a built dist/nebula.iife.js.
 // Run: PLAYWRIGHT=<path to a playwright package whose browsers are installed> node test/alive.playwright.mjs
@@ -7,7 +7,7 @@
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 const { chromium, devices } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright');
-const BASE = 'http://localhost:8080/examples/alive.html';
+const BASE = 'http://localhost:8080/examples/nimbus.html';
 const OUT = process.env.SHOTS || new URL('./shots/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
 // GPU=1 uses the real GPU (fast); default is swiftshader (portable, slow: every wait is on entity state).
 const browser = await chromium.launch({ args: process.env.GPU
@@ -83,7 +83,7 @@ const bootHeld = () => { document.getElementById('e').boot({ steps: [{ id: 'aeth
   check('3D uses fat lines (no thin-line fallback)', !notices.some(n => /thin-line|failed/.test(n)));
   await page.waitForTimeout(3000); await shot(page, '08-3d.png');
   await page.evaluate(() => document.getElementById('e').setDimension('2d'));
-  check('dispose on disconnect removes the stage', await page.evaluate(() => { document.getElementById('e').remove(); return !document.querySelector('.rbl-alive'); }));
+  check('dispose on disconnect removes the stage', await page.evaluate(() => { document.getElementById('e').remove(); return !document.querySelector('.rbl-nimbus'); }));
   check('no page errors (desktop)', errors.length === 0, errors.slice(0, 3).join(' | '));
   await ctx.close();
 }

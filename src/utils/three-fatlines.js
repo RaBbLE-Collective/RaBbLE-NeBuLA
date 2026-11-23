@@ -1,7 +1,7 @@
 /**
  * three-fatlines.js: screen-space "fat" line support for a lazily loaded THREE.
  *
- * WebGL ignores lineWidth, so the alive entity's 3D mode draws glow/core strokes with
+ * WebGL ignores lineWidth, so the nimbus entity's 3D mode draws glow/core strokes with
  * three's LineSegments2 + LineMaterial (examples/jsm/lines). NeBuLA's IIFE build marks
  * `three` external and loads it at runtime (utils/three-loader.js), so the jsm modules
  * can't be imported statically. This file is those three modules from three@0.160.0

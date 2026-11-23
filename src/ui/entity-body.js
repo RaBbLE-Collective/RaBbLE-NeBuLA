@@ -89,11 +89,11 @@ export function createEntityBody(opts = {}) {
 }
 
 const bySlug = Object.fromEntries(CREW.map((c) => [c.slug, c]));
-/** Home form: cyan left, magenta right, so a member's variant sits left and its base right. */
-const polesOf = (c) => [c.variant, c.base];
+/** Two opposed poles, as RaBbLE's cyan and magenta: the pole sits left, the member's base right. */
+const polesOf = (c) => [c.pole, c.base];
 
 /** Left and right colour per Crew slug. */
-export const ENTITY_PALETTES = Object.fromEntries(CREW.map((c) => [c.slug, { left: c.variant, right: c.base }]));
+export const ENTITY_PALETTES = Object.fromEntries(CREW.map((c) => [c.slug, { left: c.pole, right: c.base }]));
 
 /**
  * One Crew member as a small mark. Unknown ids (and the retired member ids 'e-aether', 'e-scribble'...) draw RaBbLE.
