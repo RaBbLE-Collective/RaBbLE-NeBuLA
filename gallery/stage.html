@@ -25,6 +25,7 @@ if (!ok) document.getElementById('need').hidden = false;
 else {
   if (!q.has('plain')) applyLook(document, loadLook());   // before the mount: NeBuLA reads its tokens once
   stage.className = spec.full ? 'is-full' : spec.html ? 'is-doc' : 'is-centre';
+  if (spec.bundle === 'high-entropy') await new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: '/nebula/v0.0.0.0/nebula.high-entropy.js', onload: ok, onerror: no })));
   if (spec.html) stage.innerHTML = spec.html;
   else window.__knobs = (await spec.mount(stage, window.NeBuLA))?.knobs || [];
 }

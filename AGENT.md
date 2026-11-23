@@ -16,8 +16,8 @@ NeBuLA provides a backend-agnostic rendering surface with two immediate targets:
 
 | Layer | What | Where |
 |---|---|---|
-| **Layer 1 — Entity Persona (Canvas2D)** | 2D: eyes, portal, particle nebula, blink/saccade | This repo: `src/element.js` + `src/backends/`; World renders `<rabble-entity backend="alive">` |
-| **Layer 2 — Quantum Visualization (Three.js)** | 3D Flat-Chaos renderer: particle streams, entity fields, environment | This repo: `backend="threejs"` and the 3D side of `alive` |
+| **Layer 1 — Entity Persona (Canvas2D)** | 2D: eyes, portal, particle nebula, blink/saccade | This repo: `src/element.js` + `src/backends/`; World renders `<rabble-entity backend="nimbus">` (`alive` still works) |
+| **Layer 2 — Quantum Visualization (Three.js)** | 3D Flat-Chaos renderer: particle streams, entity fields, environment | This repo: the 3D side of `nimbus`, and `src/high-entropy/` |
 
 **Layer 1 lives here.** World's old `rabble-entity.js` is gone; NeBuLA's element is the entity. The public API (`setEntityState()`, `injectEyeJolt()`, the live attributes) is documented in `../RaBbLE-Grimoire/RaBbLE-NeBuLA/RaBbLE-NeBuLA-API.md`.
 
@@ -32,7 +32,7 @@ Backend progression: Canvas2D → Three.js/WebGL → WebGPU → C++/OpenGL → Q
 | `CONTEXT.md` | Current state, branches, roadmap status |
 | `README.md` | Public-facing description (GitHub) |
 | `gallery/` | Design gallery: Aether and NeBuLA specimens plus real app pages under one look panel. Docs: RaBbLE-Grimoire/RaBbLE-NeBuLA/RaBbLE-NeBuLA-Gallery.md |
-| `studio/` | NeBuLA Studio — WYSIWYG page-layout builder dev tool (drag Aether/NeBuLA components onto a canvas, breakpoint preview, JSON save/load). Docs: RaBbLE-Grimoire/RaBbLE-NeBuLA/RaBbLE-NeBuLA-Studio.md. Plan/history: RaBbLE-Grimoire/log/plans/done/NeBuLA-Studio-Plan.md |
+| `src/high-entropy/` | Experimental and heavy rendering code, separate bundle (Ball, Rave, Body rig, Fourier, Matrix). Tiers: RaBbLE-Grimoire/RaBbLE-NeBuLA/RaBbLE-NeBuLA-Entropy-Tiers.md |
 | `../RaBbLE-Grimoire/RaBbLE-NeBuLA/RaBbLE-NeBuLA-Architecture.md` | Two-layer model, Layer 1 API, Layer 2 primitives |
 | `../RaBbLE-Grimoire/RaBbLE-NeBuLA/RaBbLE-NeBuLA-Roadmap.md` | Stages, exit conditions, implementation notes |
 | `../RaBbLE-Grimoire/RaBbLE-NeBuLA/RaBbLE-NeBuLA-Identity.md` | Entity lore, origin, philosophy |

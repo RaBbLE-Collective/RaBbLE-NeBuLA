@@ -5,6 +5,7 @@
  *   { id, group, title, html }                        Aether markup
  *   { id, group, title, full?, code?, mount(stage, N) }  returns { knobs?: Knob[] }
  *   { id, group, title, src, note? }                  a real page in the preview frame
+ * tier: stable | progress | high, shown beside the name.
  * Knob: { id, label, value, options:[...] } or { id, label, value, min, max, step }, plus set(v).
  */
 
@@ -131,14 +132,14 @@ const items = (stage, list) => {
 };
 const fx = (name) => (stage, N, opts) => { const h = N.effects[name](stage, opts || {}); h.start(); return h; };
 
-/** A bare alive entity is dormant until boot(); skip() lands it awake. */
+/** A bare nimbus entity is dormant until boot(); skip() lands it awake. */
 function wake(e) { setTimeout(() => { try { e.boot(); e.skip(); } catch (err) { console.warn('[gallery] wake', err); } }, 600); }
-function alive(stage, attrs = {}) {
-  const e = fullEl(stage, 'rabble-entity', { backend: 'alive', ...attrs });
+function nimbus(stage, attrs = {}) {
+  const e = fullEl(stage, 'rabble-entity', { backend: 'nimbus', ...attrs });
   wake(e);
   return e;
 }
-const aliveKnobs = (e) => [
+const nimbusKnobs = (e) => [
   attrPick(e, 'state', ['idle', 'listening', 'speaking']),
   attrPick(e, 'mood', ['idle', 'ponder', 'process', 'insight', 'curious']),
   attrPick(e, 'emotion', ['calm', 'joy', 'sad', 'angry']),
@@ -153,6 +154,10 @@ const pairKnobs = (e) => [
   dial('entropy', 'entropy', 0.3, 0, 1, 0.05, call((v) => e.setEntropy(v))),
 ];
 
+/** Entropy tiers (Grimoire RaBbLE-NeBuLA-Entropy-Tiers.md). Anything not listed is in progress. */
+const TIERS = { 'entity-body': 'stable', 'entity-canvas': 'stable', crew: 'stable', 'entity-nimbus': 'high' };
+export const TIER_LABEL = { stable: 'stable', progress: 'in progress', high: 'high entropy' };
+
 const NEBULA = [
   { id: 'entity-body', title: 'Entity: body and infinity', code: "NeBuLA.ui.createEntityBody({ size: 640, elevation: 45, animate: true })", mount: (s, N) => {
     const b = N.ui.createEntityBody({ size: Math.min(760, innerWidth - 48), elevation: 45, animate: true });
@@ -162,7 +167,7 @@ const NEBULA = [
       pick('move', 'move', ['rest', 'swap', 'turn'], (v) => v !== 'rest' && b[v]()),
       pick('crew', 'colours', Object.keys(crew), (v) => b.setPoles(crew[v].pole, crew[v].base))] };
   } },
-  { id: 'entity-alive', title: 'Entity: alive', code: '<rabble-entity backend="alive" elevation="0"></rabble-entity>', full: true, mount: (s) => ({ knobs: aliveKnobs(alive(s)) }) },
+  { id: 'entity-nimbus', title: 'Entity: nimbus', code: '<rabble-entity backend="nimbus" elevation="0"></rabble-entity>', full: true, mount: (s) => ({ knobs: nimbusKnobs(nimbus(s)) }) },
   { id: 'entity-canvas', title: 'Entity: canvas2d', code: '<rabble-entity></rabble-entity>', full: true, mount: (s) => ({ knobs: pairKnobs(fullEl(s, 'rabble-entity')) }) },
   { id: 'pocket', title: 'Pocket', code: '<nebula-pocket profile="pocket_web" imu="dock"></nebula-pocket>', mount: (s) => {
     const e = el(s, 'nebula-pocket'); e.classList.add('g-pocket');
@@ -201,18 +206,18 @@ const NEBULA = [
     return { knobs: [pick('glitch', 'glitch', ['off', 'on'], (v) => hs.slice(1).forEach((h) => h.setParams({ glitch: v === 'on' })))] };
   } },
   { id: 'fx-ambient', title: 'Horizon field', full: true, mount: (s, N) => { const a = new N.effects.ambientField({}); a.start?.(); return {}; } },
-].map((s) => ({ group: 'NeBuLA', ...s }));
+].map((s) => ({ group: 'NeBuLA', tier: TIERS[s.id] || 'progress', ...s }));
 
 // ---- Aether and NeBuLA on one screen
 
 const SCREENS = [
-  { id: 'screen-console', title: 'Console', full: true, mount: (s) => {
+  { id: 'screen-console', tier: 'high', title: 'Console', full: true, mount: (s) => {
     s.innerHTML = `<div class="g-console"><div class="rabble-statusbar"><div class="rabble-statusbar-zone"><span class="brandmark">RaBbLE</span></div><div class="rabble-statusbar-zone"><span class="sb-entity-state">calm</span></div><div class="rabble-statusbar-zone"><span class="sb-uptime">up <span class="sb-val">4h</span></span></div></div>
       <div class="g-console-entity"></div>
       <aside class="g-console-side">${card('rabble-accent-cyan is-active', 'Pocket', 'Linked, 1.75C')}${card('rabble-accent-violet', 'sCoRE', 'Two sessions open')}<div class="rabble-tabs rabble-accent-cyan" role="tablist"><button class="rabble-tab" role="tab" aria-selected="true">Apps</button><button class="rabble-tab" role="tab">Captures</button></div>
       <div class="rabble-log"><div class="rabble-log-line is-system"><span class="rabble-log-who">sys</span> boot ok</div><div class="rabble-log-line is-entity"><span class="rabble-log-who">rabble</span> calm</div></div>
       <div class="rabble-askbox rabble-accent-cyan"><div class="rabble-askbox-input"><input placeholder="say something"><button class="rabble-btn rabble-btn-sm">Send</button></div></div></aside></div>`;
-    return { knobs: aliveKnobs(alive(s.querySelector('.g-console-entity'))) };
+    return { knobs: nimbusKnobs(nimbus(s.querySelector('.g-console-entity'))) };
   } },
   { id: 'screen-signin', title: 'Sign in', full: true, mount: (s, N) => {
     const h = fx('starfield')(s, N);
@@ -221,14 +226,22 @@ const SCREENS = [
   } },
 ].map((s) => ({ group: 'Screens', ...s }));
 
+// ---- High Entropy: experiments, in their own bundle
+
+const HIGH = [
+  ['ball', 'Ball'], ['rave', 'Rave'], ['body-rig', 'Body rig'], ['fourier', 'Fourier redraw'], ['matrix', 'Matrix builder'],
+].map(([n, title]) => ({ id: 'he-' + n, group: 'High Entropy', tier: 'high', bundle: 'high-entropy', title, full: true, code: `<nebula-${n}></nebula-${n}>`, mount: async (s) => {
+  const e = fullEl(s, 'nebula-' + n);
+  await new Promise((r) => { e.addEventListener('nebula-ready', r, { once: true }); setTimeout(r, 12000); });
+  return {};
+} }));
+
 const APPS = [
   { id: 'app-world', title: 'World', src: '/' },
   { id: 'app-account', title: 'World: account', src: '/world/account.html' },
   { id: 'app-os', title: 'World: OS', src: '/world/os.html' },
   { id: 'app-pocket', title: 'Pocket companion', src: '/apps/pocket/index.html?nebula=local&aether=local' },
-  { id: 'app-ball', title: 'Ball (Xperimental)', src: '/xperimental/experiments/rabble-ball/RaBbLE-Ball.html' },
-  { id: 'app-studio', title: 'NeBuLA Studio', src: '/studio/index.html' },
 ].map((s) => ({ group: 'Apps', ...s }));
 
-export const SPECIMENS = [...SCREENS, ...AETHER, ...NEBULA, ...APPS];
+export const SPECIMENS = [...SCREENS, ...AETHER, ...NEBULA, ...HIGH, ...APPS];
 export const byId = (id) => SPECIMENS.find((s) => s.id === id);

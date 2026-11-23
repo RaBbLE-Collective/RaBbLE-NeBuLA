@@ -1,0 +1,64 @@
+<div class="app">
+  <div id="stage" aria-label="3D view of the RaBbLE entity. Drag empty space to orbit, drag handles to pose.">
+    <canvas id="c"></canvas>
+    <div class="tag"><div class="name">Ra<b>B</b>b<i>LE</i></div><div class="sub">Entity rig · sketch 08</div></div>
+    <div class="hint">Drag space to orbit · scroll to zoom<br>Drag handles to pose</div>
+  </div>
+  <div class="dock">
+    <div class="groups">
+      <section class="grp" aria-label="Face controls">
+        <h2><span class="dot" id="d1"></span><span class="dot" id="d2"></span>Face <small>expression · eyes · voice</small></h2>
+        <div class="row" role="group" aria-label="Face expression">
+          <span class="label">Mood</span>
+          <button data-face="idle" aria-pressed="true">Idle</button>
+          <button data-face="listen" aria-pressed="false">Listen</button>
+          <button data-face="speak" aria-pressed="false">Speak</button>
+          <button data-face="alert" aria-pressed="false">Alert</button>
+          <button data-face="recede" aria-pressed="false">Recede</button>
+          <button data-face="manual" aria-pressed="false">Manual</button>
+        </div>
+        <div class="row" role="group" aria-label="Eye look">
+          <span class="label">Look</span>
+          <button data-look="cursor" aria-pressed="true">Cursor</button>
+          <button data-look="gizmo" aria-pressed="false">Look gizmo</button>
+          <button data-look="off" aria-pressed="false">Off</button>
+          <button id="tSwap" aria-pressed="false">Swap poles</button>
+        </div>
+        <div class="sliders" id="faceManual" hidden></div>
+      </section>
+      <section class="grp" aria-label="Body controls">
+        <h2>Body <small>pose · arms · hands</small></h2>
+        <div class="row" role="group" aria-label="Body behavior">
+          <span class="label">Motion</span>
+          <button data-body="idle" aria-pressed="true">Idle</button>
+          <button data-body="listen" aria-pressed="false">Lean in</button>
+          <button data-body="gesture" aria-pressed="false">Gesture</button>
+          <button data-body="wave" aria-pressed="false">Wave</button>
+          <button data-body="alert" aria-pressed="false">Alert</button>
+          <button data-body="rest" aria-pressed="false">Rest</button>
+          <button data-body="manual" aria-pressed="false">Manual</button>
+        </div>
+        <div class="row">
+          <span class="label">Rig</span>
+          <button id="tGizmo" aria-pressed="true">IK gizmos</button>
+          <button id="tReset">Reset rig</button>
+        </div>
+        <div class="sliders" id="bodyManual" hidden></div>
+      </section>
+    </div>
+    <div class="row" role="group" aria-label="View">
+      <span class="label">View</span>
+      <button id="tTurn" aria-pressed="false">Turntable</button>
+      <button id="tScene" aria-pressed="false">Void</button>
+      <span class="legend">
+        <span><i class="sw" style="background:var(--amber)"></i>Hand target</span>
+        <span><i class="sw" style="background:#ffd166"></i>Hand aim</span>
+        <span><i class="sw" style="background:var(--violet)"></i>Elbow pole</span>
+        <span><i class="sw" style="border:1.5px dashed var(--amber)"></i>Grasp ball</span>
+        <span><i class="sw" style="background:var(--green);border-radius:2px"></i>Body</span>
+        <span><i class="sw" style="background:var(--blue)"></i>Look target</span>
+      </span>
+    </div>
+    <div class="api">Console: <code>RaBbLE.setFace('speak')</code> · <code>RaBbLE.setBody('wave')</code> · <code>RaBbLE.setHand('right', x, y, z)</code> · <code>RaBbLE.setLook(x, y, z)</code> · <code>RaBbLE.rig</code></div>
+  </div>
+</div>

@@ -1,0 +1,49 @@
+/* Layout: full-bleed club stage with a slim HUD over it; a wrapping transport bar below. One committed dark look, because the light show needs a black room. */
+:host{
+  --bg:#07070b; --fg:#ecebf2; --muted:#8e8c99; --line:#25242e; --panel:#0f0f15;
+  --chip:#15141c; --chip-on:#ecebf2; --chip-on-fg:#0c0c11;
+  --cyan:#4fe3f0; --mag:#ec4c96; --violet:#9b7bf0;
+  --font-display:"Kalam","Comic Neue",cursive;
+  --font-ui:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+.he-page{height:100%}
+.he-page{background:var(--bg);color:var(--fg);font-family:var(--font-ui);font-size:12px}
+.app{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#stage{position:relative;min-height:0;overflow:hidden;background:var(--bg);touch-action:none;cursor:grab}
+#stage.drag{cursor:grabbing}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tag{position:absolute;left:16px;top:12px;pointer-events:none}
+.tag .name{font-family:var(--font-display);font-weight:700;font-size:28px;line-height:1;letter-spacing:.01em}
+.tag .name b{color:var(--mag);font-weight:700}
+.tag .name i{color:var(--cyan);font-style:normal}
+.tag .sub{color:var(--muted);margin-top:4px;letter-spacing:.08em;text-transform:uppercase;font-size:10px}
+.hud{position:absolute;right:16px;top:12px;text-align:right;pointer-events:none}
+.hud .sec{font-family:var(--font-display);font-weight:700;font-size:26px;line-height:1;color:var(--fg)}
+.hud .meta{color:var(--muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase;margin-top:4px;font-variant-numeric:tabular-nums}
+.beats{display:flex;gap:4px;justify-content:flex-end;margin-top:7px}
+.beats span{width:12px;height:4px;border-radius:2px;background:var(--line)}
+.beats span.on{background:var(--fg)}
+#strobe{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.labels span{position:absolute;left:0;top:0;transform:translate(-50%,0);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);white-space:nowrap;pointer-events:none;opacity:.7}
+.err{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted)}
+#start{position:absolute;inset:0;display:grid;place-items:center;background:rgba(7,7,11,.5);padding-block:16px;padding-inline:16px}
+.card{max-width:370px;background:rgba(15,15,21,.9);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.card h1{margin:0;font-family:var(--font-display);font-size:34px;line-height:1;text-wrap:balance}
+.card h1 b{color:var(--mag)} .card h1 i{color:var(--cyan);font-style:normal}
+.card p{margin:0;color:var(--muted);line-height:1.6}
+.card .small{font-size:10px;letter-spacing:.02em}
+button,.filebtn{font:inherit;color:var(--fg);background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:7px 12px;cursor:pointer;line-height:1;display:inline-flex;align-items:center;gap:6px}
+button:hover,.filebtn:hover{border-color:var(--muted)}
+button:focus-visible,input:focus-visible+.filebtn,input[type=range]:focus-visible{outline:2px solid var(--mag);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-fg);border-color:var(--chip-on)}
+.go{align-self:flex-start;font-size:13px;padding:11px 18px;background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.bar{border-top:1px solid var(--line);padding-block:10px 12px;padding-inline:16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:var(--panel)}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.label{color:var(--muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin-right:2px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+input[type=range]{width:96px;accent-color:var(--mag)}
+.credit{color:var(--muted);font-size:10px;line-height:1.6;flex-basis:100%;min-width:0}
+.credit b{color:var(--fg);font-weight:600}
+#playBtn{min-width:76px;justify-content:center}
+@media (max-width:520px){ .tag .name{font-size:22px} .hud .sec{font-size:20px} .labels{display:none} }

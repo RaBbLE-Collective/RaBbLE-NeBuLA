@@ -2,7 +2,7 @@
  * gallery/gallery.js: the shell. Picks a specimen, frames it (or a real app page), and keeps one look applied to it.
  * Deep link: /gallery/#<id>. Docs: RaBbLE-Grimoire/RaBbLE-NeBuLA/RaBbLE-NeBuLA-Gallery.md
  */
-import { SPECIMENS, byId } from './specimens.js';
+import { SPECIMENS, TIER_LABEL, byId } from './specimens.js';
 import { readControls, loadLook, storeLook, savedLooks, saveLook, deleteLook, cleanLook, toCSS, applyLook } from './look.js';
 
 const $ = (id) => document.getElementById(id);
@@ -23,6 +23,7 @@ for (const g of groups) {
   for (const s of SPECIMENS.filter((x) => x.group === g)) {
     const b = make('button', { type: 'button', textContent: s.title, onclick: () => { location.hash = s.id; } });
     b.dataset.id = s.id;
+    if (s.tier) b.append(make('span', { className: 'gal-tier is-' + s.tier, textContent: TIER_LABEL[s.tier] }));
     $('list').append(b);
     og.append(make('option', { value: s.id, textContent: s.title }));
   }

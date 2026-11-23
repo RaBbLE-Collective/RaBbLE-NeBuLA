@@ -1,0 +1,188 @@
+<div class="app">
+  <header class="top">
+    <div>
+      <h1>RaBbLE Matrix Builder</h1>
+      <p class="sub" id="subline">8×8 · balanced · 3 bits per cell</p>
+    </div>
+    <div class="topright">
+      <div class="entropy">
+        <button type="button" class="switch" id="entropy" role="switch" aria-checked="false" aria-labelledby="entropyLabel" aria-describedby="entropyNote"><span class="knob"></span></button>
+        <div class="txt"><b id="entropyLabel">Unstable</b><span id="entropyNote">Off: stable forms only</span></div>
+      </div>
+      <div class="seg" role="tablist" aria-label="View" id="tabs">
+        <button type="button" role="tab" aria-selected="true" data-view="matrix">Matrix</button>
+        <button type="button" role="tab" aria-selected="false" data-view="states">States</button>
+        <button type="button" role="tab" aria-selected="false" data-view="lab">Filter lab</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========== MATRIX ========== -->
+  <div class="layout" id="viewMatrix">
+    <section class="stage-wrap" aria-label="Grid">
+      <div class="stage" id="stageBox"><canvas id="stage" tabindex="0" role="application" aria-label="Entity matrix. Arrow keys move, Enter switches the bracket, E flips the eyes, P flips the portals, plus and minus zoom. With the Unstable switch on, keys 1 to 4 flip one slot."></canvas></div>
+      <div class="stagebar">
+        <p class="summary" id="summary"></p>
+        <div class="barbtns">
+          <button type="button" class="btn" id="zOut" aria-label="Zoom out">−</button>
+          <button type="button" class="btn" id="zIn" aria-label="Zoom in">+</button>
+          <button type="button" class="btn" id="zFit">Fit</button>
+          <button type="button" class="btn" id="undo" disabled>Undo</button>
+        </div>
+      </div>
+      <p class="hint" id="hint"></p>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <aside class="rail">
+      <section class="panel" aria-label="Gestures">
+        <h2 class="label">Gestures on a cell</h2>
+        <dl class="gest">
+          <div><dt>Tap</dt><dd>Switch the bracket, <b>[ ]</b> and <b>( )</b>.</dd></div>
+          <div><dt>Swipe</dt><dd>Sideways swaps both eye colors. Up or down flips both portals. Diagonal does both.</dd></div>
+          <div><dt>Long swipe</dt><dd>With the Unstable switch on: flips one slot alone. Start on the left half of the cell to act on the left side, the right half for the right side.</dd></div>
+          <div><dt>Tap and hold</dt><dd>Pick up that cell's look, then drag over other cells to paint it.</dd></div>
+          <div><dt>Two fingers</dt><dd>Pan and pinch to zoom. The Move tool, the + and − buttons, and Ctrl with the wheel do the same.</dd></div>
+        </dl>
+        <p class="note">A swipe over about 80 px counts as long. While you drag, the cell shows what will change.</p>
+      </section>
+
+      <section class="panel" aria-label="Grid config">
+        <h2 class="label">Grid</h2>
+        <div class="dims">
+          <label class="field"><span class="label">Rows</span><input id="rows" type="number" min="1" max="255" inputmode="numeric"></label>
+          <label class="field"><span class="label">Columns</span><input id="cols" type="number" min="1" max="255" inputmode="numeric"></label>
+        </div>
+        <div class="chips" id="presets" role="group" aria-label="Size presets"></div>
+        <p class="note" id="rulesNote"></p>
+      </section>
+
+      <section class="panel" aria-label="Tools">
+        <h2 class="label">Tool</h2>
+        <div class="tools" id="tools" role="group" aria-label="Tool"></div>
+        <h2 class="label">Editable planes</h2>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="lockSet" checked> Set (brackets)</label>
+          <label class="check"><input type="checkbox" id="lockEyes" checked> Eyes (color)</label>
+          <label class="check"><input type="checkbox" id="lockPortals" checked> Portals (orientation)</label>
+        </div>
+        <p class="note">Unchecked planes are locked. Gestures, tools, resets, shifts and stamps skip them.</p>
+      </section>
+
+      <section class="panel" aria-label="Plane operations">
+        <h2 class="label">Reset or change a plane</h2>
+        <div class="plane" data-plane="set"><span class="cellname">Set</span><div class="pbtns" id="pSet"></div></div>
+        <div class="plane" data-plane="eyes"><span class="cellname">Eyes</span><div class="pbtns" id="pEyes"></div></div>
+        <div class="plane" data-plane="portals"><span class="cellname">Portals</span><div class="pbtns" id="pPortals"></div></div>
+        <div class="plane"><span class="cellname">Shift (wraps around)</span>
+          <div class="shift" id="shift">
+            <button type="button" class="pbtn" data-dr="0" data-dc="-1" aria-label="Shift left">←</button>
+            <button type="button" class="pbtn" data-dr="0" data-dc="1" aria-label="Shift right">→</button>
+            <button type="button" class="pbtn" data-dr="-1" data-dc="0" aria-label="Shift up">↑</button>
+            <button type="button" class="pbtn" data-dr="1" data-dc="0" aria-label="Shift down">↓</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Selected cell">
+        <div class="cellhead"><span class="cellname" id="cellName">Cell</span><span class="word" id="cellWord"></span></div>
+        <p class="interior" id="cellInterior"></p>
+        <div class="slots" id="slots"></div>
+      </section>
+    </aside>
+
+    <section class="panel outwrap" aria-label="Matrix output">
+      <div class="outhead">
+        <h2 class="label">Matrix</h2>
+        <div class="seg" id="fmt" role="group" aria-label="Format">
+          <button type="button" data-fmt="words" aria-pressed="true">Words</button>
+          <button type="button" data-fmt="planes" aria-pressed="false">Planes</button>
+          <button type="button" data-fmt="interior" aria-pressed="false">Interior</button>
+        </div>
+      </div>
+      <div class="matrix"><pre id="outText"></pre></div>
+      <p class="legend" id="legend"></p>
+      <label class="check inline"><input type="checkbox" id="optBg" checked> White background in the SVG</label>
+      <div class="actions">
+        <button type="button" class="btn" id="copyText">Copy matrix</button>
+        <button type="button" class="btn" id="copyJson">Copy JSON</button>
+        <button type="button" class="btn" id="saveJson" hidden>Save JSON</button>
+        <button type="button" class="btn" id="saveSvg" hidden>Save SVG</button>
+      </div>
+      <details id="loadBox">
+        <summary>Load from JSON</summary>
+        <label class="field"><span class="label">Paste matrix JSON</span><textarea id="loadText" spellcheck="false"></textarea></label>
+        <div class="actions" style="margin-top:8px"><button type="button" class="btn" id="loadBtn">Load</button></div>
+      </details>
+    </section>
+  </div>
+
+  <!-- ========== STATES ========== -->
+  <div id="viewStates" hidden>
+    <section class="panel" aria-label="Interior states">
+      <h2 class="label">Interior states</h2>
+      <p class="hint">Every one of the 16 interior states is shown. Each is four digits: left eye, right eye, left portal, right portal (cyan 0, magenta 1, portal on the bottom 0, on top 1). A pair is balanced when its two digits differ. Rows show the eyes, columns the portals. Pick a state to apply it to the selected cell on the Matrix tab. Labels on the corners are your working names.</p>
+      <p class="status" id="stSel"></p>
+      <div class="smapwrap"><div class="smap" id="smap"></div></div>
+      <p class="note" id="stNote"></p>
+    </section>
+  </div>
+
+  <!-- ========== FILTER LAB ========== -->
+  <div class="lab" id="viewLab" hidden>
+    <section class="panel" aria-label="Filter controls">
+      <div class="controls">
+        <label class="field"><span class="label">Source</span>
+          <select id="src">
+            <option value="hramp">Horizontal ramp</option>
+            <option value="vramp">Vertical ramp</option>
+            <option value="radial">Radial</option>
+            <option value="chirp">Chirp (sweeping signal)</option>
+            <option value="blobs">Blobs</option>
+            <option value="image">Your image</option>
+          </select>
+        </label>
+        <label class="field"><span class="label">Columns <output id="colsOut">24</output></span>
+          <input type="range" id="labCols" min="4" max="255" value="24">
+        </label>
+        <label class="field" id="fileField" hidden><span class="label">Image file</span>
+          <input type="file" id="file" accept="image/*">
+        </label>
+        <div class="field thumb"><span class="label" id="thumbLabel">Input at 8 levels</span>
+          <canvas id="cvInput" role="img" aria-label="The input quantized to gray levels, for reference"></canvas>
+        </div>
+      </div>
+      <div class="labchecks">
+        <label class="check"><input type="checkbox" id="optDither"> Ordered dither (Bayer 8×8)</label>
+        <label class="check"><input type="checkbox" id="optStretch" checked> Stretch contrast</label>
+        <label class="check"><input type="checkbox" id="optInvert"> Invert</label>
+      </div>
+      <div class="kbox">
+        <label class="check"><input type="checkbox" id="optKernel"> Apply the Matrix tab as a kernel</label>
+        <div class="labchecks">
+          <label class="check"><input type="checkbox" id="kSet" checked> Set plane (XOR)</label>
+          <label class="check"><input type="checkbox" id="kEyes" checked> Eyes plane (flips)</label>
+          <label class="check"><input type="checkbox" id="kPortals" checked> Portals plane (flips)</label>
+        </div>
+        <p class="note">The matrix tiles over the mosaic, any size. Eyes and portals compose as flips, so Identity changes nothing there. The set plane uses XOR, so only a cleared set plane changes nothing.</p>
+      </div>
+      <p class="hint" id="labHint"></p>
+      <p class="status" id="labStatus" role="status" aria-live="polite"></p>
+    </section>
+    <div class="compare">
+      <figure class="mosaic">
+        <figcaption>Binary order <span id="statBinary"></span></figcaption>
+        <canvas id="cvBinary" role="img" aria-label="Mosaic using binary level order"></canvas>
+        <div class="strip" id="stripBinary"></div>
+        <button type="button" class="btn send" data-order="binary">Send to Matrix</button>
+      </figure>
+      <figure class="mosaic">
+        <figcaption>Gray order <span id="statGray"></span></figcaption>
+        <canvas id="cvGray" role="img" aria-label="Mosaic using Gray level order"></canvas>
+        <div class="strip" id="stripGray"></div>
+        <button type="button" class="btn send" data-order="gray">Send to Matrix</button>
+      </figure>
+    </div>
+    <p class="status" id="sendNote"></p>
+  </div>
+</div>

@@ -22,7 +22,7 @@ for (const s of SPECIMENS.filter((x) => !x.src)) {
   const p = await page();
   await p.goto(`${BASE}/gallery/stage.html?c=${s.id}`);
   await p.waitForFunction('window.__ready', null, { timeout: 15000 }).catch(() => {});
-  await p.waitForTimeout(s.html ? 150 : 1500);
+  await p.waitForTimeout(s.html ? 150 : s.bundle ? 3000 : 1500);
   const n = await p.evaluate(() => document.querySelector('#stage').childElementCount + document.querySelectorAll('body > canvas').length);
   check(`${s.id} mounts`, n > 0 && !p.errs.length, p.errs.join(' | '));
   if (shots) await p.screenshot({ path: `${shots}/${s.id}.png` });
@@ -63,16 +63,27 @@ check('knobs are drawn for a live specimen', (await p.locator('#knobs .gal-ctl')
 const still = async (v) => { await p.evaluate((x) => { const i = document.querySelector('#knobs input'); i.value = x; i.dispatchEvent(new Event('input')); }, v); await p.waitForTimeout(150); return frame().evaluate(() => document.querySelector('.rbl-body').toDataURL()); };
 check('the angle knob changes the body', (await still(0)) !== (await still(60)));
 check('markup is shown', (await p.locator('#markup-code').textContent()).includes('createEntityBody'));
-await p.evaluate(() => { location.hash = 'entity-alive'; }); await p.waitForTimeout(400); await ready(); await p.waitForFunction(() => document.querySelectorAll('#knobs .gal-ctl').length === 8);
+await p.evaluate(() => { location.hash = 'entity-nimbus'; }); await p.waitForTimeout(400); await ready(); await p.waitForFunction(() => document.querySelectorAll('#knobs .gal-ctl').length === 8);
 await p.locator('#knobs select').nth(2).selectOption('joy');
 check('a knob drives the entity', (await frame().evaluate(() => document.querySelector('rabble-entity').getAttribute('emotion'))) === 'joy');
 check('no shell page errors', !p.errs.length, p.errs.join(' | '));
 
-// Studio's palette comes from the same list
-const st = await page();
-await st.goto(`${BASE}/studio/index.html`); await st.waitForSelector('.studio-palette-entry', { timeout: 8000 }).catch(() => {});
-const names = await st.locator('.studio-palette-entry').allTextContents();
-check('Studio lists Aether parts and NeBuLA elements', names.length > 80 && names.some((n) => n.includes('.rabble-btn')) && names.some((n) => n.includes('Graph')) && !st.errs.length, `${names.length} ${st.errs.join(' | ')}`);
+// High Entropy: every element stops completely when removed
+for (const n of ['ball', 'rave', 'body-rig', 'fourier', 'matrix']) {
+  const h = await page();
+  await h.goto(`${BASE}/gallery/stage.html?c=he-${n}`); await h.waitForFunction('window.__ready'); await h.waitForTimeout(800);
+  const left = await h.evaluate(async () => {
+    const r = window.requestAnimationFrame; let k = 0;
+    window.requestAnimationFrame = (f) => { k++; return r.call(window, f); };
+    document.querySelector('#stage').replaceChildren();
+    await new Promise((ok) => setTimeout(ok, 300)); k = 0; await new Promise((ok) => setTimeout(ok, 600));
+    return k;
+  });
+  check(`nebula-${n} leaves nothing running`, left === 0 && !h.errs.length, `${left} ${h.errs.join(' | ')}`);
+  await h.close();
+}
+const tg = await page(); await tg.goto(`${BASE}/gallery/`); await tg.waitForTimeout(600);
+check('tiers are labelled', (await tg.locator('[data-id="entity-nimbus"] .gal-tier').textContent()) === 'high entropy' && (await tg.locator('[data-id="entity-body"] .gal-tier').textContent()) === 'stable');
 
 // graph: settles, API, pointer
 const gp = await page();

@@ -9,6 +9,9 @@ html, body { height: 100%; overflow: hidden; }
 .gal-list { border-right: 1px solid var(--rabble-border); padding: var(--rabble-space-3) 0; }
 .gal-list h2 { margin: var(--rabble-space-3) var(--rabble-space-4) var(--rabble-space-1); font: 400 11px var(--rabble-font-mono); color: var(--rabble-muted); }
 .gal-list button { display: block; width: 100%; padding: 6px var(--rabble-space-4); border: 0; border-left: 2px solid transparent; background: none; color: var(--rabble-text); font: 14px var(--rabble-font-ui); text-align: left; cursor: pointer; }
+.gal-tier { display: block; font: 10px var(--rabble-font-mono); color: var(--rabble-muted); }
+.gal-tier.is-stable { color: var(--rabble-green); }
+.gal-tier.is-high { color: var(--rabble-magenta); }
 .gal-list button:hover { border-left-color: var(--rabble-border); }
 .gal-list button[aria-current="true"] { border-left-color: var(--rabble-cyan); background: var(--rabble-raised); }
 .gal-list button:focus-visible { outline: 2px solid var(--rabble-magenta); outline-offset: -2px; }

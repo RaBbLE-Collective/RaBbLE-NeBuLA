@@ -1,0 +1,37 @@
+<div class="app">
+  <div id="stage" aria-label="RaBbLE dance floor. Drag to orbit the camera, scroll or pinch to zoom.">
+    <canvas id="c"></canvas>
+    <div class="labels" id="labels"></div>
+    <div class="tag"><div class="name">Ra<b>B</b>b<i>LE</i> Rave</div><div class="sub">Entity rig · sketch 08 · crew of 5</div></div>
+    <div class="hud" aria-live="polite"><div class="sec" id="hSec">Ready</div><div class="meta" id="hMeta">128 BPM · press start</div>
+      <div class="beats" aria-hidden="true"><span></span><span></span><span></span><span></span></div></div>
+    <div id="strobe" aria-hidden="true"></div>
+    <div id="start">
+      <div class="card">
+        <h1>Ra<b>B</b>b<i>LE</i> Rave</h1>
+        <p>Turn your sound on. The music is <b style="color:var(--fg)">Portal Pulse</b>, an original 128 BPM track synthesized live in your browser and released CC0, so it is free to use for anything.</p>
+        <button class="go" id="goBtn">Start the show</button>
+        <p class="small">Flashing lights on the drops. Turn off Strobe in the bar below if you need to. On iPhone, switch off silent mode if you hear nothing.</p>
+      </div>
+    </div>
+  </div>
+  <div class="bar">
+    <div class="grp"><button id="playBtn" aria-pressed="false">Play</button>
+      <input type="range" id="vol" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></div>
+    <div class="grp" role="group" aria-label="Music">
+      <span class="label">Music</span>
+      <button id="synthBtn" aria-pressed="true">Portal Pulse</button>
+      <input type="file" id="fTrack" accept="audio/*" class="vh"><label class="filebtn" for="fTrack" id="fileLbl">Load a track</label>
+    </div>
+    <div class="grp" role="group" aria-label="Crew size">
+      <span class="label">Crew</span>
+      <button data-crew="5" aria-pressed="true">5</button><button data-crew="3" aria-pressed="false">3</button><button data-crew="1" aria-pressed="false">Solo</button>
+    </div>
+    <div class="grp" role="group" aria-label="Show options">
+      <span class="label">Show</span>
+      <button id="camBtn" aria-pressed="true">Auto camera</button>
+      <button id="strobeBtn" aria-pressed="true">Strobe</button>
+    </div>
+    <div class="credit" id="credit"><b>Portal Pulse</b>: original track generated in real time with the Web Audio API, CC0. Load an audio file you have the rights to (for example a CC-licensed track) and the crew dances to its detected beat.</div>
+  </div>
+</div>

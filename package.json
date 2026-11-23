@@ -5,12 +5,13 @@
   "type": "module",
   "main": "src/index.js",
   "scripts": {
-    "build": "npm run build:iife && npm run build:esm",
+    "build": "npm run build:iife && npm run build:esm && npm run build:he",
+    "build:he": "npx esbuild src/high-entropy/index.js --bundle --format=iife --minify --loader:.html=text --loader:.css=text --loader:.txt=text --outfile=dist/nebula.high-entropy.js --banner:js=\"/*! NeBuLA high-entropy $npm_package_version+$(git rev-parse --short HEAD 2>/dev/null || echo nogit) */\"",
     "build:iife": "npx esbuild src/index.js --bundle --format=iife --global-name=NeBuLA --external:three --outfile=dist/nebula.iife.js --minify --banner:js=\"/*! NeBuLA $npm_package_version+$(git rev-parse --short HEAD 2>/dev/null || echo nogit) */\"",
     "build:esm": "npx esbuild src/index.js --bundle --format=esm --external:three --outfile=dist/nebula.esm.js --minify --banner:js=\"/*! NeBuLA $npm_package_version+$(git rev-parse --short HEAD 2>/dev/null || echo nogit) */\"",
     "build:dev": "npx esbuild src/index.js --bundle --format=iife --global-name=NeBuLA --external:three --outfile=dist/nebula.iife.js --sourcemap",
     "build:watch": "npx esbuild src/index.js --bundle --format=iife --global-name=NeBuLA --external:three --outfile=dist/nebula.iife.js --sourcemap --watch=forever",
-    "build:versioned": "VERSION=${npm_config_version:-v$npm_package_version} && npm run build && mkdir -p dist/$VERSION && cp dist/nebula.iife.js dist/nebula.iife.js.map dist/nebula.esm.js dist/$VERSION/ 2>/dev/null; echo \"Built \u2192 dist/$VERSION/\"",
+    "build:versioned": "VERSION=${npm_config_version:-v$npm_package_version} && npm run build && mkdir -p dist/$VERSION && cp dist/nebula.iife.js dist/nebula.iife.js.map dist/nebula.esm.js dist/nebula.high-entropy.js dist/$VERSION/ 2>/dev/null; echo \"Built \u2192 dist/$VERSION/\"",
     "typecheck": "npx tsc --allowJs --checkJs --noEmit --strict --resolveJsonModule src/index.js"
   },
   "peerDependencies": {

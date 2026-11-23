@@ -27,5 +27,7 @@ export * as effects from './effects/effects-ns.js';
 // _instance, particleCount, glowScale, renderDpr, activeBackend are written at
 // runtime by element.js once <rabble-entity> connects and picks a backend.
 export { version } from './version.js';
+/** Entropy tier of each entity renderer: stable (use it), progress, high (heavy or experimental). */
+export const tiers = Object.freeze({ canvas2d: 'stable', body: 'stable', pocket: 'progress', deck: 'progress', graph: 'progress', nimbus: 'high' });
 export const backend  = 'Canvas2D';                 // default backend; see activeBackend for what's actually mounted
 export const backends = ['Canvas2D', 'Nimbus'];       // 'Nimbus' via <rabble-entity backend="nimbus">
