@@ -282,7 +282,7 @@ class NebulaPocketElement extends HTMLElement {
     this._glassTimer = setInterval(() => { if (this._visible) this._drawGlass(true); }, 1000);
   }
 
-  /** The glass inputs: {capture, notes, wifi: 'on'|'off'|'bad', link: 'on'|'off'|'bad', batt: '87%'|null, saved, rows (false: no clock, mode or status row, for a still picture)}. */
+  /** The glass inputs: {capture, notes, wifi: 'on'|'off'|'bad', link: 'on'|'off'|'bad', batt: 87 (percent; a string such as '87%' is shown as given) | null, charging (green with a bolt; red under 15 %), saved, rows (false: no clock, mode or status row, for a still picture)}. */
   setGlass(o) { Object.assign(this._glass, o || {}); if (this._glassCv) this._drawGlass(); }
 
   _drawGlass(refresh) {
@@ -356,15 +356,23 @@ class NebulaPocketElement extends HTMLElement {
     // status row: Wi-Fi, sCoRE, battery
     const col = (v, on) => (v === 'on' ? on : v === 'bad' ? red : muted);
     g.font = `600 16px ${font}`;
-    const items = [{ k: 'wifi', w: 22, c: col(S.wifi, cyan) }, { k: 'text', s: 'sCoRE', w: g.measureText('sCoRE').width, c: col(S.link, magenta) }];
-    if (S.batt) items.push({ k: 'text', s: S.batt, w: g.measureText(S.batt).width, c: text });
+    const items = [{ k: 'wifi', w: 17, c: col(S.wifi, cyan) }, { k: 'text', s: 'sCoRE', w: g.measureText('sCoRE').width, c: col(S.link, magenta) }];
+    // battery as the device draws it: a bolt while charging (the whole item green), red under 15 %, else text; a string is shown as given
+    if (S.batt !== undefined && S.batt !== null && S.batt !== '' && S.batt !== false) {
+      const pct = typeof S.batt === 'number' ? `${Math.round(S.batt)}%` : String(S.batt), bolt = !!S.charging, w = g.measureText(pct).width + (bolt ? 14 : 0);
+      items.push({ k: 'batt', s: pct, bolt, w, c: S.charging ? green : typeof S.batt === 'number' && S.batt < 15 ? red : text });
+    }
     const total = items.reduce((a, it, i) => a + it.w + (i ? 12 : 0), 0);
     let x = C - total / 2; const y = G.statusY;
     for (const it of items) {
       g.strokeStyle = g.fillStyle = it.c;
       if (it.k === 'wifi') {   // three arcs and a dot
-        for (let r = 6; r <= 18; r += 6) { g.beginPath(); g.arc(x + 11, y + 9, r, Math.PI * 1.25, Math.PI * 1.75); g.stroke(); }
-        g.beginPath(); g.arc(x + 11, y + 9, 1.8, 0, Math.PI * 2); g.fill();
+        for (let r = 4.5; r <= 13.5; r += 4.5) { g.beginPath(); g.arc(x + 8.5, y + 6, r, Math.PI * 1.25, Math.PI * 1.75); g.stroke(); }
+        g.beginPath(); g.arc(x + 8.5, y + 6, 1.5, 0, Math.PI * 2); g.fill();
+      } else if (it.k === 'batt') {
+        let tx = x;
+        if (it.bolt) { g.beginPath(); g.moveTo(x + 8, y - 8); g.lineTo(x + 2, y + 1); g.lineTo(x + 6, y + 1); g.lineTo(x + 4, y + 9); g.lineTo(x + 11, y - 1); g.lineTo(x + 7, y - 1); g.closePath(); g.fill(); tx = x + 14; }
+        g.fillText(it.s, tx, y);
       } else g.fillText(it.s, x, y);
       x += it.w + 12;
     }
