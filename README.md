@@ -15,7 +15,7 @@ Load Aether for the palette, then NeBuLA, then place the entity:
 <rabble-entity backend="alive" autoboot></rabble-entity>
 ```
 
-`backend="alive"` is the full entity (2D and 3D, boot sequence, moods). Change its `state`, `mood` or `emotion` attribute and the entity follows. `backend="canvas2d"` (the default) and `backend="threejs"` are the plain renderers. Three.js is loaded on demand from a pinned CDN copy.
+`backend="alive"` is the full entity (2D and 3D, boot sequence, moods). Change its `state`, `mood` or `emotion` attribute and the entity follows. `backend="canvas2d"` (the default) is the plain renderer. From the next release the full entity is also called `nimbus`.
 
 The same build is available as an ES module at `/v0.1.0/nebula.esm.js`:
 

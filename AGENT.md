@@ -8,20 +8,38 @@ Identity: Peer, not tool. See `../RaBbLE-Grimoire/RaBbLE-Agent/RaBbLE-Identity.m
 
 ---
 
+<!-- rules:begin -->
+## Rules (every repo; from `RaBbLE-Grimoire/RaBbLE-Agent/RaBbLE-Rules.md`, do not edit here)
+
+Paths below are in the Grimoire: `RaBbLE-Grimoire/` at the Collective root, `../RaBbLE-Grimoire/` beside a member.
+
+1. **All UI is Aether and NeBuLA.** Aether owns every colour, font, edge and component; NeBuLA owns everything drawn or animated, the entity included. A page or app owns structure and state only. Missing a part? Add it there, with a gallery specimen, then use it. Themes for other programs live in `RaBbLE-Aether/themes`. Read `RaBbLE-Agent/RaBbLE-Design-System.md` first. A device that cannot load the bundles (Pocket) follows the same palette and entity registry.
+2. **Never type a colour.** Values are data: `registry/palette`, carried by `spells/palette.py`. Inherit a name.
+3. **Comment the code you write and touch.** Every file says what it is for; every function that is not obvious says what it does, its units and its limits; every formula says what it computes and where it comes from; no bare magic number. Never strip a comment that is still true. `RaBbLE-Agent/RaBbLE-Code-Style.md`.
+4. **Readable beats short.** One statement a line, names that say the quantity, no packed one-liners. A refactor for reading must not change behaviour, and must prove it.
+5. **Docs live in the Grimoire.** Members hold code and their door (`AGENT.md`, `CONTEXT.md`, `README.md`). A change that makes a door wrong fixes the door in the same commit.
+6. **Commits:** `[impulse] ~ [organ] >> [revelation] // %STATE%`, on `new-horizons`. No AI attribution. Stage only what you wrote (`spells/mine.sh`).
+7. **Spelling:** RaBbLE, sCoRE, NeBuLA, as written. No em dashes in anything a visitor reads.
+8. **Third-party code:** permissive only, in its own folder with its licence.
+9. **Architecture is Mark's.** Propose, with sources; do not decide.
+
+Before you finish: `python3 spells/rules-check.py <repo>` runs every check that applies.
+<!-- rules:end -->
+
 ## This Repo's Job
 
 RaBbLE-NeBuLA is the visual entity layer — an entropy-driven rendering engine that makes RaBbLE's inner state visible as rendered space. It is **not** a UI framework, not a chat interface, not a dashboard.
 
-NeBuLA provides a backend-agnostic rendering surface with two immediate targets:
+Two layers:
 
 | Layer | What | Where |
 |---|---|---|
 | **Layer 1 — Entity Persona (Canvas2D)** | 2D: eyes, portal, particle nebula, blink/saccade | This repo: `src/element.js` + `src/backends/`; World renders `<rabble-entity backend="nimbus">` (`alive` still works) |
 | **Layer 2 — Quantum Visualization (Three.js)** | 3D Flat-Chaos renderer: particle streams, entity fields, environment | This repo: the 3D side of `nimbus`, and `src/high-entropy/` |
 
-**Layer 1 lives here.** World's old `rabble-entity.js` is gone; NeBuLA's element is the entity. The public API (`setEntityState()`, `injectEyeJolt()`, the live attributes) is documented in `../RaBbLE-Grimoire/RaBbLE-NeBuLA/RaBbLE-NeBuLA-API.md`.
+**Layer 1 lives here.** NeBuLA's element is the entity; World has none of its own. The public API (`setEntityState()`, `injectEyeJolt()`, the live attributes) is documented in `../RaBbLE-Grimoire/RaBbLE-NeBuLA/RaBbLE-NeBuLA-API.md`.
 
-Backend progression: Canvas2D → Three.js/WebGL → WebGPU → C++/OpenGL → Qt/QML. See `RaBbLE-NeBuLA-Roadmap.md` for stages and exit conditions.
+Stages and exit conditions: `../RaBbLE-Grimoire/RaBbLE-NeBuLA/RaBbLE-NeBuLA-Roadmap.md`.
 
 ---
 
@@ -59,8 +77,6 @@ All architecture, roadmap, and identity docs live in the Grimoire. This repo hol
 
 See Grimoire: `../RaBbLE-Grimoire/RaBbLE-Agent/RaBbLE-CommitStyle.md` (Pulse Protocol)
 
-**TL;DR:** `[impulse] ~ [organ] >> [revelation] // %STATE%` — `spark` new · `harmonize` cleanup · `mend` fix · `transcribe` docs · `ingest` deps · `evolve` epoch
-
 **End-of-session breadcrumb** — tag this session's token spend by feature (agent-agnostic; feeds `session-tokens.sh --by-feature`):
 ```bash
 bash ../RaBbLE-Grimoire/spells/end-session.sh <feature-slug> "<note>"
@@ -68,10 +84,8 @@ bash ../RaBbLE-Grimoire/spells/end-session.sh <feature-slug> "<note>"
 
 ---
 
-## Rules
+## Rules of this repo
 
-- **UI or visual work:** read `../RaBbLE-Grimoire/RaBbLE-Agent/RaBbLE-Design-System.md` first; `python3 ../RaBbLE-Grimoire/spells/design-lint.py` must stay at 0 errors
-- **Colors:** `../RaBbLE-Grimoire/RaBbLE-Agent/RaBbLE-Palette.md` only — never raw hex
 - **Naming:** Clean TypeScript — no RBCNS prefixes (`q_`, `e_`, `f_`) in new code
 - **Entity API is a contract** — `setEntityState()`, `injectEyeJolt()` and the live attributes are what World drives; change them only with World alongside (`RaBbLE-NeBuLA-API.md`)
 - **No framework coupling** — NeBuLA must be embeddable standalone; no React/Vue/Svelte imports
