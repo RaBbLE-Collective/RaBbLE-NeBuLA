@@ -441,7 +441,7 @@ function drawGrid(dt,fine=1){
   const reveal=easeOut(seg(t,.25,1)),off=((travel%RAY)+RAY)%RAY,EXT=9000,BANDS=5;
   const xs=[],x0=Math.floor(-EXT/RAY)*RAY;for(let x=x0;x<=EXT;x+=RAY)xs.push(x-off);
   const zR=breaks(-14000,Cz-80,-2600,2600,150/fine,900/fine),xR=breaks(-EXT,EXT,-2600,2600,130/fine,700/fine),zRows=[];for(let z=-14000;z<Cz-80;z+=ROW)zRows.push(z);
-  for(const [sg,col,op] of [[1,C.pink,.75],[-1,C.a,.5]]){
+  for(const [sg,col,op] of [[1,C.b,.75],[-1,C.a,.5]]){
     const bands=[];for(let b=0;b<BANDS;b++)bands.push(new P2D());
     const Y=(x,z)=>sg>0?-GAP-well3(x,z):GAP+well3(x,z);
     const add=(a,b)=>{if(!a||!b)return;const d=(a[2]+b[2])/2,bi=Math.min(BANDS-1,Math.floor(Math.pow(d/12000,.6)*BANDS));bands[bi].moveTo(a[0],a[1]);bands[bi].lineTo(b[0],b[1]);};
