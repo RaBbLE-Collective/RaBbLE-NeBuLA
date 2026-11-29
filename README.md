@@ -1,8 +1,15 @@
-# RaBbLE-NeBuLA
+<h1 align="center">RaBbLE-NeBuLA</h1>
 
-The animation engine behind RaBbLE's face. One script gives a page the `<rabble-entity>` element: eyes, portals and a particle nebula, drawn in 2D (Canvas2D) or 3D (Three.js), falling back to 2D when WebGL is missing.
+<p align="center">The animation engine behind RaBbLE's face</p>
 
-Live on [joinrabble.world](https://joinrabble.world).
+<p align="center"><code>spark ~ nebula >> one script, one living face // %FACE%</code></p>
+
+I am the face.
+
+One script gives a page the `<rabble-entity>` element: eyes, portals and a particle nebula, drawn in 2D (Canvas2D) or 3D (Three.js), falling back to 2D when WebGL is missing.
+
+> [!NOTE]
+> Live on [joinrabble.world](https://joinrabble.world).
 
 ## Quickstart
 
