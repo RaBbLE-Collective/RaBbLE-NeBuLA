@@ -1,40 +1,44 @@
 /**
- * eye-behavior.js — the RaBbLE entity's shared "soul"
+ * eye-behavior.js: the RaBbLE entity's shared "soul"
  *
  * One personality, two bodies. This module holds every constant and every
  * piece of physics/FSM logic that makes the entity's gaze read as alive:
  * the saccade target table, spring-damped pursuit, distraction drift,
  * jolt-on-click, and the 4-state burst-blink rhythm. It knows nothing about
- * Canvas2D or Three.js — it just tracks two numbers (eye offset x/y) and a
+ * any renderer: it just tracks two numbers (eye offset x/y) and a
  * blink phase over time, in DOM-pixel-equivalent units.
  *
  * Ported from `canvas2d/eye-system.js` (the original, still-canonical
- * implementation) so Canvas2dBackend and ThreeJsBackend consume the exact
- * same behavior instead of drifting into two different creatures. Canvas2D
+ * implementation). Canvas2D
  * keeps its own EyeSystem as a thin wrapper (draw-only) around an
- * EyeBehavior instance; ThreeJsBackend consumes EyeBehavior directly.
+ * EyeBehavior instance.
  *
- * Geometry constants here are the canonical proportions — the visual spec
+ * Geometry constants here are the canonical proportions: the visual spec
  * (`RaBbLE-Aether/RaBbLE-Entity-Visual-Spec.md`) and any other backend
  * should treat these as ground truth, scaled to their own coordinate space.
  */
 
-// Layout constants — proportions matched to RaBbLE4K.png reference (eye
+import { bodyGeometry } from '../registry/entity-geometry.js';
+import { easeInOut } from '../utils/math.js';
+
+// Layout constants: proportions matched to RaBbLE4K.png reference (eye
 // W:H:gap ≈ 121:445:257 → tall narrow ovals close together; portals are
 // equal-size flattened ellipses, one hung above its eye, one below).
-export const EYE_W = 38, EYE_H = 110, EYE_GAP = 36, BASE_Y_OFFSET = -6;
-export const PORTAL_W = 90, PORTAL_H = 28, MAX_OFF = 13;
+// Proportions come from the entity registry (body: eye w/h, portal w/flatten, spacing, portal Y), scaled
+// to this module's pixel unit. EYE_W is that unit (pixels per eye width); BASE_Y_OFFSET and MAX_OFF are
+// this Canvas2D rig's own layout nudge and gaze reach, not registry values (hand-ported, retire with W2-6).
+export const EYE_W = 38, BASE_Y_OFFSET = -6, MAX_OFF = 13;
+const GEO = bodyGeometry('web', EYE_W);
+export const EYE_H = GEO.eyeRy * 2, EYE_GAP = GEO.eyeX;
+export const PORTAL_W = GEO.porRx * 2, PORTAL_H = GEO.porRy * 2;
 
-// Fraction of the eye's FULL height that a portal is offset from the shared
-// orb centerline. One eye's portal sits below by this much, the other
-// above — this is what makes the pairing read as two mismatched sockets
-// rather than a symmetric cartoon face. Never make this 0 or make both
-// portals use the same sign.
-export const PORTAL_OFFSET_RATIO = 0.44;
+// Fraction of the eye's FULL height that a portal is offset from the shared orb centerline: the registry's
+// portal Y (eye half-heights from the eye centre) over two. One eye's portal sits below by this much, the
+// other above. Never make this 0 or make both portals use the same sign.
+export const PORTAL_OFFSET_RATIO = GEO.portalYRatio / 2;
 
 const MOUSE_NEAR_DIST = 600;
 
-function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
 
 // Saccade target table: [x, y, weight-class]. Coordinates are fractions of
 // MAX_OFF (roughly -1..1), weight-class controls hold/gap duration and how
@@ -49,7 +53,7 @@ const SACC = [
 
 export class EyeBehavior {
   /** @param {{ canvas?: HTMLCanvasElement }} [opts] canvas is only used for
-   *  mouse-proximity math (getBoundingClientRect) and click coordinates —
+   *  mouse-proximity math (getBoundingClientRect) and click coordinates -
    *  purely optional plumbing, not a rendering dependency. */
   constructor(opts = {}) {
     this._canvas = opts.canvas || null;

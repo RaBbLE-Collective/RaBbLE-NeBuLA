@@ -5,9 +5,8 @@ import { ConnectionSystem } from './connection-system.js';
 import { PortalSystem } from './portal-system.js';
 import { EyeSystem } from './eye-system.js';
 import { FrameBudget } from './frame-budget.js';
+import { clamp, easeInOut } from '../../utils/math.js';
 
-function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
-function clamp01(v)   { return Math.max(0, Math.min(1, v)); }
 
 export class Canvas2dBackend extends Renderer {
   constructor(canvas, opts = {}) {
@@ -26,15 +25,15 @@ export class Canvas2dBackend extends Renderer {
       onReady:       opts.onReady       ?? null,
     };
 
-    // Entity layer (eyes, portals) — top canvas
+    // Entity layer (eyes, portals): top canvas
     this._canvas      = canvas;
     this._ctx         = canvas.getContext('2d');
 
-    // Field layer (particles) — bottom canvas, CPU-heavy, throttle-able
+    // Field layer (particles): bottom canvas, CPU-heavy, throttle-able
     this._fieldCanvas = opts.fieldCanvas;
     this._fieldCtx    = this._fieldCanvas.getContext('2d');
 
-    // Glow layer — DOM canvas with CSS filter:blur(8px) set by element.js.
+    // Glow layer: DOM canvas with CSS filter:blur(8px) set by element.js.
     // All blur operations (eyes, portals, particles) draw here; the browser
     // compositor applies the blur on its own thread, never touching JS/Skia.
     this._glowCanvas  = opts.glowCanvas ?? null;
@@ -137,7 +136,7 @@ export class Canvas2dBackend extends Renderer {
   _buildState() {
     const convProg    = this._inBoot ? this._bootSeq.getConvergenceProgress() : 1;
     const settleBlend = this._inBoot
-      ? clamp01((this._bootSeq.timeline - this._bootSeq.T_CONVERGE_END) / (1.5 * 60))
+      ? clamp((this._bootSeq.timeline - this._bootSeq.T_CONVERGE_END) / (1.5 * 60))
       : 1;
     return {
       t:            this._t,
@@ -213,7 +212,7 @@ export class Canvas2dBackend extends Renderer {
       glowCtx.setTransform(this._dpr, 0, 0, this._dpr, 0, 0);
     }
 
-    // ── Entity layer — portals + eyes, always drawn first. ───────────────────
+    // ── Entity layer: portals + eyes, always drawn first. ───────────────────
     const ectx = this._ctx;
     ectx.setTransform(1, 0, 0, 1, 0, 0);
     ectx.clearRect(0, 0, this._canvas.width, this._canvas.height);
@@ -232,7 +231,7 @@ export class Canvas2dBackend extends Renderer {
       if (typeof this._opts.onReady === 'function') this._opts.onReady();
     }
 
-    // ── Field layer — particles, the CPU-heavy half. ─────────────────────────
+    // ── Field layer: particles, the CPU-heavy half. ─────────────────────────
     // Gated: when EMA-predicted cost would blow the frame budget, skipped for
     // up to 2 consecutive frames (holds last-painted content on the separate canvas).
     if (budget.canDraw('field', 2)) {
@@ -247,7 +246,7 @@ export class Canvas2dBackend extends Renderer {
       this._particleSystem.draw(fctx, this._t, state, budget.canGlow());
       budget.record('particles', performance.now() - t0);
 
-      // Connection mesh — drawn over the flat particles on the same field canvas
+      // Connection mesh: drawn over the flat particles on the same field canvas
       // so it sits behind the eyes/portals (which live on the entity canvas).
       t0 = performance.now();
       this._connectionSystem.draw(fctx, this._t, state, this._particleSystem.particles);

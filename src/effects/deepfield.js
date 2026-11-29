@@ -1,5 +1,5 @@
 /**
- * effects/deepfield.js — streaks / constellation / haze
+ * effects/deepfield.js: streaks / constellation / haze
  *
  * Real Canvas2D ports of the Chrysalis liminal deep-field effects.
  * Source: RaBbLE-Chrysalis/Chrysalis-Web/ep1/world/js/RaBbLE-liminal.js
@@ -9,9 +9,11 @@
  *
  * Frozen API: NeBuLA.effects.<name>(target, opts) -> { start(), stop(), setParams(opts) }
  * Palette resolved from Aether CSS vars at runtime (no raw hex in logic).
+ * Streaks, constellation and haze share the organ anchors and horizon from _sky.js.
  */
 
 import { resolvePalette, hexSolid, hexAlpha } from './_palette.js';
+import { HORIZON, anchorLayout } from './_sky.js';
 
 /* ─────────────────────────────────────────────────────────────────────────
    helpers shared by the three effects
@@ -20,12 +22,12 @@ import { resolvePalette, hexSolid, hexAlpha } from './_palette.js';
 function _mkCanvas(target, extraCss) {
   const c = document.createElement('canvas');
   // width/height:100% is load-bearing: a canvas is a replaced element, so
-  // inset:0 alone does NOT stretch it — it displays at its intrinsic
+  // inset:0 alone does NOT stretch it: it displays at its intrinsic
   // (attribute) size, which is dpr-scaled. Without the explicit 100% the
   // drawing renders oversized whenever dpr > 1 and pointer-anchored drawing
   // (constellation) lands past the real cursor.
   c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;' + (extraCss || '');
-  // Only force a positioning context when the host has none — never clobber
+  // Only force a positioning context when the host has none: never clobber
   // a stylesheet-positioned (fixed/absolute) host with inline 'relative'.
   if (getComputedStyle(target).position === 'static') target.style.position = 'relative';
   target.appendChild(c);
@@ -40,20 +42,20 @@ function _size(target) {
 }
 
 /* ═════════════════════════════════════════════════════════════════════════
-   streaks — rare passing signal transmissions (velocity + decay segments)
+   streaks: rare passing signal transmissions (velocity + decay segments)
    ═════════════════════════════════════════════════════════════════════════ */
 
 export function streaks(target, opts) {
   opts = opts || {};
   let params = {
-    spawnProb: opts.spawnProb != null ? opts.spawnProb : 0.0022,
+    spawnProb: opts.spawnProb != null ? opts.spawnProb : 0.008,
     decay:     opts.decay     != null ? opts.decay     : 0.016,
     palette:   opts.palette   || null,
     glitch:    !!opts.glitch,
   };
 
   let canvas = null, ctx = null, w = 0, h = 0, dpr = 1;
-  let list = [], pal = {}, rafId = null, running = false, _onResize = null;
+  let list = [], anchors = anchorLayout(), pal = {}, rafId = null, running = false, _onResize = null;
 
   function _resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 1.25);
@@ -68,23 +70,23 @@ export function streaks(target, opts) {
     const glitching = params.glitch;
     const spawn = glitching ? Math.max(params.spawnProb, 0.02) : params.spawnProb;
     if (Math.random() < spawn) {
-      const fromTop = Math.random() < 0.5;
-      list.push({
-        x: Math.random() * w, y: fromTop ? -10 : Math.random() * h * 0.4,
-        vx: 3 + Math.random() * 5, vy: 1.5 + Math.random() * 2.5,
-        life: 1,
-        tint: Math.random() < 0.5 ? pal.cyan : pal.magenta,
-      });
+      // A signal leaves one organ anchor for another; the head travels, the tail fades.
+      const A = anchors[Math.floor(Math.random() * anchors.length)];
+      let B = anchors[Math.floor(Math.random() * anchors.length)];
+      if (B === A) B = anchors[(anchors.indexOf(A) + 1) % anchors.length];
+      list.push({ a: A, b: B, p: 0, life: 1, tint: pal[A.pole] });
     }
     for (let k = list.length - 1; k >= 0; k--) {
       const sk = list[k];
-      sk.x += sk.vx; sk.y += sk.vy; sk.life -= params.decay;
-      if (sk.life <= 0 || sk.x > w + 40 || sk.y > h + 40) { list.splice(k, 1); continue; }
-      ctx.strokeStyle = hexAlpha(sk.tint, sk.life * 0.7);
-      ctx.lineWidth = 1.1;
+      sk.p += 0.012; sk.life -= params.decay * 0.5;
+      if (sk.p >= 1.15 || sk.life <= 0) { list.splice(k, 1); continue; }
+      const hp = Math.min(1, sk.p), tp = Math.max(0, sk.p - 0.18);
+      const ax = sk.a.x * w, ay = sk.a.y * h, bx = sk.b.x * w, by = sk.b.y * h;
+      ctx.strokeStyle = hexAlpha(sk.tint, Math.min(1, sk.life) * 0.85);
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(sk.x, sk.y);
-      ctx.lineTo(sk.x - sk.vx * 6, sk.y - sk.vy * 6);
+      ctx.moveTo(ax + (bx - ax) * tp, ay + (by - ay) * tp);
+      ctx.lineTo(ax + (bx - ax) * hp, ay + (by - ay) * hp);
       ctx.stroke();
     }
     rafId = requestAnimationFrame(_frame);
@@ -115,7 +117,7 @@ export function streaks(target, opts) {
 }
 
 /* ═════════════════════════════════════════════════════════════════════════
-   constellation — lines reaching from cursor to nearby seeded points
+   constellation: lines reaching from cursor to nearby seeded points
    (self-contained: seeds its own point set; or accepts a shared one)
    ═════════════════════════════════════════════════════════════════════════ */
 
@@ -124,7 +126,6 @@ export function constellation(target, opts) {
   let params = {
     maxDist:    opts.maxDist    != null ? opts.maxDist    : 130,
     alphaScale: opts.alphaScale != null ? opts.alphaScale : 0.28,
-    count:      opts.count      != null ? opts.count      : 180,
     palette:    opts.palette    || null,
     points:     opts.points     || null,   // optional shared [{x,y}] in 0..1 space
     glitch:     !!opts.glitch,
@@ -144,25 +145,32 @@ export function constellation(target, opts) {
 
   function _seed() {
     if (params.points && params.points.length) { pts = params.points; return; }
-    const compact = (typeof window !== 'undefined' && window.innerWidth <= 700);
-    const count = compact ? Math.min(params.count, 100) : params.count;
-    pts = [];
-    for (let i = 0; i < count; i++) pts.push({ x: Math.random(), y: Math.random() });
+    // Nodes are the organ anchors, not random points.
+    pts = anchorLayout();
   }
 
   function _frame() {
     if (!running) return;
     ctx.clearRect(0, 0, w, h);
+    const tint = params.glitch ? pal.magenta : pal.cyan;
+    // The standing chain: each organ linked to the next along the diagonal, dim and hard
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = hexAlpha(pal.violet, 0.28);
+    ctx.beginPath();
+    for (let j = 0; j < pts.length; j++) {
+      const sx = pts[j].x * w, sy = pts[j].y * h;
+      if (j === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
     if (pointerSeen) {
       const cx = pointerX, cy = pointerY;
-      const max = params.maxDist, max2 = max * max;
-      const tint = params.glitch ? pal.magenta : pal.cyan;
-      ctx.lineWidth = 0.6;
+      const max = params.maxDist * 2, max2 = max * max;
+      ctx.lineWidth = 0.8;
       for (let j = 0; j < pts.length; j++) {
         const sx = pts[j].x * w, sy = pts[j].y * h;
         const dx = sx - cx, dy = sy - cy, d2 = dx * dx + dy * dy;
         if (d2 < max2) {
-          const a = (1 - Math.sqrt(d2) / max) * params.alphaScale;
+          const a = (1 - Math.sqrt(d2) / max) * Math.min(1, params.alphaScale * 3);
           ctx.strokeStyle = hexAlpha(tint, a);
           ctx.beginPath();
           ctx.moveTo(cx, cy);
@@ -216,7 +224,7 @@ export function constellation(target, opts) {
 }
 
 /* ═════════════════════════════════════════════════════════════════════════
-   haze — slow-drifting radial nebula blobs on a 1/8-res offscreen canvas,
+   haze: slow-drifting radial nebula blobs on a 1/8-res offscreen canvas,
    CSS-upscaled (free blur). Repaints every Nth frame to stay cheap.
    ═════════════════════════════════════════════════════════════════════════ */
 
@@ -244,10 +252,11 @@ export function haze(target, opts) {
 
   function _seedBlobs() {
     pal = params.palette || resolvePalette(target);
+    // Horizon glow is the anchor; cyan and violet sit up the diagonal. Visible but low.
     const proto = [
-      { x: 0.22, y: 0.30, r: 0.55, tint: pal.violet,  a: 0.045, dx: 0.004,  dy: 0.002 },
-      { x: 0.80, y: 0.68, r: 0.60, tint: pal.magenta, a: 0.035, dx: -0.003, dy: 0.003 },
-      { x: 0.55, y: 0.12, r: 0.45, tint: pal.cyan,    a: 0.030, dx: 0.002,  dy: -0.002 },
+      { x: 0.50, y: HORIZON, r: 0.70, tint: pal.magenta, a: 0.20, dx: 0.002,  dy: 0.0005 },
+      { x: 0.80, y: 0.18,    r: 0.45, tint: pal.cyan,    a: 0.13, dx: -0.002, dy: 0.002 },
+      { x: 0.16, y: 0.50,    r: 0.40, tint: pal.violet,  a: 0.11, dx: 0.003,  dy: -0.002 },
     ];
     blobs = [];
     const tints = [pal.violet, pal.magenta, pal.cyan, pal.pink];
@@ -271,7 +280,7 @@ export function haze(target, opts) {
       const br = blob.r * Math.max(cw, ch);
       const grad = hctx.createRadialGradient(bx, by, 0, bx, by, br);
       grad.addColorStop(0, hexAlpha(blob.tint, glitching ? blob.a * 2.2 : blob.a));
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      grad.addColorStop(1, hexAlpha(blob.tint, 0));
       hctx.fillStyle = grad;
       hctx.fillRect(0, 0, cw, ch);
     }

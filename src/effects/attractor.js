@@ -1,5 +1,5 @@
 /**
- * EntropyAttractor — entropy-based attraction/repulsion system.
+ * EntropyAttractor: entropy-based attraction/repulsion system.
  * High-entropy entities repel; low-entropy attract. Creates emergent flocking.
  */
 

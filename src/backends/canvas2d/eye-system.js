@@ -1,23 +1,24 @@
 import { palette } from '../../puppet/palette.js';
+import { REGISTRY } from '../../registry/entity.generated.js';
 import {
   EyeBehavior,
   EYE_W, EYE_H, EYE_GAP, BASE_Y_OFFSET,
   PORTAL_W, PORTAL_H, MAX_OFF, PORTAL_OFFSET_RATIO,
 } from '../eye-behavior.js';
+import { easeInOut } from '../../utils/math.js';
 
 // Re-exported so portal-system.js (and any other Canvas2D consumer) keeps
-// importing layout constants from eye-system.js — eye-behavior.js is the
+// importing layout constants from eye-system.js: eye-behavior.js is the
 // canonical source now, this module is the draw-time face of it.
 export { EYE_W, EYE_H, EYE_GAP, BASE_Y_OFFSET, PORTAL_W, PORTAL_H, MAX_OFF, PORTAL_OFFSET_RATIO };
 
-function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
 
 /**
- * EyeSystem — Canvas2D draw layer.
+ * EyeSystem: Canvas2D draw layer.
  *
  * All gaze physics (saccades, spring pursuit, distraction drift, jolt,
  * blink FSM) live in `EyeBehavior` (`../eye-behavior.js`), shared with
- * ThreeJsBackend. This class owns only what's specific to Canvas2D:
+ * other renderers. This class owns only what's specific to Canvas2D:
  * drawing the orb/portal/halo/waveform shapes onto the entity + glow
  * canvases from the behavior's current gaze offset and blink state.
  */
@@ -78,7 +79,7 @@ export class EyeSystem {
     this._behavior.update(t, state, this._cx, this._cy);
   }
 
-  // draw() — always runs (eyes are highest priority system).
+  // draw(): always runs (eyes are highest priority system).
   // glowCtx: CSS-blurred canvas for glow shapes; all shadowBlur eliminated.
   // Returns eyeAlpha so orchestrator can fire onReady callback.
   draw(ctx, t, state, glowCtx) {
@@ -137,23 +138,23 @@ export class EyeSystem {
       ctx.clip();
     }
 
-    // Halo gradient (radial fill — cheap, no blur needed)
+    // Halo gradient (radial fill: cheap, no blur needed)
     const haloSize = EYE_H * (0.55 + 0.08 * Math.sin(t * 0.022));
     const hg = ctx.createRadialGradient(ox, oy, 2, ox, oy, haloSize);
     hg.addColorStop(0, col + '38'); hg.addColorStop(1, 'transparent');
     ctx.beginPath(); ctx.ellipse(ox, oy, haloSize, haloSize, 0, 0, Math.PI * 2);
     ctx.fillStyle = hg; ctx.fill();
 
-    // Crisp eye shape on entity canvas — NO shadowBlur
+    // Crisp eye shape on entity canvas: NO shadowBlur
     ctx.save(); ctx.translate(ox, oy); ctx.scale(1, bs);
     ctx.beginPath(); ctx.ellipse(0, 0, eW2, eH2, 0, 0, Math.PI * 2);
-    ctx.fillStyle = '#f8faff';
+    ctx.fillStyle = REGISTRY.base.colour.eye_fill;
     ctx.fill();
     ctx.strokeStyle = col; ctx.lineWidth = 3;
     ctx.stroke();
     ctx.restore();
 
-    // Glow on CSS-blurred canvas — shapes drawn slightly larger to compensate for 8px blur spread.
+    // Glow on CSS-blurred canvas: shapes drawn slightly larger to compensate for 8px blur spread.
     // Keep shapes tight to the eye outline so they don't bleed into the portal socket area.
     if (glowCtx) {
       glowCtx.save(); glowCtx.translate(ox, oy); glowCtx.scale(1, bs);
@@ -161,7 +162,7 @@ export class EyeSystem {
       glowCtx.beginPath(); glowCtx.ellipse(0, 0, eW2 + 4, eH2 + 7, 0, 0, Math.PI * 2);
       glowCtx.fillStyle = 'rgba(220,235,255,0.22)';
       glowCtx.fill();
-      // Colored outline glow — thin, stays close to eye edge
+      // Colored outline glow: thin, stays close to eye edge
       glowCtx.beginPath(); glowCtx.ellipse(0, 0, eW2, eH2, 0, 0, Math.PI * 2);
       glowCtx.strokeStyle = col; glowCtx.lineWidth = 6;
       glowCtx.globalAlpha = 0.4;
@@ -191,7 +192,7 @@ export class EyeSystem {
         }
       };
 
-      // Crisp line on entity canvas — no shadowBlur
+      // Crisp line on entity canvas: no shadowBlur
       ctx.globalAlpha = alpha;
       buildPath(ctx);
       ctx.strokeStyle = col; ctx.lineWidth = 1.9;

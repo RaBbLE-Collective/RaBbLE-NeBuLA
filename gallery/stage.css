@@ -1,0 +1,53 @@
+/* stage.css: layout around a specimen. Spacing is fixed px on purpose: if it used tokens, a spacing slider would move the
+   gallery instead of the component. Colours are tokens; nothing component-level. */
+html, body { height: 100%; }
+#stage { position: relative; min-height: 100%; }
+#stage.is-doc { padding: 24px 24px; }
+#stage.is-centre { display: grid; place-items: center; min-height: 100vh; padding: 24px; }
+#stage.is-full { position: fixed; inset: 0; overflow: hidden; }
+#need { padding: 24px; font-family: monospace; }
+
+.g-row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; margin-bottom: 32px; }
+.g-cell { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; max-width: 100%; }
+.g-cell > .rabble-card, .g-cell > .rabble-panel, .g-cell > .rabble-table, .g-cell > .rabble-chat, .g-cell > .rabble-askbox,
+.g-cell > .rabble-log, .g-cell > .rabble-terminal, .g-cell > .rabble-tabs, .g-cell > .rabble-glass, .g-cell > .rabble-glass-heavy { width: 100%; }
+#stage.is-doc > .g-cell { margin-bottom: 32px; }
+.g-lab { font-family: "Share Tech Mono", monospace; font-size: 11px; color: var(--rabble-muted); }
+.g-inline { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.g-box { position: relative; width: 280px; height: 160px; overflow: hidden; transform: translateZ(0); border: 1px solid var(--rabble-border); padding: 12px; }
+.g-box.is-wide { width: 520px; height: 300px; max-width: 100%; }
+.g-box.is-mid { width: 360px; height: 190px; }
+.is-raised-bg { background: var(--rabble-raised); }
+.g-sw { width: 72px; height: 44px; border: 1px solid var(--rabble-border); }
+.g-theme { width: 280px; padding: 16px; background: var(--rabble-bg); color: var(--rabble-text); border: 1px solid var(--rabble-border); }
+
+.g-full { position: absolute !important; inset: 0; }
+.g-pocket { width: min(560px, 92vw); height: min(560px, 92vw); }
+.g-deck { width: min(1140px, 96vw); }
+.g-items { display: flex; flex-wrap: wrap; gap: 32px; justify-content: center; }
+.g-item { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+
+.g-ladder { display: grid; grid-template-columns: repeat(5, 110px); }
+.g-ladder div { padding: 14px 10px; font: 12px "Share Tech Mono", monospace; border: 1px solid var(--rabble-border); border-left-width: 0; }
+.g-code i { font-style: normal; } .g-code .m { color: var(--rabble-magenta); } .g-code .c { color: var(--rabble-cyan); } .g-code .v { color: var(--rabble-violet); }
+.g-code .g { color: var(--rabble-green); } .g-code .y { color: var(--rabble-yellow); } .g-code .p { color: var(--rabble-pink); } .g-code .d { color: var(--rabble-muted); }
+.g-family { display: grid; grid-template-columns: 340px 320px; gap: 24px; align-items: center; margin-bottom: 6px; }
+.g-print { width: min(620px, 90vw); background: var(--rabble-text); }
+.g-print[data-paper="void"] { background: var(--rabble-bg); }
+.g-print svg { display: block; width: 100%; }
+#pc { fill: var(--rabble-cyan); } #pm { fill: var(--rabble-magenta); }
+#pc, #pm { mix-blend-mode: multiply; }
+.g-print[data-paper="void"] :is(#pc, #pm) { mix-blend-mode: screen; }
+
+/* Screens: entity off-axis, controls on the other side */
+.g-console { position: absolute; inset: 0; display: grid; grid: auto 1fr / minmax(0, 1fr) 340px; }
+.g-console > .rabble-statusbar { grid-column: 1 / -1; position: static; }
+.g-console-entity { position: relative; min-height: 0; }
+.g-console-side { display: flex; flex-direction: column; gap: 16px; padding: 16px; border-left: 1px solid var(--rabble-border); overflow: auto; }
+.g-console-side > .rabble-askbox { margin-top: auto; }
+.g-signin { position: absolute; left: 12%; bottom: 14%; width: min(360px, 76%); display: grid; gap: 24px; }
+@media (max-width: 720px) {
+  .g-console { grid: auto minmax(220px, 45%) 1fr / 1fr; }
+  .g-console-side { border-left: 0; border-top: 1px solid var(--rabble-border); }
+}
+

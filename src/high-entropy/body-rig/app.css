@@ -1,0 +1,55 @@
+/* Layout: full-bleed 3D stage; beneath it, two independent control groups (Face, Body) and a view strip. */
+:host{
+  --bg:#f1f1ef; --stage:#f6f6f4; --fg:#1d1c21; --muted:#6c6a72; --line:#d6d4d9; --panel:#ebeae8;
+  --chip:#ffffff; --chip-on:#1d1c21; --chip-on-fg:#f4f4f2;
+  --cyan:var(--rabble-cyan); --mag:var(--rabble-magenta); --amber:#ff9f1c; --violet:var(--rabble-violet); --green:#2fb866; --blue:#2e9bff;
+  --font-display:"Kalam", "Comic Neue", cursive;
+  --font-ui:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){ :host(:not([data-theme="light"])){
+  --bg:#0c0c11; --stage:#0b0b10; --fg:#ecebf2; --muted:#8e8c99; --line:#2a2933; --panel:#121119;
+  --chip:#16151d; --chip-on:#ecebf2; --chip-on-fg:#0c0c11; color-scheme:dark } }
+:host([data-theme="dark"]){
+  --bg:#0c0c11; --stage:#0b0b10; --fg:#ecebf2; --muted:#8e8c99; --line:#2a2933; --panel:#121119;
+  --chip:#16151d; --chip-on:#ecebf2; --chip-on-fg:#0c0c11; color-scheme:dark }
+
+.he-page{height:100%}
+.he-page{background:var(--bg);color:var(--fg);font-family:var(--font-ui);font-size:12px}
+.app{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#stage{--sfg:var(--fg);--smuted:var(--muted);position:relative;min-height:0;background:var(--stage);overflow:hidden;touch-action:none;cursor:grab}
+#stage[data-scene="paper"]{--sfg:#1d1c21;--smuted:#5f5d66;background:#f6f6f4}
+#stage[data-scene="void"]{--sfg:#ecebf2;--smuted:#a3a1b0;background:#0b0b10}
+#stage.drag{cursor:grabbing}
+#stage.over{cursor:move}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tag{position:absolute;left:16px;top:12px;pointer-events:none;color:var(--sfg)}
+.tag .name{font-family:var(--font-display);font-weight:700;font-size:28px;line-height:1;letter-spacing:.01em}
+.tag .name b{color:var(--mag);font-weight:700}
+.tag .name i{color:var(--cyan);font-style:normal}
+.tag .sub{color:var(--smuted);margin-top:4px;letter-spacing:.08em;text-transform:uppercase;font-size:10px}
+.hint{position:absolute;right:16px;top:14px;color:var(--smuted);font-size:10px;letter-spacing:.06em;pointer-events:none;text-align:right;line-height:1.6}
+.err{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--smuted)}
+
+.dock{border-top:1px solid var(--line);padding-block:10px 12px;padding-inline:16px;display:flex;flex-direction:column;gap:10px;max-height:46cqh;overflow-y:auto}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px}
+.grp{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.grp h2{margin:0;font-family:var(--font-display);font-size:18px;font-weight:700;line-height:1;display:flex;align-items:center;gap:8px}
+.grp h2 small{font-family:var(--font-ui);font-weight:400;font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.label{color:var(--muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin-right:2px;min-width:52px}
+button{font:inherit;color:var(--fg);background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:6px 11px;cursor:pointer;line-height:1}
+button:hover{border-color:var(--muted)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--mag);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-fg);border-color:var(--chip-on)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;vertical-align:-1px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--muted);font-size:10px;letter-spacing:.04em}
+.legend span{display:inline-flex;gap:5px;align-items:center}
+.sw{width:9px;height:9px;display:inline-block;border-radius:50%}
+.sliders[hidden]{display:none}
+.sliders{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px 14px}
+.sliders label{display:grid;grid-template-columns:1fr auto;gap:2px 8px;color:var(--muted);font-size:10px;letter-spacing:.05em}
+.sliders output{font-variant-numeric:tabular-nums;color:var(--fg)}
+.sliders input{grid-column:1/-1;width:100%;accent-color:var(--mag)}
+.api{color:var(--muted);font-size:10px;line-height:1.6}
+.api code{color:var(--fg)}
+@media (max-width:520px){ .hint{display:none} .groups{grid-template-columns:1fr} }

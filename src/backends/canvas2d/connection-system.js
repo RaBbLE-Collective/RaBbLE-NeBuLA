@@ -1,9 +1,9 @@
-// Connection tuning — radius-based "synapse" mesh.
+// Connection tuning: radius-based "synapse" mesh.
 //
 // Restored from the deployed reference renderer (the look on joinrabble.world):
 // every particle pair within `connDist` gets a line whose alpha fades with
 // distance and whose colour is inherited from the source particle. This is what
-// gives the nebula its dense, living-brain feel — far richer than a sparse
+// gives the nebula its dense, living-brain feel: far richer than a sparse
 // flat-blue K-nearest graph.
 //
 // Cost is kept in budget by stepping every other particle (STEP = 2): the pair
@@ -11,7 +11,7 @@
 // backend gates the whole field layer through FrameBudget on slow frames.
 const STEP = 2;
 
-// Boot connection loop — spatial hash so the growing-radius check stays O(n×k).
+// Boot connection loop: spatial hash so the growing-radius check stays O(n×k).
 const MAX_DRAWN_CONNECTIONS = 200;
 const HASH_CELL_SIZE        = 100;   // slightly larger than max boot connDist (82px)
 const HASH_REBUILD_INTERVAL = 4;     // frames between hash rebuilds
@@ -42,11 +42,11 @@ export class ConnectionSystem {
     this._bootHashAge = 0;
   }
 
-  // Radius mesh is evaluated live each frame — no precomputed topology to keep.
+  // Radius mesh is evaluated live each frame: no precomputed topology to keep.
   rebuild() {}
   update() {}
 
-  // draw() — can be deferred by FrameBudget (priority: after eyes and portals).
+  // draw(): can be deferred by FrameBudget (priority: after eyes and portals).
   // Particle render positions are read from rx/ry (drift already baked in by
   // ParticleSystem.update), so connections track exactly what the dots draw.
   draw(ctx, _t, state, particles) {
@@ -98,9 +98,9 @@ export class ConnectionSystem {
       }
       ctx.globalAlpha = 1;
     } else {
-      // Post-boot idle — dense radius mesh, per-particle colour, distance fade.
+      // Post-boot idle: dense radius mesh, per-particle colour, distance fade.
       // Squared distance fade (f*f) concentrates opacity on close pairs so the
-      // synapses read as crisp short links rather than a uniform faint haze —
+      // synapses read as crisp short links rather than a uniform faint haze -
       // a denser, more legible "living brain" graph.
       const baseAlpha = settleBlend * 0.18 + entropy * 0.14;
       const connDist  = 62 + settleBlend * 20;   // 82px once fully settled

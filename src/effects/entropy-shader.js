@@ -1,5 +1,5 @@
 /**
- * EntropyShader — GLSL shader pair for entropy-driven instanced rendering.
+ * EntropyShader: GLSL shader pair for entropy-driven instanced rendering.
  * Vertex shader: per-instance size/opacity/emissive + entropy displacement.
  * Fragment shaders: flat (no glow) and emissive (glow) variants.
  */

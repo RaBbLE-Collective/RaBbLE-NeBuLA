@@ -5,7 +5,7 @@ const PHI = Math.PI * (3 - Math.sqrt(5)); // golden angle
 
 export const PatternGenerator = {
   /**
-   * Golden-angle spiral — organic, non-repeating distribution.
+   * Golden-angle spiral: organic, non-repeating distribution.
    * @param {number} count
    * @param {GeometryType} [geometry]
    * @param {number} [radius]

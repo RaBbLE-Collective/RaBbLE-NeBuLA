@@ -1,10 +1,4 @@
-const PARTICLE_COLORS = [
-  '#1a4aaa', '#2255cc', '#3377ee', '#4499ff', '#55aaff',
-  '#00bbdd', '#00eeff', '#33ddf0', '#55ccee',
-  '#5533aa', '#7744cc', '#9944dd', '#aa44cc', '#bb55dd',
-  '#ffffff', '#ddeeff', '#ccddff', '#aabbee',
-  '#0a1a55', '#0d2277', '#112299',
-];
+import { resolvePalette, neonRamp } from '../../effects/_palette.js';
 
 const NEBULA_RADIUS = 130, FALLOFF_RADIUS = 155;
 
@@ -16,24 +10,19 @@ export class ParticleSystem {
     this._dpr           = dpr;
     this._particleCount = particleCount;
     this._particles     = [];
+    this._ramp          = neonRamp(resolvePalette());
 
     this.cfg = {
-      glowFraction: 0.30,         // fraction of particles that ALSO get a glow halo.
-                                  // Every particle now draws a crisp core (see draw());
-                                  // this fraction only adds a soft bloom *around* that
-                                  //  core. Lower than the old 0.42 blur-only value —
-                                  //  the nebula reads as defined dots in a haze, not
-                                  //  a field of out-of-focus bokeh blobs.
+      glowFraction: 0.10,         // share of particles that also get a soft halo; the rest are hard-edged
       orbitSpeedMultiplier: 1.0,  // multiplies per-particle speed during orbit
       sizeMin: 1.0,               // minimum particle size in px
-      sizeMax: 8.5,               // maximum particle size in px (was 11.8 — giant
-                                  //  dots blurred into bokeh; tighter max = defined)
+      sizeMax: 5.5,               // maximum particle size in px
       bloomRadius: 4,             // base CSS blur radius in px (on glow canvas)
     };
 
     this._initParticles();
 
-    // Glow buffer — externally managed (DOM canvas with CSS blur) or owned offscreen.
+    // Glow buffer : externally managed (DOM canvas with CSS blur) or owned offscreen.
     this._glowExternal = !!glowCanvas;
     this._glowCanvas   = glowCanvas || (() => {
       const c = document.createElement('canvas');
@@ -62,7 +51,7 @@ export class ParticleSystem {
     return JSON.parse(JSON.stringify(this.cfg));
   }
 
-  // rebuild() — re-initializes all particles with current cfg values.
+  // rebuild() : re-initializes all particles with current cfg values.
   // Note: sizeMin/sizeMax changes only take effect when particles are rebuilt.
   rebuild(count) {
     if (count !== undefined) this._particleCount = count;
@@ -81,7 +70,7 @@ export class ParticleSystem {
       rx: 0, ry: 0,
       tx, ty, r: sz,
       alpha: Math.random() * 0.65 + 0.18,
-      color: PARTICLE_COLORS[Math.floor(Math.random() * PARTICLE_COLORS.length)],
+      color: this._ramp[Math.floor(Math.random() * this._ramp.length)],
       phase: Math.random() * Math.PI * 2,
       speed: Math.random() * 0.011 + 0.004,
       cs:    Math.random() * 0.032 + 0.012,
@@ -146,7 +135,7 @@ export class ParticleSystem {
     }
   }
 
-  // _visibility() — glow pass only. Flat pass inlines this to avoid call overhead.
+  // _visibility() : glow pass only. Flat pass inlines this to avoid call overhead.
   _visibility(p, state) {
     const { inBoot, convProg, settleBlend } = state;
     const dx = p.rx - this._cx, dy = p.ry - this._cy;
@@ -157,16 +146,16 @@ export class ParticleSystem {
     return { alpha: p.alpha * falloff * pulse * vis, settleBlend };
   }
 
-  // draw() — flat pass inlined for speed; glow pass unchanged (small N, infrequent).
+  // draw() : flat pass inlined for speed; glow pass unchanged (small N, infrequent).
   draw(ctx, t, state, allowGlow = true) {
     const { effectiveGlow, adaptiveGlow, entropy } = state;
     const glowOn = allowGlow && effectiveGlow > 0.05;
 
-    // Pass 1 — flat particles, per-particle draw with inlined visibility math.
+    // Pass 1 : flat particles, per-particle draw with inlined visibility math.
     // Squared falloff (no sqrt), early-exit for out-of-range particles.
     //
     // Every particle draws a crisp core here, including glow particles. The glow
-    // pass below only adds a soft halo *around* the glow particles' cores — it no
+    // pass below only adds a soft halo *around* the glow particles' cores : it no
     // longer replaces them. This is what makes the field read as defined dots in a
     // haze instead of pure bokeh, and it kills the flicker that came from glow
     // particles popping between the crisp and blurred canvases whenever the frame
@@ -177,31 +166,38 @@ export class ParticleSystem {
       const { inBoot, convProg } = state;
       const vis = inBoot ? Math.min(1, convProg * 3) : 1;
       const pts = this._particles;
-      for (let i = 0, n = pts.length; i < n; i++) {
+      // Entropy sets density: calm is sparse, curious is dense.
+      const live = Math.ceil(pts.length * (0.45 + 0.55 * Math.min(1, entropy || 0)));
+      for (let i = 0; i < live; i++) {
         const p = pts[i];
         const dx = p.rx - cx, dy = p.ry - cy;
         const d2 = dx * dx + dy * dy;
-        if (d2 >= FR2) continue;                               // outside falloff — skip draw entirely
+        if (d2 >= FR2) continue;
         const falloff = 1 - d2 / FR2;
         const alpha   = p.alpha * falloff * (0.62 + 0.38 * Math.sin(p.phase * 2)) * vis;
-        ctx.beginPath();
-        ctx.arc(p.rx, p.ry, p.r, 0, Math.PI * 2);
-        ctx.fillStyle    = p.color;
-        ctx.globalAlpha  = alpha;
-        ctx.fill();
+        ctx.fillStyle   = p.color;
+        ctx.globalAlpha = alpha;
+        if (p.glow) {
+          ctx.beginPath();
+          ctx.arc(p.rx, p.ry, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const s = Math.min(p.r, 3) * 1.4;   // hard-edged square
+          ctx.fillRect(p.rx - s / 2, p.ry - s / 2, s, s);
+        }
       }
       ctx.globalAlpha = 1;
     }
 
-    // Pass 2 — glow bloom layer.
+    // Pass 2 : glow bloom layer.
     // External glowCanvas: backend clears it once per frame, so we always redraw
-    // (no frame-skip caching — ~18 arc+fill calls is <0.3ms, not worth the flicker).
+    // (no frame-skip caching : ~18 arc+fill calls is <0.3ms, not worth the flicker).
     // Offscreen canvas (standalone): cached every N frames + drawImage composite.
     if (glowOn) {
       const gctx = this._glowCtx;
 
       if (this._glowExternal) {
-        // Shared glow canvas — just draw, backend already cleared it this frame.
+        // Shared glow canvas : just draw, backend already cleared it this frame.
         // DPR transform already set by backend.
         for (const p of this._particles) {
           if (!p.glow) continue;
@@ -216,7 +212,7 @@ export class ParticleSystem {
           gctx.globalAlpha = 1;
         }
       } else {
-        // Offscreen canvas (standalone use) — cached N frames, composited via drawImage.
+        // Offscreen canvas (standalone use) : cached N frames, composited via drawImage.
         const glowInterval = adaptiveGlow < 0.6 ? 4 : (adaptiveGlow < 0.9 ? 3 : 2);
         if (this._glowFrame <= 0) {
           this._glowFrame = glowInterval;

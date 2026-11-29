@@ -1,5 +1,5 @@
 /**
- * AnimationMixer — smooth entropy state transitions
+ * AnimationMixer: smooth entropy state transitions
  *
  * Maps entity states (idle, thinking, speaking) to entropy values,
  * and animates smooth transitions between them.

@@ -22,7 +22,7 @@
   },
   "palette": {
     "poleA": "#00f5ff",
-    "poleB": "#ff2d78",
+    "poleB": "#ff2d9b",
     "violet": "#bf5fff",
     "outrunPink": "#ff79c6",
     "void": "#0a0010",
@@ -657,7 +657,7 @@
       "b": {
         "token": "--rabble-magenta",
         "name": "Hot Magenta",
-        "hex": "#ff2d78"
+        "hex": "#ff2d9b"
       },
       "note": "Values shown are the original RaBbLE entity. Other entities supply their own pole pair. Poles may swap sides but are never the same color."
     },

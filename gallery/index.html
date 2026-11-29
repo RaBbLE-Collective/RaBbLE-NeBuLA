@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RaBbLE gallery</title>
+<link rel="stylesheet" href="/aether/v0.0.0.0/aether.css">
+<link rel="stylesheet" href="gallery.css">
+</head>
+<body>
+<div class="gal">
+  <header class="gal-bar">
+    <span class="rabble-brand-text-2">RaBbLE</span>
+    <div class="gal-tools">
+      <select id="jump" class="rabble-input gal-jump" aria-label="Specimen"></select>
+      <div class="rabble-tabs" id="widths" role="group" aria-label="Preview width"></div>
+      <button class="rabble-btn rabble-btn-sm" id="compare" aria-pressed="false" title="Source on the left, your look on the right">Compare</button>
+      <button class="rabble-btn rabble-btn-sm" id="source" aria-pressed="false" title="Hold your changes and show the source look">Source</button>
+      <button class="rabble-btn rabble-btn-sm" id="reload" title="Remount the specimen">Reload</button>
+    </div>
+  </header>
+  <nav class="gal-list" id="list" aria-label="Specimens"></nav>
+  <main class="gal-view"><div class="gal-frame" id="frame-wrap"><div class="gal-half" id="before" hidden><span class="gal-tag">source</span><iframe id="frame-before" title="Source look"></iframe></div><div class="gal-half"><span class="gal-tag" id="tag-after" hidden>your look</span><iframe id="frame" title="Preview"></iframe></div></div></main>
+  <aside class="gal-panel" aria-label="Look">
+    <section id="knobs" hidden></section>
+    <section>
+      <div class="rabble-section-header">Look</div>
+      <label class="rabble-field-label" for="theme">theme</label>
+      <select id="theme" class="rabble-input"><option value="">default</option><option value="muted">muted</option></select>
+      <label class="rabble-field-label" for="saved">saved looks</label>
+      <select id="saved" class="rabble-input"></select>
+      <div class="gal-acts">
+        <button class="rabble-btn rabble-btn-sm" id="save">Save as</button>
+        <button class="rabble-btn rabble-btn-sm rabble-btn-ghost" id="del">Delete</button>
+      </div>
+      <div class="gal-acts">
+        <button class="rabble-btn rabble-btn-sm rabble-btn-cyan" id="copy">Copy CSS</button>
+        <button class="rabble-btn rabble-btn-sm rabble-btn-ghost" id="export">Export</button>
+        <button class="rabble-btn rabble-btn-sm rabble-btn-ghost" id="import">Import</button>
+        <button class="rabble-btn rabble-btn-sm rabble-btn-ghost" id="reset">Reset</button>
+        <input type="file" id="file" accept="application/json" hidden>
+      </div>
+    </section>
+    <p class="gal-note" id="note" role="status"></p>
+    <div id="controls"></div>
+    <details id="markup" hidden><summary>Markup</summary><pre class="gal-code"><code id="markup-code"></code></pre></details>
+  </aside>
+</div>
+<script type="module" src="gallery.js"></script>
+</body>
+</html>

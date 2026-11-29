@@ -1,0 +1,14 @@
+<div id="stage"></div>
+<div id="labels"><svg id="leaders"></svg></div>
+<header>
+  <h1>Ra<span class="c">B</span>b<span class="m">L</span>E<span class="sub">Ball</span></h1>
+  <span class="hint">Drag to orbit · pinch or scroll to zoom</span>
+</header>
+<nav>
+  <button id="bRoll" aria-pressed="false">Roll</button>
+  <label class="spd" for="sSpeed"><span>Speed</span><input type="range" id="sSpeed" min="0.3" max="3" step="0.05" value="1.4"></label>
+  <button id="bExplode" aria-pressed="false">Exploded</button>
+  <button id="bLabels" aria-pressed="true">Labels</button>
+  <button id="bAura" aria-pressed="true">Aura</button>
+</nav>
+<div id="err" hidden>3D view needs WebGL, which this browser didn't provide.</div>

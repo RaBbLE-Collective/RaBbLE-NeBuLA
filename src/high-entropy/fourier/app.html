@@ -1,0 +1,72 @@
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>RaB<span class="c">b</span>LE</h1>
+      <span class="sub">Fourier Redraw // Epicycle Transcription</span>
+    </div>
+    <span class="pill" id="pill" data-s="run"><i></i><span id="pillTxt">Tracing</span></span>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Sketches">
+    <button class="tab" role="tab" type="button" aria-selected="true"><span class="ix">01</span><span class="nm">RaBbLE Mark</span><span class="meta">wordmark · 177 strokes</span></button>
+    <button class="tab" role="tab" type="button" aria-selected="false"><span class="ix">02</span><span class="nm">Entity on Stand</span><span class="meta">orb + portals · 311 strokes</span></button>
+    <button class="tab" role="tab" type="button" aria-selected="false"><span class="ix">03</span><span class="nm">Logo Studies</span><span class="meta">four marks · 188 strokes</span></button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="cv" aria-label="Fourier epicycle animation redrawing the RaBbLE sketch in neon"></canvas>
+    <div class="fx"></div>
+    <div class="hud tl">
+      Harmonics <b id="hK">0</b> / <b id="hN">0</b><br>
+      Energy <b id="hE">0</b>%<br>
+      Pen <b id="hL" class="lyr-2">Ink</b>
+    </div>
+    <div class="hud br">
+      t <b id="hT">0.0000</b><br>
+      sample <b id="hS">0</b>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="btns">
+      <button class="b primary" id="play" type="button">Pause</button>
+      <button class="b" id="restart" type="button">Redraw</button>
+    </div>
+    <div class="rng">
+      <label for="speed">Speed <output id="speedO">1.0x</output></label>
+      <input id="speed" type="range" min="-2" max="3" step="0.05" value="0">
+    </div>
+    <div class="rng">
+      <label for="harm">Harmonics <output id="harmO">0</output></label>
+      <input id="harm" type="range" min="0" max="1000" step="1" value="1000">
+    </div>
+    <div class="rng">
+      <label for="flow">Flow <output id="flowO">1.0</output></label>
+      <input id="flow" type="range" min="0" max="3" step="0.05" value="1">
+    </div>
+    <div class="chips" role="group" aria-label="Layers">
+      <label class="chip"><input id="tEpi" type="checkbox" checked><span>Epicycles</span></label>
+      <label class="chip"><input id="tFil" type="checkbox" checked><span>Filaments</span></label>
+      <label class="chip"><input id="tSketch" type="checkbox" checked><span>Sketch layer</span></label>
+      <label class="chip"><input id="tTravel" type="checkbox"><span>Pen travel</span></label>
+      <label class="chip"><input id="tGrid" type="checkbox" checked><span>Horizon grid</span></label>
+      <label class="chip"><input id="tLoop" type="checkbox" checked><span>Loop</span></label>
+    </div>
+  </div>
+
+  <div class="panels">
+    <section class="panel">
+      <h2><span>Signal curve <em class="x">x(t)</em> · <em class="y">y(t)</em></span><span id="sigInfo">one period</span></h2>
+      <canvas id="sig"></canvas>
+    </section>
+    <section class="panel">
+      <h2><span>Spectrum |c<sub>k</sub>| (log)</span><span>k = -192 … 192</span></h2>
+      <canvas id="spec"></canvas>
+    </section>
+  </div>
+
+  <div class="foot">
+    Source <b>Procreate timelapse</b> · stroke order: <b id="srcNote">…</b> · geometry from full-res export, traced through crossings ·
+    <b><span id="sCount">0</span> strokes</b> resampled to <b>N = <span id="nVal">0</span></b> points · single complex DFT, terms sorted by amplitude · ribbons displaced by 2D Perlin flow
+  </div>
+</div>
