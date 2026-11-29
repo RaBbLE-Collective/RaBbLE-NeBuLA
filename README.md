@@ -23,6 +23,6 @@ Build from source: `npm install && npm run build` writes `dist/`.
 
 All documentation is in the [Grimoire](https://github.com/RaBbLE-Collective/RaBbLE-Grimoire/blob/main/RaBbLE-NeBuLA/RaBbLE-NeBuLA-API.md): [API](https://github.com/RaBbLE-Collective/RaBbLE-Grimoire/blob/main/RaBbLE-NeBuLA/RaBbLE-NeBuLA-API.md) · [Architecture](https://github.com/RaBbLE-Collective/RaBbLE-Grimoire/blob/main/RaBbLE-NeBuLA/RaBbLE-NeBuLA-Architecture.md) · [Flat-Chaos spec](https://github.com/RaBbLE-Collective/RaBbLE-Grimoire/blob/main/RaBbLE-NeBuLA/RaBbLE-NeBuLA-FlatChaos.md) · [Roadmap](https://github.com/RaBbLE-Collective/RaBbLE-Grimoire/blob/main/RaBbLE-NeBuLA/RaBbLE-NeBuLA-Roadmap.md) · [Layout, ES module, deployment](https://github.com/RaBbLE-Collective/RaBbLE-Grimoire/blob/main/RaBbLE-NeBuLA/RaBbLE-NeBuLA-Reference.md)
 
-## Licence
+## License
 
 Source-available under the RaBbLE Sovereign Accord: free for personal use, commercial use by agreement. See [LICENSE](LICENSE).
