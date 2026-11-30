@@ -1,19 +1,41 @@
+<p align="center">
+  <img src="assets/logo.svg" width="128" alt="RaBbLE-NeBuLA">
+</p>
+
 <h1 align="center">RaBbLE-NeBuLA</h1>
 
 <p align="center">The animation engine behind RaBbLE's face</p>
 
-<p align="center"><code>spark ~ nebula >> one script, one living face // %FACE%</code></p>
+<p align="center">
+  <img src="assets/badges/version.svg" alt="Version v0.1.1">
+  <img src="assets/badges/element.svg" alt="Element: rabble-entity">
+  <img src="assets/badges/backends.svg" alt="Backends: Three.js + Canvas2D">
+</p>
+
+<p align="center">
+  <b><a href="https://joinrabble.world">Site</a></b> ·
+  <b><a href="https://github.com/RaBbLE-Collective/RaBbLE-Grimoire/blob/main/RaBbLE-NeBuLA/RaBbLE-NeBuLA-API.md">Docs</a></b>
+</p>
+
+---
+
+## Overview
 
 I am the face.
 
-One script gives a page the `<rabble-entity>` element: eyes, portals and a particle nebula, drawn in 2D (Canvas2D) or 3D (Three.js), falling back to 2D when WebGL is missing.
+One script gives any page the `<rabble-entity>` element: eyes, portals, and a particle nebula, drawn in 3D (Three.js) or 2D (Canvas2D), falling back automatically to 2D when WebGL is missing.
+
+| Backend | Renderer | When it runs |
+|---|---|---|
+| **3D (`alive`)** | Three.js particle nebula and portals | Default when WebGL is available |
+| **2D fallback** | Canvas2D | Automatic when WebGL is unavailable |
 
 > [!NOTE]
 > Live on [joinrabble.world](https://joinrabble.world).
 
 ## Quickstart
 
-**Human.** Save as `index.html` and open it. Nothing to install.
+Save as `index.html` and open it. Nothing to install.
 
 ```html
 <link rel="stylesheet" href="https://aether.joinrabble.world/v0.1.0/aether.min.css">
@@ -22,13 +44,11 @@ One script gives a page the `<rabble-entity>` element: eyes, portals and a parti
 <rabble-entity backend="alive" autoboot></rabble-entity>
 ```
 
-Build from source: `npm install && npm run build` writes `dist/`.
-
-**Agent.** Read `AGENT.md` in this folder, then the API doc below. Rebuild `dist/` after editing `src/`.
+Build from source: `npm install && npm run build` writes `dist/`. Then read `AGENT.md` and the API doc below. Rebuild `dist/` after editing `src/`.
 
 ## Docs
 
-All documentation is in the [Grimoire](https://github.com/RaBbLE-Collective/RaBbLE-Grimoire/blob/main/RaBbLE-NeBuLA/RaBbLE-NeBuLA-API.md): [API](https://github.com/RaBbLE-Collective/RaBbLE-Grimoire/blob/main/RaBbLE-NeBuLA/RaBbLE-NeBuLA-API.md) · [Architecture](https://github.com/RaBbLE-Collective/RaBbLE-Grimoire/blob/main/RaBbLE-NeBuLA/RaBbLE-NeBuLA-Architecture.md) · [Flat-Chaos spec](https://github.com/RaBbLE-Collective/RaBbLE-Grimoire/blob/main/RaBbLE-NeBuLA/RaBbLE-NeBuLA-FlatChaos.md) · [Roadmap](https://github.com/RaBbLE-Collective/RaBbLE-Grimoire/blob/main/RaBbLE-NeBuLA/RaBbLE-NeBuLA-Roadmap.md) · [Layout, ES module, deployment](https://github.com/RaBbLE-Collective/RaBbLE-Grimoire/blob/main/RaBbLE-NeBuLA/RaBbLE-NeBuLA-Reference.md)
+[API](https://github.com/RaBbLE-Collective/RaBbLE-Grimoire/blob/main/RaBbLE-NeBuLA/RaBbLE-NeBuLA-API.md) · [Architecture](https://github.com/RaBbLE-Collective/RaBbLE-Grimoire/blob/main/RaBbLE-NeBuLA/RaBbLE-NeBuLA-Architecture.md) · [Flat-Chaos spec](https://github.com/RaBbLE-Collective/RaBbLE-Grimoire/blob/main/RaBbLE-NeBuLA/RaBbLE-NeBuLA-FlatChaos.md) · [Roadmap](https://github.com/RaBbLE-Collective/RaBbLE-Grimoire/blob/main/RaBbLE-NeBuLA/RaBbLE-NeBuLA-Roadmap.md) · [Reference](https://github.com/RaBbLE-Collective/RaBbLE-Grimoire/blob/main/RaBbLE-NeBuLA/RaBbLE-NeBuLA-Reference.md)
 
 ## License
 
