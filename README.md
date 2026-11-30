@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.svg" width="128" alt="RaBbLE-NeBuLA">
+  <img src="https://raw.githubusercontent.com/RaBbLE-Collective/RaBbLE-Grimoire/main/RaBbLE-NeBuLA/assets/logo.svg" width="128" alt="RaBbLE-NeBuLA">
 </p>
 
 <h1 align="center">RaBbLE-NeBuLA</h1>
@@ -7,9 +7,9 @@
 <p align="center">The animation engine behind RaBbLE's face</p>
 
 <p align="center">
-  <img src="assets/badges/version.svg" alt="Version v0.1.1">
-  <img src="assets/badges/element.svg" alt="Element: rabble-entity">
-  <img src="assets/badges/backends.svg" alt="Backends: Three.js + Canvas2D">
+  <img src="https://raw.githubusercontent.com/RaBbLE-Collective/RaBbLE-Grimoire/main/assets/badges/version-0.1.1.svg" alt="Version v0.1.1">
+  <img src="https://raw.githubusercontent.com/RaBbLE-Collective/RaBbLE-Grimoire/main/RaBbLE-NeBuLA/assets/badges/element.svg" alt="Element: rabble-entity">
+  <img src="https://raw.githubusercontent.com/RaBbLE-Collective/RaBbLE-Grimoire/main/RaBbLE-NeBuLA/assets/badges/backends.svg" alt="Backends: Three.js + Canvas2D">
 </p>
 
 <p align="center">
