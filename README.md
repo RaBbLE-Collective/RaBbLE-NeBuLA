@@ -35,8 +35,6 @@ One script gives any page the `<rabble-entity>` element: eyes, portals, and a pa
 
 ## Quickstart
 
-### Human
-
 Save as `index.html` and open it. Nothing to install.
 
 ```html
@@ -46,11 +44,7 @@ Save as `index.html` and open it. Nothing to install.
 <rabble-entity backend="alive" autoboot></rabble-entity>
 ```
 
-Build from source: `npm install && npm run build` writes `dist/`.
-
-### Agent
-
-Read `AGENT.md` in this folder, then the API doc below. Rebuild `dist/` after editing `src/`.
+Build from source: `npm install && npm run build` writes `dist/`. Then read `AGENT.md` and the API doc below. Rebuild `dist/` after editing `src/`.
 
 ## Docs
 
